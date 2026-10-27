@@ -2,7 +2,20 @@
 
 ## Estado actual
 
-### Release train iOS 1.5.1 (build 10) — en branch `fix/ios-event-list-date-shift`
+### Limpieza de warnings Xcode — 0 warnings en build limpio (branch `chore/ios-zero-build-warnings`)
+
+Los 3 warnings de Xcode mapeados y eliminados (build limpio completo: 0 warnings en 10 targets):
+
+| Warning | Causa | Fix |
+| --- | --- | --- |
+| `IsolatedConformances` DashboardViewModel.swift:223 | `@Sendable loadOrEmpty<T: Decodable>` cruza `T` hacia el actor `APIClient.getAll` | constraint `T: Decodable & Sendable` |
+| `IsolatedConformances` AuthManager.swift:579 (de #1305) | `updateProfile(data: some Encodable)` → `APIClient.put` (actor) | `some Encodable & Sendable` en `put` y `updateProfile` |
+| `appintentsmetadataprocessor` "extraction skipped" | La fase corre para todos los targets; los instalables sin AppIntents linkeado advierten | `AppIntents.framework` como dependencia del notification extension (system framework, costo cero) |
+
+- Nota: `GENERATE_APP_INTENTS_METADATA` NO gatea esa fase (verificado empíricamente — corrió igual con NO); no agregar config muerta.
+- Validación: build limpio 0 warnings; DashboardViewModelTests 6/6; suite 18 tests del área 0 fallos; KeychainHelperTests fallan IGUAL en main limpio (ambiental del simulador, preexistente); RevenueCat del package local pineaba 5.67.2 (incompatible toolchain) → actualizado local a 5.99.0 (Package.resolved no trackeado).
+
+### Release train iOS 1.5.1 (build 10) — MERGEADO (#1328)
 
 - Bump `ios/project.yml` → `MARKETING_VERSION 1.5.1` + `CURRENT_PROJECT_VERSION 10` (app, widget, notification extension) + `xcodegen generate` (pbxproj/xcschemes regenerados).
 - Notas App Store (es/en, corta/larga) en `docs/release-notes/next.md`; CHANGELOG "Versiones actuales" actualizado.
