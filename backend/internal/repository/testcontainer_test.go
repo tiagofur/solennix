@@ -42,7 +42,8 @@ func resolveTestDatabaseURL(t *testing.T) string {
 
 		container, err := postgres.Run(
 			ctx,
-			"postgres:16-alpine",
+			// ECR mirror of the official image: avoids Docker Hub anonymous pull rate limits (429) in CI.
+			"public.ecr.aws/docker/library/postgres:16-alpine",
 			postgres.WithDatabase("solennix"),
 			postgres.WithUsername("solennix_user"),
 			postgres.WithPassword("solennix_password"),
