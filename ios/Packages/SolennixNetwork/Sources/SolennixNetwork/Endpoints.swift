@@ -142,6 +142,7 @@ public enum Endpoint {
 
     public static let onboardingStarterCatalogs = "/onboarding/starter-catalogs"
     public static let onboardingStarterCatalog = "/onboarding/starter-catalog"
+    public static let analyticsEvents = "/analytics/events"
 
     public static let products = "/products"
 

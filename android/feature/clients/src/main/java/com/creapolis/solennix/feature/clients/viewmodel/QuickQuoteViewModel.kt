@@ -177,6 +177,7 @@ class QuickQuoteViewModel @Inject constructor(
     private val apiService: ApiService,
     private val authManager: com.creapolis.solennix.core.network.AuthManager,
     private val onboardingRepository: com.creapolis.solennix.core.data.repository.OnboardingRepository,
+    private val productEventRepository: com.creapolis.solennix.core.data.repository.ProductEventRepository,
     @ApplicationContext private val appContext: Context,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -481,6 +482,7 @@ class QuickQuoteViewModel @Inject constructor(
                 }
                 _uiState.update { it.copy(generatedPdfFile = file, isGeneratingPdf = false) }
                 markQuickQuoteDone()
+                productEventRepository.track(com.creapolis.solennix.core.model.ProductEvent.QUICK_QUOTE_EXPORTED)
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
