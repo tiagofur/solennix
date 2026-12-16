@@ -56,6 +56,10 @@ object Endpoints {
     const val EQUIPMENT_AVAILABILITY = "events/equipment/availability"
     const val SUPPLY_SUGGESTIONS = "events/supplies/suggestions"
 
+    // Onboarding starter catalog
+    const val ONBOARDING_STARTER_CATALOGS = "onboarding/starter-catalogs"
+    const val ONBOARDING_STARTER_CATALOG = "onboarding/starter-catalog"
+
     // Products
     const val PRODUCTS = "products"
     fun product(id: String) = "products/$id"

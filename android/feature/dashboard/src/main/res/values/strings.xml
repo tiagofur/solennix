@@ -105,4 +105,28 @@
     <string name="onboarding_button_skip">Omitir</string>
     <string name="onboarding_button_next">Siguiente</string>
     <string name="onboarding_step_counter">Paso %1$d de %2$d</string>
+
+    <!-- Onboarding checklist + starter catalog (#1431) -->
+    <string name="dashboard_checklist_title">Primeros pasos</string>
+    <string name="dashboard_checklist_dismiss">Cerrar primeros pasos</string>
+    <string name="dashboard_checklist_subtitle">Completa estos %1$d pasos y envía tu primera cotización hoy.</string>
+    <string name="dashboard_checklist_product_title">Carga tu catálogo</string>
+    <string name="dashboard_checklist_product_desc">Elige tu rubro y empieza con productos de ejemplo, o carga los tuyos.</string>
+    <string name="dashboard_checklist_quote_title">Arma tu primera cotización</string>
+    <string name="dashboard_checklist_quote_desc">Elige productos, descarga el PDF y envíaselo a tu cliente por WhatsApp.</string>
+    <string name="dashboard_checklist_event_title">Crea el evento</string>
+    <string name="dashboard_checklist_event_desc">Cuando el cliente confirme, convierte la cotización en evento y compártele su portal.</string>
+    <string name="dashboard_starter_title">¿A qué te dedicas?</string>
+    <string name="dashboard_starter_subtitle">Te cargamos un catálogo de ejemplo para que cotices en minutos. Después lo editas a tu gusto.</string>
+    <string name="dashboard_starter_prices_hint">Los precios son de referencia: ajústalos a los tuyos desde Productos.</string>
+    <string name="dashboard_starter_no_prices_hint">Los productos se crean sin precio: carga los tuyos desde Productos.</string>
+    <string name="dashboard_starter_apply">Cargar este catálogo</string>
+    <string name="dashboard_starter_skip">Prefiero cargar mis productos</string>
+    <string name="dashboard_starter_applied">Listo: tu catálogo de ejemplo ya está cargado</string>
+    <string name="dashboard_starter_error">No pudimos cargar el catálogo de ejemplo</string>
+    <plurals name="dashboard_starter_preview">
+        <item quantity="one">Se creará %1$d producto:</item>
+        <item quantity="many">Se crearán %1$d productos:</item>
+        <item quantity="other">Se crearán %1$d productos:</item>
+    </plurals>
 </resources>

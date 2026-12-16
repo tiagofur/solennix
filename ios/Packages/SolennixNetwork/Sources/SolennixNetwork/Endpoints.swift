@@ -138,6 +138,11 @@ public enum Endpoint {
 
     // MARK: - Products
 
+    // MARK: - Onboarding
+
+    public static let onboardingStarterCatalogs = "/onboarding/starter-catalogs"
+    public static let onboardingStarterCatalog = "/onboarding/starter-catalog"
+
     public static let products = "/products"
 
     public static func product(_ id: String) -> String {

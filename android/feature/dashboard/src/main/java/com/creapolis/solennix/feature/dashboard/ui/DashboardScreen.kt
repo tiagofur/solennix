@@ -38,6 +38,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.creapolis.solennix.feature.dashboard.viewmodel.StarterCatalogResult
+import com.creapolis.solennix.feature.dashboard.viewmodel.StarterCatalogViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.creapolis.solennix.core.designsystem.theme.Spacing
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -133,16 +136,42 @@ fun DashboardScreen(
                 // Onboarding Checklist
                 item {
                     var onboardingDismissed by rememberSaveable { mutableStateOf(false) }
-                    val onboardingSteps = OnboardingSteps.getDefaultSteps(
-                        hasClients = uiState.hasClients,
+                    val starterViewModel: StarterCatalogViewModel = hiltViewModel()
+                    val starterState by starterViewModel.uiState.collectAsStateWithLifecycle()
+                    val quickQuoteDone by starterViewModel.quickQuoteDone.collectAsStateWithLifecycle()
+                    val onboardingSteps = OnboardingSteps.defaultSteps(
                         hasProducts = uiState.hasProducts,
-                        hasEvents = uiState.hasEvents
+                        hasEvents = uiState.hasEvents,
+                        quickQuoteDone = quickQuoteDone
                     )
+                    val starterApplied = stringResource(R.string.dashboard_starter_applied)
+                    val starterError = stringResource(R.string.dashboard_starter_error)
+                    LaunchedEffect(starterViewModel) {
+                        starterViewModel.results.collect { result ->
+                            Toast.makeText(
+                                context,
+                                if (result == StarterCatalogResult.APPLIED) starterApplied else starterError,
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
                     OnboardingChecklist(
                         steps = onboardingSteps,
                         onStepClick = { step -> onOnboardingAction(step.action) },
                         onDismiss = { onboardingDismissed = true },
-                        visible = !onboardingDismissed
+                        visible = !onboardingDismissed,
+                        headerContent = {
+                            if (!uiState.hasProducts) {
+                                StarterCatalogPicker(
+                                    state = starterState,
+                                    onLoad = starterViewModel::load,
+                                    onSelect = starterViewModel::select,
+                                    onApply = starterViewModel::apply,
+                                    onAddManually = { onOnboardingAction(OnboardingSteps.ACTION_PRODUCTS) },
+                                    modifier = Modifier.padding(bottom = 12.dp)
+                                )
+                            }
+                        }
                     )
                 }
 

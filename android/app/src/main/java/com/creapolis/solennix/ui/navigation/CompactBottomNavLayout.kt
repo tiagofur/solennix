@@ -254,6 +254,7 @@ fun CompactBottomNavLayout(initialDeepLinkRoute: String? = null) {
                         when (action) {
                             "clients" -> navController.navigate("client_form")
                             "products" -> navController.navigate("product_form")
+                            "quote" -> navController.navigate("quick_quote")
                             "events" -> tryCreateEvent("event_form?eventId=")
                         }
                     }
