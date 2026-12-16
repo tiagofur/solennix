@@ -35,6 +35,74 @@ components:
     StarterVertical:
       type: string
       enum: [catering, decoration, kids_party, wedding_planner, general]
+    ProductEventName:
+      type: string
+      enum: [quick_quote_exported, quote_shared, portal_link_shared]
+    ActivationFunnel:
+      type: object
+      required: [window_days, registered, catalog_ready, first_quote, quote_shared, client_viewed, event_confirmed, payment_logged, shared_within_7d]
+      properties:
+        window_days:
+          type: integer
+        registered:
+          type: integer
+        catalog_ready:
+          type: integer
+        first_quote:
+          type: integer
+        quote_shared:
+          type: integer
+        client_viewed:
+          type: integer
+        event_confirmed:
+          type: integer
+        payment_logged:
+          type: integer
+        shared_within_7d:
+          type: integer
+          description: Shared a quote or portal link within 7 days of signing up
+    ActivationByVertical:
+      type: object
+      required: [vertical, registered, shared_within_7d, event_confirmed]
+      properties:
+        vertical:
+          type: string
+          description: Starter-catalog vertical, or "none"
+        registered:
+          type: integer
+        shared_within_7d:
+          type: integer
+        event_confirmed:
+          type: integer
+    ActivationCohort:
+      type: object
+      required: [week_start, size, active]
+      properties:
+        week_start:
+          type: string
+          format: date
+        size:
+          type: integer
+        active:
+          type: array
+          description: Organizers active in each week after the signup week; null while that week is not over
+          items:
+            type: integer
+            nullable: true
+    ActivationReport:
+      type: object
+      required: [funnel, by_vertical, cohorts]
+      properties:
+        funnel:
+          $ref: "#/components/schemas/ActivationFunnel"
+        by_vertical:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivationByVertical"
+        cohorts:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivationCohort"
     StarterCatalog:
       type: object
       required: [vertical, label, description, products]
@@ -6799,6 +6867,46 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /api/admin/analytics/activation:
+    get:
+      operationId: getAdminActivationReport
+      summary: Activation funnel and weekly retention cohorts
+      description: >-
+        Funnel for organizers who signed up in the last 30 days, the same split by
+        starter-catalog vertical, and weekly signup cohorts with how many came
+        back in each following week (null while that week is not over).
+      parameters:
+        - name: weeks
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+            default: 8
+      responses:
+        "200":
+          description: Activation report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivationReport"
+        "400":
+          description: Invalid weeks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Not an admin
+        "500":
+          description: Failed to build activation report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/admin/users:
     get:
       operationId: listAdminUsers
@@ -9301,6 +9409,29 @@ paths:
       responses:
         "204":
           description: Recorded (or ignored) — never fails
+  /api/analytics/events:
+    post:
+      operationId: recordProductEvent
+      summary: Record a client-side product event (activation analytics)
+      description: >-
+        First-party beacon for actions that leave no row elsewhere: exporting a
+        quick-quote PDF and sharing a quote or portal link. Unknown names are
+        ignored. Always 204 for authenticated callers.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  $ref: "#/components/schemas/ProductEventName"
+      responses:
+        "204":
+          description: Recorded (or ignored)
+        "401":
+          description: Unauthorized
   /api/onboarding/starter-catalogs:
     get:
       operationId: listStarterCatalogs

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@tests/customRender';
 import { ClientPortalShareCard } from './ClientPortalShareCard';
+import { analyticsService } from '../../../services/analyticsService';
 
 const mockUseEventPublicLink = vi.fn();
 const mockUseCreateOrRotate = vi.fn();
@@ -18,6 +19,10 @@ vi.mock('../../../hooks/useToast', () => ({
   useToast: () => ({
     addToast: mockAddToast,
   }),
+}));
+
+vi.mock('../../../services/analyticsService', () => ({
+  analyticsService: { track: vi.fn() },
 }));
 
 vi.mock('../../../lib/errorHandler', () => ({
@@ -170,6 +175,7 @@ describe('ClientPortalShareCard', () => {
       '_blank',
       'noopener,noreferrer',
     );
+    expect(analyticsService.track).toHaveBeenCalledWith('portal_link_shared');
   });
 
   it('rotates link only when confirmed', async () => {

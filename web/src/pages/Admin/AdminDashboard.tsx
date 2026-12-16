@@ -32,6 +32,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAdminStats, useAdminSubscriptions, useAdminUsers } from "@/hooks/queries/useAdminQueries";
+import { AdminActivationPanel } from "./AdminActivationPanel";
 import { AdminAuditLogSection } from "@/components/AdminAuditLogSection";
 import { queryKeys } from "@/hooks/queries/queryKeys";
 import clsx from "clsx";
@@ -444,6 +445,8 @@ export const AdminDashboard: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <AdminActivationPanel />
 
       {/* Slice 3: registration funnel */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

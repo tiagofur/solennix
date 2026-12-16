@@ -315,5 +315,38 @@
       "previous": "Anterior",
       "next": "Siguiente"
     }
+  },
+  "activation": {
+    "title": "Activación y retención",
+    "subtitle": "Organizadores que se registraron en los últimos {{days}} días",
+    "target": "Compartieron en 7 días",
+    "funnel_title": "Embudo de activación",
+    "steps": {
+      "registered": "Registrados",
+      "catalog_ready": "Catálogo cargado",
+      "first_quote": "Primera cotización",
+      "quote_shared": "Cotización o portal compartido",
+      "client_viewed": "El cliente abrió el portal",
+      "event_confirmed": "Evento confirmado",
+      "payment_logged": "Pago registrado"
+    },
+    "vertical_title": "Por rubro del catálogo de ejemplo",
+    "vertical": "Rubro",
+    "shared_7d": "Compartió en 7 días",
+    "verticals": {
+      "none": "Sin catálogo de ejemplo",
+      "catering": "Banquetes y catering",
+      "decoration": "Decoración",
+      "kids_party": "Fiestas infantiles",
+      "wedding_planner": "Bodas y XV años",
+      "general": "Otro tipo de eventos"
+    },
+    "cohorts_title": "Retención por semana de registro",
+    "cohorts_help": "Porcentaje de cada cohorte que usó Solennix en cada semana siguiente al registro. Las semanas que aún no terminan quedan vacías.",
+    "cohort_week": "Semana",
+    "cohort_size": "Registros",
+    "week_n": "S{{n}}",
+    "empty": "Sin registros en el periodo",
+    "error": "No se pudo cargar el reporte de activación"
   }
 }

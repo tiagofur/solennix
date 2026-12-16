@@ -400,6 +400,12 @@ func New(authHandler *handlers.AuthHandler, crudHandler *handlers.CRUDHandler, s
 			r.Get("/{id}/pdf/equipment-list", pdfHandler.GetEquipmentListPDF)
 		})
 
+		// First-party activation analytics: client-only actions (quick quote
+		// PDF, sharing a quote or portal link).
+		if o.analyticsHandler != nil {
+			r.With(mw.RateLimit(60, 1*time.Minute)).Post("/analytics/events", o.analyticsHandler.RecordEvent)
+		}
+
 		// Onboarding: starter catalog by business vertical (retention).
 		if o.onboardingHandler != nil {
 			r.Route("/onboarding", func(r chi.Router) {
@@ -539,6 +545,9 @@ func New(authHandler *handlers.AuthHandler, crudHandler *handlers.CRUDHandler, s
 		r.Use(mw.RateLimit(30, 1*time.Minute))
 
 		r.Get("/stats", adminHandler.GetStats)
+		if o.analyticsHandler != nil {
+			r.Get("/analytics/activation", o.analyticsHandler.GetActivation)
+		}
 		r.Get("/users/inactive", adminHandler.GetInactiveUsers)
 		r.Get("/users/empty-resources", adminHandler.GetUsersWithZeroResources)
 		r.Get("/users", adminHandler.ListUsers)

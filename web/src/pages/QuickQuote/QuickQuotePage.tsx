@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { markQuickQuoteDone } from "@/lib/onboarding";
+import { analyticsService } from "@/services/analyticsService";
 import { useTranslation } from "react-i18next";
 import { productService } from "@/services/productService";
 import { logError } from "@/lib/errorHandler";
@@ -296,6 +297,7 @@ export const QuickQuotePage: React.FC = () => {
         tax_rate: taxRate,
       });
       markQuickQuoteDone(user?.id);
+      analyticsService.track("quick_quote_exported");
     } catch (error) {
       logError("Error exporting quick quote PDF", error);
     }

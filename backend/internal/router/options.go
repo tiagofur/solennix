@@ -9,6 +9,7 @@ type Option func(*options)
 type options struct {
 	emailUnsubscribeHandler *handlers.EmailUnsubscribeHandler
 	onboardingHandler       *handlers.OnboardingHandler
+	analyticsHandler        *handlers.AnalyticsHandler
 }
 
 // WithEmailUnsubscribeHandler mounts POST /api/v1/public/email/unsubscribe.
@@ -20,4 +21,10 @@ func WithEmailUnsubscribeHandler(h *handlers.EmailUnsubscribeHandler) Option {
 // /api/v1/onboarding.
 func WithOnboardingHandler(h *handlers.OnboardingHandler) Option {
 	return func(o *options) { o.onboardingHandler = h }
+}
+
+// WithAnalyticsHandler mounts POST /api/v1/analytics/events (authenticated
+// product-event beacon) and GET /api/v1/admin/analytics/activation.
+func WithAnalyticsHandler(h *handlers.AnalyticsHandler) Option {
+	return func(o *options) { o.analyticsHandler = h }
 }

@@ -306,5 +306,38 @@
       "previous": "Previous",
       "next": "Next"
     }
+  },
+  "activation": {
+    "title": "Activation and retention",
+    "subtitle": "Organizers who signed up in the last {{days}} days",
+    "target": "Shared within 7 days",
+    "funnel_title": "Activation funnel",
+    "steps": {
+      "registered": "Signed up",
+      "catalog_ready": "Catalog loaded",
+      "first_quote": "First quote",
+      "quote_shared": "Quote or portal shared",
+      "client_viewed": "Client opened the portal",
+      "event_confirmed": "Event confirmed",
+      "payment_logged": "Payment logged"
+    },
+    "vertical_title": "By starter catalog vertical",
+    "vertical": "Vertical",
+    "shared_7d": "Shared in 7 days",
+    "verticals": {
+      "none": "No starter catalog",
+      "catering": "Catering",
+      "decoration": "Decoration",
+      "kids_party": "Kids' parties",
+      "wedding_planner": "Weddings & quinceañeras",
+      "general": "Other events"
+    },
+    "cohorts_title": "Retention by signup week",
+    "cohorts_help": "Share of each cohort that used Solennix in each week after signing up. Weeks still in progress are left blank.",
+    "cohort_week": "Week",
+    "cohort_size": "Signups",
+    "week_n": "W{{n}}",
+    "empty": "No signups in this period",
+    "error": "Could not load the activation report"
   }
 }
