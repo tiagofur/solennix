@@ -59,6 +59,7 @@ object Endpoints {
     // Onboarding starter catalog
     const val ONBOARDING_STARTER_CATALOGS = "onboarding/starter-catalogs"
     const val ONBOARDING_STARTER_CATALOG = "onboarding/starter-catalog"
+    const val ANALYTICS_EVENTS = "analytics/events"
 
     // Products
     const val PRODUCTS = "products"
