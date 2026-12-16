@@ -47,9 +47,10 @@ public struct DashboardView: View {
                 // Onboarding Checklist
                 if let vm = viewModel, !hasCompletedOnboarding {
                     OnboardingChecklistView(
-                        hasClients: vm.totalClients > 0,
                         hasProducts: vm.totalProducts > 0,
                         hasEvents: vm.totalEvents > 0,
+                        onOpenQuickQuote: { showQuickQuote = true },
+                        onCatalogApplied: { Task { await vm.refresh() } },
                         onDismiss: {
                             withAnimation {
                                 hasCompletedOnboarding = true

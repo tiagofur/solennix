@@ -11,6 +11,9 @@ struct OnboardingStep: Identifiable {
     let icon: String
     let isCompleted: Bool
     let destination: Route?
+    /// Used instead of `destination` for steps presented as a sheet
+    /// (Quick quote lives in a dashboard sheet so "convert to event" works).
+    var action: (() -> Void)? = nil
 }
 
 // MARK: - Onboarding Checklist View
@@ -19,37 +22,42 @@ struct OnboardingChecklistView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
-    let hasClients: Bool
+    @AppStorage(OnboardingProgress.quickQuoteDoneKey) private var quickQuoteDone = false
     let hasProducts: Bool
     let hasEvents: Bool
+    let onOpenQuickQuote: () -> Void
+    let onCatalogApplied: () -> Void
     let onDismiss: () -> Void
 
     private func tr(_ key: String, _ value: String) -> String {
         FeatureL10n.text(key, value)
     }
 
+    /// Catalog → first quote → event (parity with web `OnboardingChecklist`).
+    /// The client step is gone: the event form already creates clients inline.
     private var steps: [OnboardingStep] {
         [
             OnboardingStep(
-                id: "create_client",
-                title: tr("dashboard.checklist.create_client.title", "Crea tu primer cliente"),
-                description: tr("dashboard.checklist.create_client.description", "Registra los datos de tu primer cliente"),
-                icon: "person.badge.plus",
-                isCompleted: hasClients,
-                destination: Route.clientForm()
-            ),
-            OnboardingStep(
-                id: "create_product",
-                title: tr("dashboard.checklist.create_product.title", "Agrega un producto o servicio"),
-                description: tr("dashboard.checklist.create_product.description", "Define lo que ofreces a tus clientes"),
+                id: "product",
+                title: tr("dashboard.checklist.product.title", "Carga tu catálogo"),
+                description: tr("dashboard.checklist.product.description", "Elige tu rubro y empieza con productos de ejemplo, o carga los tuyos."),
                 icon: "tag",
                 isCompleted: hasProducts,
                 destination: Route.productForm()
             ),
             OnboardingStep(
-                id: "create_event",
-                title: tr("dashboard.checklist.create_event.title", "Crea tu primer evento"),
-                description: tr("dashboard.checklist.create_event.description", "Cotiza y organiza tu primer evento"),
+                id: "quote",
+                title: tr("dashboard.checklist.quote.title", "Arma tu primera cotización"),
+                description: tr("dashboard.checklist.quote.description", "Elige productos, descarga el PDF y envíaselo a tu cliente por WhatsApp."),
+                icon: "doc.text",
+                isCompleted: quickQuoteDone || hasEvents,
+                destination: nil,
+                action: onOpenQuickQuote
+            ),
+            OnboardingStep(
+                id: "event",
+                title: tr("dashboard.checklist.event.title", "Crea el evento"),
+                description: tr("dashboard.checklist.event.description", "Cuando el cliente confirme, convierte la cotización en evento y compártele su portal."),
                 icon: "calendar.badge.plus",
                 isCompleted: hasEvents,
                 destination: Route.eventForm()
@@ -117,6 +125,14 @@ struct OnboardingChecklistView: View {
                         .foregroundStyle(SolennixColors.textSecondary)
                 }
 
+                Text(FeatureL10n.format("dashboard.checklist.subtitle", "Completa estos %d pasos y envía tu primera cotización hoy.", steps.count))
+                    .font(.caption)
+                    .foregroundStyle(SolennixColors.textSecondary)
+
+                if !hasProducts {
+                    StarterCatalogPickerView(onApplied: onCatalogApplied)
+                }
+
                 // Steps
                 VStack(spacing: Spacing.sm) {
                     ForEach(steps) { step in
@@ -142,6 +158,11 @@ private struct OnboardingStepRow: View {
         Group {
             if step.isCompleted {
                 completedRow
+            } else if let action = step.action {
+                Button(action: action) {
+                    rowContent
+                }
+                .buttonStyle(.plain)
             } else if let destination = step.destination {
                 NavigationLink(value: destination) {
                     rowContent

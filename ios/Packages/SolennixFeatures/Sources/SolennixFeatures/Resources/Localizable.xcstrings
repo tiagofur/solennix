@@ -5798,6 +5798,159 @@
         }
       }
     },
+    "dashboard.checklist.dismiss" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close getting started"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar primeros pasos"
+          }
+        }
+      }
+    },
+    "dashboard.checklist.event.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the client confirms, turn the quote into an event and share their portal."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando el cliente confirme, convierte la cotización en evento y compártele su portal."
+          }
+        }
+      }
+    },
+    "dashboard.checklist.event.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create the event"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea el evento"
+          }
+        }
+      }
+    },
+    "dashboard.checklist.product.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick your business type and start with example products, or add your own."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige tu rubro y empieza con productos de ejemplo, o carga los tuyos."
+          }
+        }
+      }
+    },
+    "dashboard.checklist.product.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up your catalog"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carga tu catálogo"
+          }
+        }
+      }
+    },
+    "dashboard.checklist.quote.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick products, download the PDF and send it to your client on WhatsApp."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige productos, descarga el PDF y envíaselo a tu cliente por WhatsApp."
+          }
+        }
+      }
+    },
+    "dashboard.checklist.quote.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build your first quote"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arma tu primera cotización"
+          }
+        }
+      }
+    },
+    "dashboard.checklist.subtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Complete these %d steps and send your first quote today."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completa estos %d pasos y envía tu primera cotización hoy."
+          }
+        }
+      }
+    },
+    "dashboard.checklist.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getting started"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primeros pasos"
+          }
+        }
+      }
+    },
     "dashboard.create_event_or_quote" : {
       "localizations" : {
         "en" : {
@@ -6330,6 +6483,159 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ingresos — últimos 6 meses"
+          }
+        }
+      }
+    },
+    "dashboard.starter.applied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done: your example catalog is ready"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listo: tu catálogo de ejemplo ya está cargado"
+          }
+        }
+      }
+    },
+    "dashboard.starter.apply" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Load this catalog"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cargar este catálogo"
+          }
+        }
+      }
+    },
+    "dashboard.starter.error" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We couldn't load the example catalog"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No pudimos cargar el catálogo de ejemplo"
+          }
+        }
+      }
+    },
+    "dashboard.starter.no_prices_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Products are created without prices: add yours in Products."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los productos se crean sin precio: carga los tuyos desde Productos."
+          }
+        }
+      }
+    },
+    "dashboard.starter.preview" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d products will be created:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se crearán %d productos:"
+          }
+        }
+      }
+    },
+    "dashboard.starter.prices_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prices are just a reference: adjust them in Products."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los precios son de referencia: ajústalos a los tuyos desde Productos."
+          }
+        }
+      }
+    },
+    "dashboard.starter.skip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I'd rather add my own products"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefiero cargar mis productos"
+          }
+        }
+      }
+    },
+    "dashboard.starter.subtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We'll load an example catalog so you can quote in minutes. You can edit it afterwards."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te cargamos un catálogo de ejemplo para que cotices en minutos. Después lo editas a tu gusto."
+          }
+        }
+      }
+    },
+    "dashboard.starter.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What kind of events do you run?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿A qué te dedicas?"
           }
         }
       }

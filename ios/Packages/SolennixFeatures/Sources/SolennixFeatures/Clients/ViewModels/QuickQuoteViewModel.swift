@@ -270,6 +270,7 @@ public final class QuickQuoteViewModel {
             try data.write(to: tempURL)
             pdfURL = tempURL
             showShareSheet = true
+            OnboardingProgress.markQuickQuoteDone()
         } catch {
             pdfData = nil
             pdfURL = nil

@@ -105,4 +105,27 @@
     <string name="onboarding_button_skip">Skip</string>
     <string name="onboarding_button_next">Next</string>
     <string name="onboarding_step_counter">Step %1$d of %2$d</string>
+
+    <!-- Onboarding checklist + starter catalog (#1431) -->
+    <string name="dashboard_checklist_title">Getting started</string>
+    <string name="dashboard_checklist_dismiss">Close getting started</string>
+    <string name="dashboard_checklist_subtitle">Complete these %1$d steps and send your first quote today.</string>
+    <string name="dashboard_checklist_product_title">Set up your catalog</string>
+    <string name="dashboard_checklist_product_desc">Pick your business type and start with example products, or add your own.</string>
+    <string name="dashboard_checklist_quote_title">Build your first quote</string>
+    <string name="dashboard_checklist_quote_desc">Pick products, download the PDF and send it to your client on WhatsApp.</string>
+    <string name="dashboard_checklist_event_title">Create the event</string>
+    <string name="dashboard_checklist_event_desc">When the client confirms, turn the quote into an event and share their portal.</string>
+    <string name="dashboard_starter_title">What kind of events do you run?</string>
+    <string name="dashboard_starter_subtitle">We\'ll load an example catalog so you can quote in minutes. You can edit it afterwards.</string>
+    <string name="dashboard_starter_prices_hint">Prices are just a reference: adjust them in Products.</string>
+    <string name="dashboard_starter_no_prices_hint">Products are created without prices: add yours in Products.</string>
+    <string name="dashboard_starter_apply">Load this catalog</string>
+    <string name="dashboard_starter_skip">I\'d rather add my own products</string>
+    <string name="dashboard_starter_applied">Done: your example catalog is ready</string>
+    <string name="dashboard_starter_error">We couldn\'t load the example catalog</string>
+    <plurals name="dashboard_starter_preview">
+        <item quantity="one">%1$d product will be created:</item>
+        <item quantity="other">%1$d products will be created:</item>
+    </plurals>
 </resources>

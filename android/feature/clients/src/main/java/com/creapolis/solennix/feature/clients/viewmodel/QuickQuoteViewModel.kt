@@ -176,6 +176,7 @@ class QuickQuoteViewModel @Inject constructor(
     private val clientRepository: ClientRepository,
     private val apiService: ApiService,
     private val authManager: com.creapolis.solennix.core.network.AuthManager,
+    private val onboardingRepository: com.creapolis.solennix.core.data.repository.OnboardingRepository,
     @ApplicationContext private val appContext: Context,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -407,6 +408,11 @@ class QuickQuoteViewModel @Inject constructor(
             .forEach { fetchProductCosts(it) }
     }
 
+    /** Ticks the "first quote" onboarding step (PDF exported or converted to event). */
+    fun markQuickQuoteDone() {
+        viewModelScope.launch { runCatching { onboardingRepository.markQuickQuoteDone() } }
+    }
+
     fun clearPdfFile() {
         _uiState.update { it.copy(generatedPdfFile = null) }
     }
@@ -474,6 +480,7 @@ class QuickQuoteViewModel @Inject constructor(
                     writeBytes(bytes)
                 }
                 _uiState.update { it.copy(generatedPdfFile = file, isGeneratingPdf = false) }
+                markQuickQuoteDone()
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(

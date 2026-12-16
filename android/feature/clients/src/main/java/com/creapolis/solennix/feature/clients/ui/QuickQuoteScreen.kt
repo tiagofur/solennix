@@ -700,6 +700,7 @@ fun QuickQuoteScreen(
                                     numPeople = uiState.numPeople.toIntOrNull() ?: 0
                                 )
                                 QuickQuoteDataHolder.pendingData = transferData
+                                viewModel.markQuickQuoteDone()
                                 onConvertToEvent()
                             },
                             modifier = Modifier
@@ -769,6 +770,7 @@ fun QuickQuoteScreen(
                                 numPeople = uiState.numPeople.toIntOrNull() ?: 0
                             )
                             QuickQuoteDataHolder.pendingData = transferData
+                            viewModel.markQuickQuoteDone()
                             onConvertToEvent()
                         },
                         modifier = Modifier
