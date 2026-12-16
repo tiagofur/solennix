@@ -2212,6 +2212,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/onboarding/starter-catalogs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Example catalogs per business vertical for onboarding
+         * @description Localized (Accept-Language / user language) starter catalogs. Reference prices are filled in only when the organizer's currency is MXN; otherwise every base_price is 0 and prices_included is false.
+         */
+        get: operations["listStarterCatalogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/onboarding/starter-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Load the example catalog of a business vertical
+         * @description Creates the vertical's example products for the caller and records the chosen vertical. Only allowed while the catalog (products + inventory) is empty; organizer accounts only (team members / assistants get 403).
+         */
+        post: operations["applyStarterCatalog"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/email/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * One-click unsubscribe from lifecycle (onboarding / re-engagement) emails
+         * @description Public endpoint used by the link in lifecycle emails. `t` is an HMAC of the user id keyed with the server secret, so no session is required. Idempotent. Event, payment and account emails are not affected.
+         */
+        post: operations["unsubscribeLifecycleEmails"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dashboard/summary": {
         parameters: {
             query?: never;
@@ -2455,6 +2515,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        StarterVertical: "catering" | "decoration" | "kids_party" | "wedding_planner" | "general";
+        StarterCatalog: {
+            vertical: components["schemas"]["StarterVertical"];
+            label: string;
+            description: string;
+            products: {
+                name: string;
+                category: string;
+                base_price: number;
+            }[];
+        };
         User: {
             /** Format: uuid */
             id: string;
@@ -11222,6 +11294,161 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listStarterCatalogs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Starter catalogs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        currency: string;
+                        prices_included: boolean;
+                        catalogs: components["schemas"]["StarterCatalog"][];
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    applyStarterCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    vertical: components["schemas"]["StarterVertical"];
+                };
+            };
+        };
+        responses: {
+            /** @description Products created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        vertical: components["schemas"]["StarterVertical"];
+                        products: components["schemas"]["Product"][];
+                    };
+                };
+            };
+            /** @description Invalid body or unknown vertical */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an organizer account */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Catalog already has items */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Failed to load starter catalog */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unsubscribeLifecycleEmails: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description User id
+                     */
+                    u: string;
+                    /** @description Unsubscribe token from the email link */
+                    t: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Lifecycle emails turned off */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        unsubscribed: boolean;
+                    };
+                };
+            };
+            /** @description Invalid body or unsubscribe link */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Failed to update email preferences */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };

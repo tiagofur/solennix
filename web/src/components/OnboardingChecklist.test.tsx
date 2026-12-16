@@ -13,12 +13,11 @@ vi.mock('../contexts/AuthContext', () => ({
 }));
 
 // Mock the React Query hooks that OnboardingChecklist now uses
-const mockClientsQuery = { data: [] as any[], isLoading: false };
 const mockProductsQuery = { data: [] as any[], isLoading: false };
 const mockEventsQuery = { data: { total: 0, data: [] as any[] }, isLoading: false };
 
-vi.mock('../hooks/queries/useClientQueries', () => ({
-  useClients: () => mockClientsQuery,
+vi.mock('./StarterCatalogPicker', () => ({
+  StarterCatalogPicker: () => <div data-testid="starter-catalog-picker" />,
 }));
 
 vi.mock('../hooks/queries/useProductQueries', () => ({
@@ -30,6 +29,11 @@ vi.mock('../hooks/queries/useEventQueries', () => ({
 }));
 
 // --- Helpers ---
+
+const markQuickQuoteFlag = () =>
+  (localStorage.getItem as ReturnType<typeof vi.fn>).mockImplementation((key: string) =>
+    key === 'quickQuoteDone_user-123' ? 'true' : null,
+  );
 
 const renderComponent = () =>
   render(
@@ -45,8 +49,6 @@ describe('OnboardingChecklist', () => {
     vi.clearAllMocks();
     mockAuthState = { user: mockUser };
     // Default: all queries return empty arrays (nothing completed)
-    mockClientsQuery.data = [];
-    mockClientsQuery.isLoading = false;
     mockProductsQuery.data = [];
     mockProductsQuery.isLoading = false;
     mockEventsQuery.data = { total: 0, data: [] };
@@ -58,7 +60,6 @@ describe('OnboardingChecklist', () => {
   // --- Initial render / loading ---
 
   it('renders nothing while loading', () => {
-    mockClientsQuery.isLoading = true;
     mockProductsQuery.isLoading = true;
     mockEventsQuery.isLoading = true;
 
@@ -83,7 +84,7 @@ describe('OnboardingChecklist', () => {
     await waitFor(() => {
       expect(screen.getByText('Comienza a usar el sistema 🚀')).toBeInTheDocument();
     });
-    expect(screen.getByText(/Completa estos 3 pasos sencillos/)).toBeInTheDocument();
+    expect(screen.getByText(/Completa estos 3 pasos/)).toBeInTheDocument();
   });
 
   it('shows 0% progress when nothing is completed', async () => {
@@ -100,31 +101,28 @@ describe('OnboardingChecklist', () => {
   it('renders all three step cards with correct titles and descriptions', async () => {
     renderComponent();
     await waitFor(() => {
-      expect(screen.getByText('Añade tu primer cliente')).toBeInTheDocument();
+      expect(screen.getByText('Carga tu catálogo')).toBeInTheDocument();
     });
-    expect(screen.getByText('Registra los datos básicos para poder cotizarle.')).toBeInTheDocument();
-    expect(screen.getByText('Crea tu primer producto')).toBeInTheDocument();
-    expect(screen.getByText('Añade servicios o productos a tu catálogo de cotización.')).toBeInTheDocument();
-    expect(screen.getByText('Agenda un evento')).toBeInTheDocument();
-    expect(screen.getByText('Usa a tu cliente y tus productos para crear tu primera reserva.')).toBeInTheDocument();
+    expect(screen.getByText('Arma tu primera cotización')).toBeInTheDocument();
+    expect(screen.getByText('Crea el evento')).toBeInTheDocument();
   });
 
   it('renders links to correct routes for each step', async () => {
     renderComponent();
     await waitFor(() => {
-      expect(screen.getByText('Añade tu primer cliente')).toBeInTheDocument();
+      expect(screen.getByText('Carga tu catálogo')).toBeInTheDocument();
     });
     const links = screen.getAllByRole('link');
     expect(links).toHaveLength(3);
-    expect(links[0]).toHaveAttribute('href', '/clients/new');
-    expect(links[1]).toHaveAttribute('href', '/products/new');
+    expect(links[0]).toHaveAttribute('href', '/products/new');
+    expect(links[1]).toHaveAttribute('href', '/cotizacion-rapida');
     expect(links[2]).toHaveAttribute('href', '/events/new');
   });
 
   it('shows "Comenzar" text for incomplete steps', async () => {
     renderComponent();
     await waitFor(() => {
-      expect(screen.getByText('Añade tu primer cliente')).toBeInTheDocument();
+      expect(screen.getByText('Carga tu catálogo')).toBeInTheDocument();
     });
     const comenzarElements = screen.getAllByText('Comenzar');
     expect(comenzarElements).toHaveLength(3);
@@ -133,7 +131,7 @@ describe('OnboardingChecklist', () => {
   // --- Partial completion ---
 
   it('shows 33% progress when one item is completed', async () => {
-    mockClientsQuery.data = [{ id: '1', name: 'Client 1' }];
+    mockProductsQuery.data = [{ id: '1', name: 'Product 1' }];
 
     renderComponent();
     await waitFor(() => {
@@ -144,8 +142,8 @@ describe('OnboardingChecklist', () => {
   });
 
   it('shows 67% progress when two items are completed', async () => {
-    mockClientsQuery.data = [{ id: '1', name: 'Client 1' }];
     mockProductsQuery.data = [{ id: '1', name: 'Product 1' }];
+    markQuickQuoteFlag();
 
     renderComponent();
     await waitFor(() => {
@@ -156,7 +154,7 @@ describe('OnboardingChecklist', () => {
   });
 
   it('does not show "Comenzar" for a completed step', async () => {
-    mockClientsQuery.data = [{ id: '1', name: 'Client 1' }];
+    mockProductsQuery.data = [{ id: '1', name: 'Product 1' }];
 
     renderComponent();
     await waitFor(() => {
@@ -170,7 +168,6 @@ describe('OnboardingChecklist', () => {
   // --- All complete ---
 
   it('renders nothing when all items are completed and sets localStorage', async () => {
-    mockClientsQuery.data = [{ id: '1' }];
     mockProductsQuery.data = [{ id: '1' }];
     mockEventsQuery.data = { total: 1, data: [{ id: '1' }] };
 
@@ -259,7 +256,6 @@ describe('OnboardingChecklist', () => {
     // With React Query, errors result in undefined data (component defaults to [])
     // The component shows the checklist with 0% when queries return empty data
     // If all queries are loading, it shows nothing
-    mockClientsQuery.isLoading = true;
     mockProductsQuery.isLoading = true;
     mockEventsQuery.isLoading = true;
 
@@ -272,7 +268,6 @@ describe('OnboardingChecklist', () => {
 
   it('handles null responses from services gracefully', async () => {
     // With React Query, null data defaults to [] via the component's `= []` defaults
-    mockClientsQuery.data = [];
     mockProductsQuery.data = [];
     mockEventsQuery.data = { total: 0, data: [] };
 
@@ -285,7 +280,7 @@ describe('OnboardingChecklist', () => {
   // --- Progress bar accessibility ---
 
   it('progress bar has correct aria-label', async () => {
-    mockClientsQuery.data = [{ id: '1' }];
+    mockProductsQuery.data = [{ id: '1' }];
 
     renderComponent();
     await waitFor(() => {
@@ -322,8 +317,8 @@ describe('OnboardingChecklist', () => {
   // --- Progress bar width style ---
 
   it('applies correct width style to progress bar', async () => {
-    mockClientsQuery.data = [{ id: '1' }];
     mockProductsQuery.data = [{ id: '1' }];
+    markQuickQuoteFlag();
 
     renderComponent();
     await waitFor(() => {
@@ -331,5 +326,31 @@ describe('OnboardingChecklist', () => {
     });
     const progressBar = screen.getByRole('progressbar');
     expect(progressBar).toHaveStyle({ width: '67%' });
+  });
+
+  // --- Starter catalog ---
+
+  it('shows the starter catalog picker while the catalog is empty', async () => {
+    renderComponent();
+    await waitFor(() => {
+      expect(screen.getByTestId('starter-catalog-picker')).toBeInTheDocument();
+    });
+  });
+
+  it('hides the starter catalog picker once there are products', async () => {
+    mockProductsQuery.data = [{ id: '1' }];
+    renderComponent();
+    await waitFor(() => {
+      expect(screen.getByText('33% Completado')).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId('starter-catalog-picker')).not.toBeInTheDocument();
+  });
+
+  it('counts an event as a finished quote', async () => {
+    mockEventsQuery.data = { total: 1, data: [{ id: '1' }] };
+    renderComponent();
+    await waitFor(() => {
+      expect(screen.getByText('67% Completado')).toBeInTheDocument();
+    });
   });
 });

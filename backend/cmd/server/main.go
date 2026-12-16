@@ -187,6 +187,7 @@ func main() {
 	eventPublicLinkHandler := handlers.NewEventPublicLinkHandler(eventPublicLinkRepo, eventRepo, clientRepo, userRepo, paymentRepo, cfg.FrontendURL).
 		WithPortalViewTracking(eventPublicLinkRepo, notificationService)
 	emailUnsubscribeHandler := handlers.NewEmailUnsubscribeHandler(lifecycleEmailService, cfg.JWTSecret)
+	onboardingHandler := handlers.NewOnboardingHandler(repository.NewOnboardingRepo(pool), userRepo)
 	paymentSubmissionHandler := handlers.NewPaymentSubmissionHandler(paymentSubmissionRepo, paymentRepo, userRepo, pool, cfg.UploadDir, cfg.DefaultTimezone)
 	reviewHandler := handlers.NewEventReviewHandler(reviewRepo, userRepo, publicProfileRepo, emailService, cfg.FrontendURL)
 	publicProfileHandler := handlers.NewPublicProfileHandler(userRepo, publicProfileRepo, productRepo, reviewRepo, eventRepo, cfg.FrontendURL)
@@ -216,7 +217,8 @@ func main() {
 
 	// Create router
 	r := router.New(authHandler, crudHandler, subHandler, searchHandler, eventPaymentHandler, uploadHandler, adminHandler, dashboardHandler, auditHandler, unavailHandler, deviceHandler, liveActivityHandler, eventPublicLinkHandler, paymentSubmissionHandler, reviewHandler, publicProfileHandler, publicProfileConfigHandler, publicProfilePortfolioHandler, publicProfilePackagesHandler, publicProfileServicesHandler, staffHandler, staffTeamHandler, publicRequestHandler, requestLinkHandler, seoHandler, pdfHandler, sitePageViewHandler, registrationFunnelHandler, authService, userRepo, auditRepo, pool, cfg.CORSAllowedOrigins, cfg.UploadDir, cfg.Environment, cfg.TrustProxy,
-		router.WithEmailUnsubscribeHandler(emailUnsubscribeHandler))
+		router.WithEmailUnsubscribeHandler(emailUnsubscribeHandler),
+		router.WithOnboardingHandler(onboardingHandler))
 	r = handlers.WithInternalStats(r, handlers.NewInternalStatsHandler(cfg.MetricsSolennixToken, handlers.NewPoolInternalStatsLoader(pool)))
 
 	// Background job: expire gifted plans that have passed their expiry date.

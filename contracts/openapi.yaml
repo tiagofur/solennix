@@ -32,6 +32,31 @@ components:
         `X-CSRF-Token` header matching `csrf_token_v2`. Web clients must ignore
         the `tokens` object in response bodies.
   schemas:
+    StarterVertical:
+      type: string
+      enum: [catering, decoration, kids_party, wedding_planner, general]
+    StarterCatalog:
+      type: object
+      required: [vertical, label, description, products]
+      properties:
+        vertical:
+          $ref: "#/components/schemas/StarterVertical"
+        label:
+          type: string
+        description:
+          type: string
+        products:
+          type: array
+          items:
+            type: object
+            required: [name, category, base_price]
+            properties:
+              name:
+                type: string
+              category:
+                type: string
+              base_price:
+                type: number
     User:
       type: object
       required:
@@ -9276,6 +9301,92 @@ paths:
       responses:
         "204":
           description: Recorded (or ignored) — never fails
+  /api/onboarding/starter-catalogs:
+    get:
+      operationId: listStarterCatalogs
+      summary: Example catalogs per business vertical for onboarding
+      description: >-
+        Localized (Accept-Language / user language) starter catalogs. Reference
+        prices are filled in only when the organizer's currency is MXN; otherwise
+        every base_price is 0 and prices_included is false.
+      responses:
+        "200":
+          description: Starter catalogs
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [currency, prices_included, catalogs]
+                properties:
+                  currency:
+                    type: string
+                  prices_included:
+                    type: boolean
+                  catalogs:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/StarterCatalog"
+        "401":
+          description: Unauthorized
+  /api/onboarding/starter-catalog:
+    post:
+      operationId: applyStarterCatalog
+      summary: Load the example catalog of a business vertical
+      description: >-
+        Creates the vertical's example products for the caller and records the
+        chosen vertical. Only allowed while the catalog (products + inventory) is
+        empty; organizer accounts only (team members / assistants get 403).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [vertical]
+              properties:
+                vertical:
+                  $ref: "#/components/schemas/StarterVertical"
+      responses:
+        "201":
+          description: Products created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [vertical, products]
+                properties:
+                  vertical:
+                    $ref: "#/components/schemas/StarterVertical"
+                  products:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Product"
+        "400":
+          description: Invalid body or unknown vertical
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Not an organizer account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Catalog already has items
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Failed to load starter catalog
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/public/email/unsubscribe:
     post:
       security: []

@@ -400,6 +400,14 @@ func New(authHandler *handlers.AuthHandler, crudHandler *handlers.CRUDHandler, s
 			r.Get("/{id}/pdf/equipment-list", pdfHandler.GetEquipmentListPDF)
 		})
 
+		// Onboarding: starter catalog by business vertical (retention).
+		if o.onboardingHandler != nil {
+			r.Route("/onboarding", func(r chi.Router) {
+				r.Get("/starter-catalogs", o.onboardingHandler.ListStarterCatalogs)
+				r.Post("/starter-catalog", o.onboardingHandler.ApplyStarterCatalog)
+			})
+		}
+
 		// Products
 		r.Route("/products", func(r chi.Router) {
 			r.Get("/", crudHandler.ListProducts)
