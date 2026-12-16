@@ -271,6 +271,7 @@ public final class QuickQuoteViewModel {
             pdfURL = tempURL
             showShareSheet = true
             OnboardingProgress.markQuickQuoteDone()
+            apiClient.track(.quickQuoteExported)
         } catch {
             pdfData = nil
             pdfURL = nil

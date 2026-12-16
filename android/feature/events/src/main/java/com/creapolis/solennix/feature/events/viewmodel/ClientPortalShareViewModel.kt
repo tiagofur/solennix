@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.creapolis.solennix.core.data.repository.EventPublicLinkRepository
+import com.creapolis.solennix.core.data.repository.ProductEventRepository
+import com.creapolis.solennix.core.model.ProductEvent
 import com.creapolis.solennix.core.model.EventPublicLink
 import com.creapolis.solennix.core.network.SolennixException
 import com.creapolis.solennix.feature.events.R
@@ -47,6 +49,7 @@ data class ClientPortalShareUiState(
 @HiltViewModel
 class ClientPortalShareViewModel @Inject constructor(
     private val repository: EventPublicLinkRepository,
+    private val productEventRepository: ProductEventRepository,
     @ApplicationContext private val appContext: Context
 ) : ViewModel() {
 
@@ -54,6 +57,11 @@ class ClientPortalShareViewModel @Inject constructor(
     val uiState: StateFlow<ClientPortalShareUiState> = _uiState.asStateFlow()
 
     private var currentEventId: String? = null
+
+    /** The organizer copied or shared the portal link (activation analytics). */
+    fun onLinkShared() {
+        productEventRepository.track(ProductEvent.PORTAL_LINK_SHARED)
+    }
 
     /** Loads the active link for [eventId]. Safe to call repeatedly. */
     fun load(eventId: String) {

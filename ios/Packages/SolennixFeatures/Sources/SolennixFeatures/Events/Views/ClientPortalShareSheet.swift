@@ -26,6 +26,7 @@ public struct ClientPortalShareSheet: View {
     // MARK: - Properties
 
     @State private var viewModel: ClientPortalShareViewModel
+    private let apiClient: APIClient
     @State private var showRotateConfirm: Bool = false
     @State private var showRevokeConfirm: Bool = false
     @State private var copied: Bool = false
@@ -37,6 +38,7 @@ public struct ClientPortalShareSheet: View {
     // MARK: - Init
 
     public init(apiClient: APIClient, eventId: String) {
+        self.apiClient = apiClient
         self._viewModel = State(
             initialValue: ClientPortalShareViewModel(
                 apiClient: apiClient,
@@ -228,6 +230,7 @@ public struct ClientPortalShareSheet: View {
                     )
                     .clipShape(RoundedRectangle(cornerRadius: CornerRadius.md))
                 }
+                .simultaneousGesture(TapGesture().onEnded { apiClient.track(.portalLinkShared) })
                 .disabled(viewModel.isBusy)
             }
 
@@ -313,6 +316,7 @@ public struct ClientPortalShareSheet: View {
         UIPasteboard.general.string = url
         withAnimation(reduceMotion ? nil : .bouncy) { copied = true }
         toastManager.show(message: ClientPortalShareStrings.copyToast, type: .success)
+        apiClient.track(.portalLinkShared)
         Task {
             try? await Task.sleep(nanoseconds: 2_000_000_000)
             await MainActor.run {

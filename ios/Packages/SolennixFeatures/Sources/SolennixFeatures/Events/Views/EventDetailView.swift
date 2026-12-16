@@ -519,6 +519,9 @@ public struct EventDetailView: View {
             try await MainActor.run {
                 try EventPDFFileService.presentShareSheet(fileURL: tempURL)
             }
+            if key == "cotizacion" {
+                apiClient.track(.quoteShared)
+            }
         } catch {
             toastManager.show(message: tr("events.detail.error.save_pdf", "No se pudo generar el PDF"), type: .error)
         }

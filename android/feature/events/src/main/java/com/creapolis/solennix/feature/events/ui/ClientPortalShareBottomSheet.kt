@@ -100,8 +100,14 @@ fun ClientPortalShareBottomSheet(
             onGenerate = viewModel::generate,
             onRotate = viewModel::rotate,
             onRevoke = viewModel::revoke,
-            onCopy = { copyToClipboard(context, it) },
-            onShare = { shareLink(context, it) }
+            onCopy = {
+                copyToClipboard(context, it)
+                viewModel.onLinkShared()
+            },
+            onShare = {
+                shareLink(context, it)
+                viewModel.onLinkShared()
+            }
         )
     }
 }
