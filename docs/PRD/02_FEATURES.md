@@ -452,7 +452,7 @@ Governance copy: [[19_I18N_STRATEGY]] (epic #202 cerrada).
 | Registro device tokens (push) | ✅ | ✅ | ✅ | ✅ | envío activo 🔄 |
 | Upload imágenes | ✅ | ✅ | ✅ | ✅ | rate-limited |
 | Onboarding walkthrough mobile | ✅ | ✅ | ➖ (landing) | ➖ | todos |
-| Catálogo de ejemplo por rubro (banquetes, decoración, infantiles, bodas/XV, general; 6 productos; precios de referencia solo en MXN) + checklist "catálogo → cotización → evento" | ⚠️ pendiente | ⚠️ pendiente | ✅ | ✅ | organizador |
+| Catálogo de ejemplo por rubro (banquetes, decoración, infantiles, bodas/XV, general; 6 productos; precios de referencia solo en MXN) + checklist "catálogo → cotización → evento" | ✅ | ✅ | ✅ | ✅ | organizador |
 | Deep linking `solennix://` | ✅ | 🔄 | ➖ | ➖ | todos |
 | PWA installable (web) | ➖ | ➖ | ✅ | ➖ | todos |
 | Aviso "tu cliente abrió el portal" (push; email si no hay push; máx. 1 por link/día) | ✅¹ | ✅ | ➖ | ✅ | todos |
