@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminService, type AdminAccountType } from '@/services/adminService';
+import { analyticsService } from '@/services/analyticsService';
 import { queryKeys } from './queryKeys';
 import { useToast } from '@/hooks/useToast';
 import { logError, getErrorMessage } from '@/lib/errorHandler';
@@ -12,6 +13,14 @@ export function useAdminStats() {
   return useQuery({
     queryKey: queryKeys.admin.stats,
     queryFn: () => adminService.getStats(),
+  });
+}
+
+/** Activation funnel + weekly retention cohorts (first-party analytics). */
+export function useAdminActivation(weeks = 8) {
+  return useQuery({
+    queryKey: [...queryKeys.admin.activation, weeks] as const,
+    queryFn: () => analyticsService.getActivationReport(weeks),
   });
 }
 

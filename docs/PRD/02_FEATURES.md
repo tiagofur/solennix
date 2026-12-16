@@ -309,6 +309,7 @@ Tiers y precios → [[04_MONETIZATION]].
 | Lista/detalle usuarios + search/plan + upgrade | ✅ | ✅ |
 | Moderación de listings (approve/reject directorio) | ✅ | ✅ |
 | Beacons públicos page-view / registration funnel | ✅ | ✅ |
+| Activación y retención: embudo registro → catálogo → cotización → compartida → portal abierto → evento → pago, por rubro y cohortes semanales (`GET /api/admin/analytics/activation`); beacon propio `POST /api/analytics/events` (PDF de cotización rápida, compartir cotización o portal; iOS/Android lo envían también) | ✅ | ✅ |
 
 **Gate:** solo rol admin.
 

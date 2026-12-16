@@ -1128,6 +1128,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/analytics/activation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Activation funnel and weekly retention cohorts
+         * @description Funnel for organizers who signed up in the last 30 days, the same split by starter-catalog vertical, and weekly signup cohorts with how many came back in each following week (null while that week is not over).
+         */
+        get: operations["getAdminActivationReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/users": {
         parameters: {
             query?: never;
@@ -2212,6 +2232,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/analytics/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a client-side product event (activation analytics)
+         * @description First-party beacon for actions that leave no row elsewhere: exporting a quick-quote PDF and sharing a quote or portal link. Unknown names are ignored. Always 204 for authenticated callers.
+         */
+        post: operations["recordProductEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/onboarding/starter-catalogs": {
         parameters: {
             query?: never;
@@ -2517,6 +2557,39 @@ export interface components {
     schemas: {
         /** @enum {string} */
         StarterVertical: "catering" | "decoration" | "kids_party" | "wedding_planner" | "general";
+        /** @enum {string} */
+        ProductEventName: "quick_quote_exported" | "quote_shared" | "portal_link_shared";
+        ActivationFunnel: {
+            window_days: number;
+            registered: number;
+            catalog_ready: number;
+            first_quote: number;
+            quote_shared: number;
+            client_viewed: number;
+            event_confirmed: number;
+            payment_logged: number;
+            /** @description Shared a quote or portal link within 7 days of signing up */
+            shared_within_7d: number;
+        };
+        ActivationByVertical: {
+            /** @description Starter-catalog vertical, or "none" */
+            vertical: string;
+            registered: number;
+            shared_within_7d: number;
+            event_confirmed: number;
+        };
+        ActivationCohort: {
+            /** Format: date */
+            week_start: string;
+            size: number;
+            /** @description Organizers active in each week after the signup week; null while that week is not over */
+            active: (number | null)[];
+        };
+        ActivationReport: {
+            funnel: components["schemas"]["ActivationFunnel"];
+            by_vertical: components["schemas"]["ActivationByVertical"][];
+            cohorts: components["schemas"]["ActivationCohort"][];
+        };
         StarterCatalog: {
             vertical: components["schemas"]["StarterVertical"];
             label: string;
@@ -7768,6 +7841,60 @@ export interface operations {
             };
         };
     };
+    getAdminActivationReport: {
+        parameters: {
+            query?: {
+                weeks?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Activation report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivationReport"];
+                };
+            };
+            /** @description Invalid weeks */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Failed to build activation report */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     listAdminUsers: {
         parameters: {
             query?: never;
@@ -11290,6 +11417,37 @@ export interface operations {
         responses: {
             /** @description Recorded (or ignored) — never fails */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    recordProductEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: components["schemas"]["ProductEventName"];
+                };
+            };
+        };
+        responses: {
+            /** @description Recorded (or ignored) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

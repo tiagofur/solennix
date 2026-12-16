@@ -8,6 +8,7 @@ import {
 } from "../../../hooks/queries/useEventPublicLinkQueries";
 import { useToast } from "../../../hooks/useToast";
 import { logError } from "../../../lib/errorHandler";
+import { analyticsService } from "../../../services/analyticsService";
 
 interface Props {
   eventId: string;
@@ -93,6 +94,7 @@ export const ClientPortalShareCard: React.FC<Props> = ({ eventId }) => {
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
       addToast(t("client_portal_share.toast_copy"), "success");
+      analyticsService.track("portal_link_shared");
     } catch (err) {
       logError("ClientPortalShareCard:copy", err);
     }
@@ -104,6 +106,7 @@ export const ClientPortalShareCard: React.FC<Props> = ({ eventId }) => {
       t("client_portal_share.share_message", { url: link.url }),
     );
     window.open(`https://wa.me/?text=${text}`, "_blank", "noopener,noreferrer");
+    analyticsService.track("portal_link_shared");
   };
 
   return (
