@@ -131,7 +131,8 @@
     "inactive": "Inactivo",
     "select_status": "Seleccionar estado",
     "status_aria_change": "Estado: {{status}}. Clic para cambiar.",
-    "loading": "Cargando"
+    "loading": "Cargando",
+    "total": "Total"
   },
   "error": {
     "generic": "Algo salió mal",
@@ -212,24 +213,36 @@
     "hide_forever": "Ocultar lista de verificación para siempre",
     "hide_confirm": "Ocultar para siempre",
     "title": "Comienza a usar el sistema 🚀",
-    "subtitle": "Completa estos {{count}} pasos sencillos para configurar tu cuenta.",
+    "subtitle": "Completa estos {{count}} pasos y envía tu primera cotización hoy.",
     "progress": "Progreso",
     "completed": "{{count}}% Completado",
     "progress_aria": "Progreso de configuración inicial: {{count}}% completado",
     "start_step": "Comenzar",
     "steps": {
-      "client": {
-        "title": "Añade tu primer cliente",
-        "description": "Registra los datos básicos para poder cotizarle."
-      },
       "product": {
-        "title": "Crea tu primer producto",
-        "description": "Añade servicios o productos a tu catálogo de cotización."
+        "title": "Carga tu catálogo",
+        "description": "Elige tu rubro y empieza con productos de ejemplo, o carga los tuyos."
       },
       "event": {
-        "title": "Agenda un evento",
-        "description": "Usa a tu cliente y tus productos para crear tu primera reserva."
+        "title": "Crea el evento",
+        "description": "Cuando el cliente confirme, convierte la cotización en evento y compártele su portal."
+      },
+      "quote": {
+        "title": "Arma tu primera cotización",
+        "description": "Elige productos, descarga el PDF y envíaselo a tu cliente por WhatsApp."
       }
+    },
+    "starter": {
+      "title": "¿A qué te dedicas?",
+      "subtitle": "Te cargamos un catálogo de ejemplo para que cotices en minutos. Después lo editas a tu gusto.",
+      "vertical_label": "Rubro de tu negocio",
+      "preview": "Se crearán {{count}} productos:",
+      "prices_hint": "Los precios son de referencia: ajústalos a los tuyos desde Productos.",
+      "no_prices_hint": "Los productos se crean sin precio: carga los tuyos desde Productos.",
+      "apply": "Cargar este catálogo",
+      "skip": "Prefiero cargar mis productos",
+      "applied": "Listo: tu catálogo de ejemplo ya está cargado",
+      "error": "No pudimos cargar el catálogo de ejemplo"
     }
   },
   "plan": {

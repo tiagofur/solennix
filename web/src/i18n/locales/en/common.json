@@ -131,7 +131,8 @@
     "inactive": "Inactive",
     "select_status": "Select status",
     "status_aria_change": "Status: {{status}}. Click to change.",
-    "loading": "Loading"
+    "loading": "Loading",
+    "total": "Total"
   },
   "error": {
     "generic": "Something went wrong",
@@ -212,24 +213,36 @@
     "hide_forever": "Hide checklist forever",
     "hide_confirm": "Hide forever",
     "title": "Get started with the system 🚀",
-    "subtitle": "Complete these {{count}} simple steps to set up your account.",
+    "subtitle": "Complete these {{count}} steps and send your first quote today.",
     "progress": "Progress",
     "completed": "{{count}}% Completed",
     "progress_aria": "Initial setup progress: {{count}}% completed",
     "start_step": "Start",
     "steps": {
-      "client": {
-        "title": "Add your first client",
-        "description": "Register basic details to be able to quote them."
-      },
       "product": {
-        "title": "Create your first product",
-        "description": "Add services or products to your quote catalog."
+        "title": "Set up your catalog",
+        "description": "Pick your business type and start with example products, or add your own."
       },
       "event": {
-        "title": "Schedule an event",
-        "description": "Use your client and products to create your first booking."
+        "title": "Create the event",
+        "description": "When the client confirms, turn the quote into an event and share their portal."
+      },
+      "quote": {
+        "title": "Build your first quote",
+        "description": "Pick products, download the PDF and send it to your client on WhatsApp."
       }
+    },
+    "starter": {
+      "title": "What kind of events do you run?",
+      "subtitle": "We'll load an example catalog so you can quote in minutes. You can edit it afterwards.",
+      "vertical_label": "Your business type",
+      "preview": "{{count}} products will be created:",
+      "prices_hint": "Prices are just a reference: adjust them in Products.",
+      "no_prices_hint": "Products are created without prices: add yours in Products.",
+      "apply": "Load this catalog",
+      "skip": "I'd rather add my own products",
+      "applied": "Done: your example catalog is ready",
+      "error": "We couldn't load the example catalog"
     }
   },
   "plan": {

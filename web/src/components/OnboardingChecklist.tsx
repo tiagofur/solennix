@@ -1,34 +1,35 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { CheckCircle2, Circle, X, Users, Package, CalendarPlus, ChevronRight } from 'lucide-react';
-import { useClients } from '../hooks/queries/useClientQueries';
+import { CheckCircle2, Circle, X, FileText, Package, CalendarPlus, ChevronRight } from 'lucide-react';
 import { useProducts } from '../hooks/queries/useProductQueries';
 import { useEventsPaginated } from '../hooks/queries/useEventQueries';
 import { useTranslation } from 'react-i18next';
+import { StarterCatalogPicker } from './StarterCatalogPicker';
+import { quickQuoteDoneKey } from '@/lib/onboarding';
 
 export const OnboardingChecklist: React.FC = () => {
   const { t } = useTranslation('common');
   const { user } = useAuth();
-  const { data: clients = [], isLoading: clientsLoading } = useClients();
   const { data: products = [], isLoading: productsLoading } = useProducts();
   // Only need to know if ANY event exists — fetch a single row instead of the
   // full unpaginated list (issue #861).
   const { data: eventsPage, isLoading: eventsLoading } = useEventsPaginated({ page: 1, limit: 1 });
   const [dismissed, setDismissed] = useState(false);
 
-  const loading = clientsLoading || productsLoading || eventsLoading;
+  const loading = productsLoading || eventsLoading;
 
   const hideKey = user ? `hideOnboarding_${user.id}` : '';
   const isHidden = dismissed || (hideKey && localStorage.getItem(hideKey) === 'true');
 
-  const hasClient = clients.length > 0;
   const hasProduct = products.length > 0;
   const hasEvent = (eventsPage?.total ?? 0) > 0;
+  // A quote counts once a quick quote was exported/converted, or any event exists.
+  const hasQuote = hasEvent || (user ? localStorage.getItem(quickQuoteDoneKey(user.id)) === 'true' : false);
 
   let completed = 0;
-  if (hasClient) completed++;
   if (hasProduct) completed++;
+  if (hasQuote) completed++;
   if (hasEvent) completed++;
   const progress = Math.round((completed / 3) * 100);
 
@@ -51,20 +52,20 @@ export const OnboardingChecklist: React.FC = () => {
 
   const steps = [
     {
-      id: 'client',
-      title: t('onboarding.steps.client.title'),
-      description: t('onboarding.steps.client.description'),
-      icon: <Users className="h-5 w-5" aria-hidden="true" />,
-      href: '/clients/new',
-      isCompleted: hasClient,
-    },
-    {
       id: 'product',
       title: t('onboarding.steps.product.title'),
       description: t('onboarding.steps.product.description'),
       icon: <Package className="h-5 w-5" aria-hidden="true" />,
       href: '/products/new',
       isCompleted: hasProduct,
+    },
+    {
+      id: 'quote',
+      title: t('onboarding.steps.quote.title'),
+      description: t('onboarding.steps.quote.description'),
+      icon: <FileText className="h-5 w-5" aria-hidden="true" />,
+      href: '/cotizacion-rapida',
+      isCompleted: hasQuote,
     },
     {
       id: 'event',
@@ -119,6 +120,8 @@ export const OnboardingChecklist: React.FC = () => {
             ></div>
           </div>
         </div>
+
+        {!hasProduct && <StarterCatalogPicker />}
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {steps.map((step) => (

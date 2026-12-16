@@ -9,6 +9,7 @@ import {
   Users,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { markQuickQuoteDone } from "@/lib/onboarding";
 import { useTranslation } from "react-i18next";
 import { productService } from "@/services/productService";
 import { logError } from "@/lib/errorHandler";
@@ -42,7 +43,7 @@ interface SelectedExtra {
 export const QuickQuotePage: React.FC = () => {
   const { t, i18n } = useTranslation(["quotes", "common", "events"]);
   const navigate = useNavigate();
-  useAuth();
+  const { user } = useAuth();
 
   const moneyLocale = i18n.language === "en" ? "en-US" : "es-MX";
 
@@ -294,12 +295,14 @@ export const QuickQuotePage: React.FC = () => {
         requires_invoice: requiresInvoice,
         tax_rate: taxRate,
       });
+      markQuickQuoteDone(user?.id);
     } catch (error) {
       logError("Error exporting quick quote PDF", error);
     }
   };
 
   const handleConvertToEvent = () => {
+    markQuickQuoteDone(user?.id);
     navigate("/events/new", {
       state: {
         fromQuickQuote: true,
