@@ -86,7 +86,11 @@ jobs:
         working-directory: .
         run: npx --yes @redocly/cli@latest lint contracts/openapi.yaml
       - run: go mod download
-      - run: go test -v ./...
+      - name: Go tests
+        env:
+          # ryuk reaper image is only on Docker Hub (429s in CI); TestMain terminates the Postgres container itself.
+          TESTCONTAINERS_RYUK_DISABLED: "true"
+        run: go test -v ./...
 
   stage-6-frontend-smoke:
     name: Stage 6 - Frontend smoke

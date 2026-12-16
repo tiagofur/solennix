@@ -56,7 +56,11 @@ jobs:
           go-version: "1.26.x"
           cache-dependency-path: ./backend/go.sum
       - run: go mod download
-      - run: go test -v -coverprofile=coverage.out ./...
+      - name: Go tests
+        env:
+          # ryuk reaper image is only on Docker Hub (429s in CI); TestMain terminates the Postgres container itself.
+          TESTCONTAINERS_RYUK_DISABLED: "true"
+        run: go test -v -coverprofile=coverage.out ./...
 
   frontend:
     name: Frontend Tests
