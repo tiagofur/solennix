@@ -35,7 +35,34 @@ type EventPublicLinkHandler struct {
 	userRepo    FullUserRepository
 	paymentRepo FullPaymentRepository
 	frontendURL string
+
+	// Optional portal-view tracking (retention): when set, every successful
+	// portal load is counted and the organizer is told their client opened it.
+	viewRecorder PortalViewRecorder
+	viewNotifier PortalViewNotifier
 }
+
+// PortalViewRecorder counts client-portal views and decides (atomically,
+// throttled) whether the organizer should be notified. Matches
+// repository.EventPublicLinkRepo.RecordView.
+type PortalViewRecorder interface {
+	RecordView(ctx context.Context, linkID, userID uuid.UUID, grace, throttle time.Duration) (bool, error)
+}
+
+// PortalViewNotifier tells the organizer that their client opened the portal.
+// Implemented by services.NotificationService.
+type PortalViewNotifier interface {
+	NotifyPortalViewed(ctx context.Context, organizerID uuid.UUID, event models.Event, clientName string) error
+}
+
+const (
+	// portalViewGrace ignores views right after the link is created: that is
+	// almost always the organizer previewing the link before sharing it.
+	portalViewGrace = 2 * time.Minute
+	// portalViewThrottle caps organizer notifications to one per link per day.
+	portalViewThrottle = 24 * time.Hour
+	portalViewTimeout  = 15 * time.Second
+)
 
 // NewEventPublicLinkHandler assembles the handler with all repositories it
 // needs. The public endpoint joins across events / clients / users /
@@ -55,6 +82,38 @@ func NewEventPublicLinkHandler(
 		userRepo:    userRepo,
 		paymentRepo: paymentRepo,
 		frontendURL: frontendURL,
+	}
+}
+
+// WithPortalViewTracking enables client-portal view counting and organizer
+// notifications. Either argument may be nil to disable that half.
+func (h *EventPublicLinkHandler) WithPortalViewTracking(recorder PortalViewRecorder, notifier PortalViewNotifier) *EventPublicLinkHandler {
+	h.viewRecorder = recorder
+	h.viewNotifier = notifier
+	return h
+}
+
+// trackPortalView records the view and, when due, notifies the organizer. It
+// runs detached from the request so the client never waits on push/email.
+func (h *EventPublicLinkHandler) trackPortalView(link *models.EventPublicLink, event models.Event, clientName string) {
+	defer func() {
+		if rec := recover(); rec != nil {
+			slog.Error("panic while tracking portal view", "panic", rec, "event_id", link.EventID)
+		}
+	}()
+	ctx, cancel := context.WithTimeout(context.Background(), portalViewTimeout)
+	defer cancel()
+
+	notify, err := h.viewRecorder.RecordView(ctx, link.ID, link.UserID, portalViewGrace, portalViewThrottle)
+	if err != nil {
+		slog.Error("Failed to record portal view", "error", err, "event_id", link.EventID)
+		return
+	}
+	if !notify || h.viewNotifier == nil {
+		return
+	}
+	if err := h.viewNotifier.NotifyPortalViewed(ctx, link.UserID, event, clientName); err != nil {
+		slog.Error("Failed to notify organizer of portal view", "error", err, "event_id", link.EventID)
 	}
 }
 
@@ -335,6 +394,10 @@ func (h *EventPublicLinkHandler) GetPortalData(w http.ResponseWriter, r *http.Re
 	// Build response based on plan tier
 	view := h.buildPublicEventView(organizer, planActive, event, clientName, paid, remaining)
 	writeJSON(w, http.StatusOK, view)
+
+	if h.viewRecorder != nil {
+		go h.trackPortalView(link, *event, clientName)
+	}
 }
 
 // --- helpers ---

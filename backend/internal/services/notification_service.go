@@ -653,8 +653,13 @@ func (s *NotificationService) SendWeeklySummaryEmails(ctx context.Context) {
 			continue
 		}
 
-		nextEventsHTML := renderWeeklySummaryEventsHTML(eventsByUser[recipient.UserID])
 		paymentSummary, ok := paymentsByUser[recipient.UserID]
+		// Nothing to report: an empty summary only teaches the user to ignore
+		// Solennix email. Quiet accounts are handled by the lifecycle job.
+		if len(eventsByUser[recipient.UserID]) == 0 && (!ok || paymentSummary.PaymentCount == 0) {
+			continue
+		}
+		nextEventsHTML := renderWeeklySummaryEventsHTML(eventsByUser[recipient.UserID])
 		paymentsHTML := renderWeeklySummaryPaymentsHTML(paymentSummary, ok)
 
 		if err := s.emailService.SendWeeklySummary(recipient.Email, recipient.Name, nextEventsHTML, paymentsHTML); err != nil {
@@ -677,8 +682,8 @@ func (s *NotificationService) SendMarketingEmails(ctx context.Context) {
 
 	// Get all users who want marketing emails
 	rows, err := s.pool.Query(ctx, `
-		SELECT id, email, name FROM users
-		WHERE email_marketing = true
+		SELECT id, email, name, COALESCE(preferred_language, 'es') FROM users
+		WHERE email_marketing = true AND account_status = 'active'
 	`)
 	if err != nil {
 		slog.Error("Failed to query users for marketing emails", "error", err)
@@ -686,24 +691,19 @@ func (s *NotificationService) SendMarketingEmails(ctx context.Context) {
 	}
 	defer rows.Close()
 
-	// Static tips for this week (could be dynamic in the future)
-	tipsHTML := `
-	<div class="highlight">
-		<p style="margin: 0;"><strong>💡 Tip de la semana:</strong></p>
-		<p style="margin: 8px 0 0 0;">Utiliza los recordatorios automáticos de Solennix para nunca olvidar un evento importante. Los recordatorios por email y push te avisarán 24 horas y 1 hora antes de cada evento.</p>
-		<p style="margin: 8px 0 0 0;"><strong>⚡ Novedad:</strong> Ahora podés personalizar qué notificaciones recibir desde tu configuración de preferencias.</p>
-	</div>
-	`
+	// Rotate through the tip catalog by ISO week so the same email never
+	// repeats week after week.
+	_, week := time.Now().UTC().ISOWeek()
 
 	sentCount := 0
 	for rows.Next() {
 		var userID uuid.UUID
-		var email, name string
-		if err := rows.Scan(&userID, &email, &name); err != nil {
+		var email, name, locale string
+		if err := rows.Scan(&userID, &email, &name, &locale); err != nil {
 			continue
 		}
 
-		if err := s.emailService.SendMarketingUpdate(email, name, tipsHTML); err != nil {
+		if err := s.emailService.SendMarketingUpdate(email, name, weeklyTipHTML(locale, week)); err != nil {
 			slog.Error("Failed to send marketing email", "user_id", userID, "error", err)
 		} else {
 			sentCount++

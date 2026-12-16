@@ -412,7 +412,9 @@ type acceptTeamInviteRequest struct {
 }
 
 const (
-	emailVerificationTokenTTL = 24 * time.Hour
+	// 72h (was 24h): many users open the email a day or two later and found
+	// an expired link. Matches services.VerificationReminderTokenTTL.
+	emailVerificationTokenTTL = 72 * time.Hour
 	emailVerificationCooldown = 1 * time.Minute
 )
 

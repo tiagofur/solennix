@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -132,4 +133,34 @@ func (r *EventPublicLinkRepo) Revoke(ctx context.Context, eventID, userID uuid.U
 // Pool exposes the connection pool for handler-level transaction needs.
 func (r *EventPublicLinkRepo) Pool() *pgxpool.Pool {
 	return r.pool
+}
+
+// RecordView bumps the view counters of a client-portal link and reports
+// whether the organizer should be notified about this view. A notification is
+// due when the link is older than grace (so the organizer previewing a link
+// they just created does not ping themselves) and no notification went out for
+// this link within throttle. The check-and-set runs in a single UPDATE, so
+// concurrent views can never produce two notifications.
+func (r *EventPublicLinkRepo) RecordView(ctx context.Context, linkID, userID uuid.UUID, grace, throttle time.Duration) (bool, error) {
+	var notify bool
+	err := r.pool.QueryRow(ctx, `
+		UPDATE event_public_links
+		SET view_count = view_count + 1,
+			first_viewed_at = COALESCE(first_viewed_at, NOW()),
+			last_viewed_at = NOW(),
+			last_view_notified_at = CASE
+				WHEN created_at < NOW() - make_interval(secs => $3)
+					AND (last_view_notified_at IS NULL
+						OR last_view_notified_at < NOW() - make_interval(secs => $4))
+				THEN NOW()
+				ELSE last_view_notified_at
+			END
+		WHERE id = $1 AND user_id = $2
+		RETURNING COALESCE(last_view_notified_at = NOW(), false)`,
+		linkID, userID, grace.Seconds(), throttle.Seconds(),
+	).Scan(&notify)
+	if err != nil {
+		return false, fmt.Errorf("failed to record event public link view: %w", err)
+	}
+	return notify, nil
 }
