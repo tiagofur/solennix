@@ -123,6 +123,7 @@ func main() {
 	// Initialize notification service
 	notificationService := services.NewNotificationService(pushService, deviceRepo, pool, emailService)
 	userCleanupService := services.NewUserCleanupService(userCleanupRepo, emailService)
+	lifecycleEmailService := services.NewLifecycleEmailService(pool, emailService)
 
 	// Initialize Live Activity push service (iOS Dynamic Island updates)
 	liveActivityService := services.NewLiveActivityService(liveActivityRepo, pushService)
@@ -183,7 +184,9 @@ func main() {
 	unavailHandler := handlers.NewUnavailableDateHandler(unavailRepo)
 	deviceHandler := handlers.NewDeviceHandler(deviceRepo)
 	liveActivityHandler := handlers.NewLiveActivityHandler(liveActivityRepo)
-	eventPublicLinkHandler := handlers.NewEventPublicLinkHandler(eventPublicLinkRepo, eventRepo, clientRepo, userRepo, paymentRepo, cfg.FrontendURL)
+	eventPublicLinkHandler := handlers.NewEventPublicLinkHandler(eventPublicLinkRepo, eventRepo, clientRepo, userRepo, paymentRepo, cfg.FrontendURL).
+		WithPortalViewTracking(eventPublicLinkRepo, notificationService)
+	emailUnsubscribeHandler := handlers.NewEmailUnsubscribeHandler(lifecycleEmailService, cfg.JWTSecret)
 	paymentSubmissionHandler := handlers.NewPaymentSubmissionHandler(paymentSubmissionRepo, paymentRepo, userRepo, pool, cfg.UploadDir, cfg.DefaultTimezone)
 	reviewHandler := handlers.NewEventReviewHandler(reviewRepo, userRepo, publicProfileRepo, emailService, cfg.FrontendURL)
 	publicProfileHandler := handlers.NewPublicProfileHandler(userRepo, publicProfileRepo, productRepo, reviewRepo, eventRepo, cfg.FrontendURL)
@@ -212,7 +215,8 @@ func main() {
 	pdfHandler := handlers.NewPDFHandler(eventRepo, clientRepo, paymentRepo, userRepo, cfg.UploadDir)
 
 	// Create router
-	r := router.New(authHandler, crudHandler, subHandler, searchHandler, eventPaymentHandler, uploadHandler, adminHandler, dashboardHandler, auditHandler, unavailHandler, deviceHandler, liveActivityHandler, eventPublicLinkHandler, paymentSubmissionHandler, reviewHandler, publicProfileHandler, publicProfileConfigHandler, publicProfilePortfolioHandler, publicProfilePackagesHandler, publicProfileServicesHandler, staffHandler, staffTeamHandler, publicRequestHandler, requestLinkHandler, seoHandler, pdfHandler, sitePageViewHandler, registrationFunnelHandler, authService, userRepo, auditRepo, pool, cfg.CORSAllowedOrigins, cfg.UploadDir, cfg.Environment, cfg.TrustProxy)
+	r := router.New(authHandler, crudHandler, subHandler, searchHandler, eventPaymentHandler, uploadHandler, adminHandler, dashboardHandler, auditHandler, unavailHandler, deviceHandler, liveActivityHandler, eventPublicLinkHandler, paymentSubmissionHandler, reviewHandler, publicProfileHandler, publicProfileConfigHandler, publicProfilePortfolioHandler, publicProfilePackagesHandler, publicProfileServicesHandler, staffHandler, staffTeamHandler, publicRequestHandler, requestLinkHandler, seoHandler, pdfHandler, sitePageViewHandler, registrationFunnelHandler, authService, userRepo, auditRepo, pool, cfg.CORSAllowedOrigins, cfg.UploadDir, cfg.Environment, cfg.TrustProxy,
+		router.WithEmailUnsubscribeHandler(emailUnsubscribeHandler))
 	r = handlers.WithInternalStats(r, handlers.NewInternalStatsHandler(cfg.MetricsSolennixToken, handlers.NewPoolInternalStatsLoader(pool)))
 
 	// Background job: expire gifted plans that have passed their expiry date.
@@ -312,6 +316,33 @@ func main() {
 			}
 		}
 		go sendMarketing()
+	}()
+
+	// Background job: lifecycle emails (activation drip for new accounts with
+	// no events, re-engagement for organizers who went quiet). Runs daily at
+	// 15:00 UTC (morning in LATAM); the job is idempotent via lifecycle_email_log.
+	go func() {
+		runLifecycle := func() {
+			defer func() {
+				if rec := recover(); rec != nil {
+					slog.Error("panic in lifecycle email job", "panic", rec)
+				}
+			}()
+			res, err := lifecycleEmailService.Run(context.Background())
+			if err != nil {
+				slog.Error("Lifecycle email job failed", "error", err)
+			}
+			slog.Info("Lifecycle email job completed", "activation", res.Activation, "reengagement", res.Reengagement)
+		}
+		for {
+			now := time.Now().UTC()
+			next := time.Date(now.Year(), now.Month(), now.Day(), 15, 0, 0, 0, time.UTC)
+			if !next.After(now) {
+				next = next.Add(24 * time.Hour)
+			}
+			time.Sleep(time.Until(next))
+			runLifecycle()
+		}
 	}()
 
 	// Background job: expire stale public request links.

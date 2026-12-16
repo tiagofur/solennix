@@ -35,7 +35,11 @@ func New(authHandler *handlers.AuthHandler, crudHandler *handlers.CRUDHandler, s
 	pdfHandler *handlers.PDFHandler,
 	sitePageViewHandler *handlers.SitePageViewHandler,
 	registrationFunnelHandler *handlers.RegistrationFunnelHandler,
-	authService *services.AuthService, userRepo *repository.UserRepo, auditRepo mw.AuditLogger, pool *pgxpool.Pool, corsOrigins []string, uploadDir string, environment string, trustProxy bool) http.Handler {
+	authService *services.AuthService, userRepo *repository.UserRepo, auditRepo mw.AuditLogger, pool *pgxpool.Pool, corsOrigins []string, uploadDir string, environment string, trustProxy bool, opts ...Option) http.Handler {
+	o := options{}
+	for _, opt := range opts {
+		opt(&o)
+	}
 
 	deprecationPolicy := "https://github.com/tiagofur/solennix/wiki/API-Deprecation-Policy"
 	sunsetDate := time.Date(2026, time.September, 30, 0, 0, 0, 0, time.UTC)
@@ -236,6 +240,10 @@ func New(authHandler *handlers.AuthHandler, crudHandler *handlers.CRUDHandler, s
 		}
 		if registrationFunnelHandler != nil {
 			r.With(mw.RateLimit(20, 1*time.Minute)).Post("/registration-funnel", registrationFunnelHandler.Record)
+		}
+		// One-click unsubscribe from lifecycle emails (retention).
+		if o.emailUnsubscribeHandler != nil {
+			r.With(mw.RateLimit(10, 1*time.Minute)).Post("/email/unsubscribe", o.emailUnsubscribeHandler.Unsubscribe)
 		}
 	})
 

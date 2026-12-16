@@ -9276,6 +9276,53 @@ paths:
       responses:
         "204":
           description: Recorded (or ignored) — never fails
+  /api/public/email/unsubscribe:
+    post:
+      security: []
+      operationId: unsubscribeLifecycleEmails
+      summary: One-click unsubscribe from lifecycle (onboarding / re-engagement) emails
+      description: >-
+        Public endpoint used by the link in lifecycle emails. `t` is an HMAC of the
+        user id keyed with the server secret, so no session is required. Idempotent.
+        Event, payment and account emails are not affected.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [u, t]
+              properties:
+                u:
+                  type: string
+                  format: uuid
+                  description: User id
+                t:
+                  type: string
+                  description: Unsubscribe token from the email link
+      responses:
+        "200":
+          description: Lifecycle emails turned off
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [unsubscribed]
+                properties:
+                  unsubscribed:
+                    type: boolean
+        "400":
+          description: Invalid body or unsubscribe link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Failed to update email preferences
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   # --- Dashboard summary ---
   /api/dashboard/summary:
     get:

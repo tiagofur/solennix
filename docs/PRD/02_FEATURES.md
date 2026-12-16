@@ -454,6 +454,11 @@ Governance copy: [[19_I18N_STRATEGY]] (epic #202 cerrada).
 | Onboarding walkthrough mobile | ✅ | ✅ | ➖ (landing) | ➖ | todos |
 | Deep linking `solennix://` | ✅ | 🔄 | ➖ | ➖ | todos |
 | PWA installable (web) | ➖ | ➖ | ✅ | ➖ | todos |
+| Aviso "tu cliente abrió el portal" (push; email si no hay push; máx. 1 por link/día) | ✅¹ | ✅ | ➖ | ✅ | todos |
+| Emails de ciclo de vida: activación día 1/3/7 (sin eventos) y reenganche 14/30 días, con baja en un clic (`/email/unsubscribe`) | ➖ | ➖ | ✅ (baja) | ✅ | todos |
+| Resumen semanal solo con contenido; tip de los viernes rotativo (ES/EN) | ➖ | ➖ | ➖ | ✅ | opt-in |
+
+¹ iOS abre el detalle del evento por `event_id` (tipo `portal_viewed` sin caso propio).
 
 ---
 
