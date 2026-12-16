@@ -20,9 +20,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.creapolis.solennix.core.designsystem.theme.SolennixTheme
+import com.creapolis.solennix.feature.dashboard.R
 
 /**
  * Represents a step in the onboarding process.
@@ -45,7 +47,9 @@ fun OnboardingChecklist(
     onStepClick: (OnboardingStep) -> Unit,
     onDismiss: () -> Unit,
     visible: Boolean = true,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Optional content above the steps (the starter catalog picker). */
+    headerContent: @Composable () -> Unit = {}
 ) {
     val completedCount = steps.count { it.isCompleted }
     val progress = if (steps.isNotEmpty()) completedCount.toFloat() / steps.size else 0f
@@ -79,7 +83,7 @@ fun OnboardingChecklist(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Primeros pasos",
+                            text = stringResource(R.string.dashboard_checklist_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = SolennixTheme.colors.primaryText
@@ -88,7 +92,7 @@ fun OnboardingChecklist(
                     IconButton(onClick = onDismiss) {
                         Icon(
                             Icons.Default.Close,
-                            contentDescription = "Cerrar",
+                            contentDescription = stringResource(R.string.dashboard_checklist_dismiss),
                             tint = SolennixTheme.colors.secondaryText
                         )
                     }
@@ -118,7 +122,15 @@ fun OnboardingChecklist(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.dashboard_checklist_subtitle, steps.size),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SolennixTheme.colors.secondaryText
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+
+                headerContent()
 
                 // Steps
                 steps.forEach { step ->
@@ -209,37 +221,44 @@ private fun OnboardingStepItem(
 }
 
 /**
- * Default onboarding steps for new users.
+ * Onboarding steps: catalog → first quote → event (parity with web
+ * `OnboardingChecklist` and iOS `OnboardingChecklistView`). The client step is
+ * gone: the event form already creates clients inline.
  */
 object OnboardingSteps {
-    fun getDefaultSteps(
-        hasClients: Boolean,
+    const val ACTION_PRODUCTS = "products"
+    const val ACTION_QUOTE = "quote"
+    const val ACTION_EVENTS = "events"
+
+    @Composable
+    fun defaultSteps(
         hasProducts: Boolean,
-        hasEvents: Boolean
+        hasEvents: Boolean,
+        quickQuoteDone: Boolean
     ): List<OnboardingStep> = listOf(
         OnboardingStep(
-            id = "create_client",
-            title = "Crear tu primer cliente",
-            description = "Registra los datos de tu primer cliente",
-            icon = Icons.Default.PersonAdd,
-            isCompleted = hasClients,
-            action = "clients"
-        ),
-        OnboardingStep(
-            id = "create_product",
-            title = "Agregar un producto o servicio",
-            description = "Define lo que ofreces a tus clientes",
+            id = "product",
+            title = stringResource(R.string.dashboard_checklist_product_title),
+            description = stringResource(R.string.dashboard_checklist_product_desc),
             icon = Icons.Default.Category,
             isCompleted = hasProducts,
-            action = "products"
+            action = ACTION_PRODUCTS
         ),
         OnboardingStep(
-            id = "create_event",
-            title = "Crear tu primer evento",
-            description = "Cotiza y organiza tu primer evento",
+            id = "quote",
+            title = stringResource(R.string.dashboard_checklist_quote_title),
+            description = stringResource(R.string.dashboard_checklist_quote_desc),
+            icon = Icons.Default.Description,
+            isCompleted = quickQuoteDone || hasEvents,
+            action = ACTION_QUOTE
+        ),
+        OnboardingStep(
+            id = "event",
+            title = stringResource(R.string.dashboard_checklist_event_title),
+            description = stringResource(R.string.dashboard_checklist_event_desc),
             icon = Icons.Default.Event,
             isCompleted = hasEvents,
-            action = "events"
+            action = ACTION_EVENTS
         )
     )
 }

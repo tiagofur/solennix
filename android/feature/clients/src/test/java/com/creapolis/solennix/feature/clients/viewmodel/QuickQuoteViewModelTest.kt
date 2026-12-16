@@ -58,6 +58,7 @@ class QuickQuoteViewModelTest {
             clientRepository = clientRepository,
             apiService = apiService,
             authManager = authManager,
+            onboardingRepository = mockk(relaxed = true),
             appContext = context,
             savedStateHandle = androidx.lifecycle.SavedStateHandle()
         )

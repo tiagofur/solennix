@@ -249,6 +249,7 @@ public struct QuickQuoteView: View {
                             numPeople: viewModel.numPeople
                         )
                         QuickQuoteDataHolder.shared.pendingData = transferData
+                        OnboardingProgress.markQuickQuoteDone()
                         onConvertToEvent?()
                         dismiss()
                     }
