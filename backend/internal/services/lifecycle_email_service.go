@@ -2,6 +2,10 @@ package services
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
 	"fmt"
 	"log/slog"
 	"time"
@@ -14,16 +18,29 @@ import (
 type lifecycleEmailSender interface {
 	SendActivationLocalized(email, userName, locale string, userID uuid.UUID, step ActivationStep) error
 	SendReengagementLocalized(email, userName, locale string, userID uuid.UUID, upcoming, openQuotes int) error
+	SendVerificationReminderLocalized(email, userName, locale string, userID uuid.UUID, token string, final bool) error
 }
 
 // Lifecycle email kinds, stored in lifecycle_email_log.kind.
 const (
+	lifecycleKindVerifyD1     = "verify_d1"
+	lifecycleKindVerifyD3     = "verify_d3"
 	lifecycleKindActivationD1 = "activation_d1"
 	lifecycleKindActivationD3 = "activation_d3"
 	lifecycleKindActivationD7 = "activation_d7"
 	lifecycleKindReengage14   = "reengage_14"
 	lifecycleKindReengage30   = "reengage_30"
 )
+
+// verifyRule: email/password accounts created between MinAge and MaxAge ago
+// that never verified their email (and therefore cannot log in) get a fresh
+// verification link once.
+type verifyRule struct {
+	Kind   string
+	Final  bool
+	MinAge time.Duration
+	MaxAge time.Duration
+}
 
 // activationRule: accounts created between MinAge and MaxAge ago that still
 // have zero events get Step once.
@@ -43,6 +60,19 @@ type reengageRule struct {
 }
 
 const lifecycleDay = 24 * time.Hour
+
+var verifyRules = []verifyRule{
+	{Kind: lifecycleKindVerifyD1, MinAge: 1 * lifecycleDay, MaxAge: 3 * lifecycleDay},
+	{Kind: lifecycleKindVerifyD3, Final: true, MinAge: 3 * lifecycleDay, MaxAge: 7 * lifecycleDay},
+}
+
+// VerificationReminderTokenTTL is how long a reminder's verification link
+// stays valid. Matches handlers.emailVerificationTokenTTL.
+const VerificationReminderTokenTTL = 72 * time.Hour
+
+// verifyRecentResendGuard skips users who requested a link themselves very
+// recently, so we do not invalidate the link they are about to click.
+const verifyRecentResendGuard = 12 * time.Hour
 
 var activationRules = []activationRule{
 	{Kind: lifecycleKindActivationD1, Step: ActivationStepFirstQuote, MinAge: 1 * lifecycleDay, MaxAge: 3 * lifecycleDay},
@@ -90,6 +120,7 @@ func NewLifecycleEmailService(pool NotificationStore, sender lifecycleEmailSende
 
 // LifecycleResult summarizes one run.
 type LifecycleResult struct {
+	Verification int `json:"verification"`
 	Activation   int `json:"activation"`
 	Reengagement int `json:"reengagement"`
 }
@@ -105,6 +136,35 @@ func (s *LifecycleEmailService) Run(ctx context.Context) (LifecycleResult, error
 	now := time.Now().UTC()
 	contacted := map[uuid.UUID]bool{}
 	budget := lifecycleMaxPerRun
+
+	// Unverified accounts first: they cannot even log in.
+	for _, rule := range verifyRules {
+		if budget <= 0 {
+			break
+		}
+		cands, err := s.verifyCandidates(ctx, rule, now, budget)
+		if err != nil {
+			return res, fmt.Errorf("verify candidates (%s): %w", rule.Kind, err)
+		}
+		for _, c := range cands {
+			if contacted[c.UserID] {
+				continue
+			}
+			token, err := s.issueVerificationToken(ctx, c.UserID)
+			if err != nil {
+				slog.Error("Failed to issue verification token", "user_id", c.UserID, "kind", rule.Kind, "error", err)
+				continue
+			}
+			if err := s.sender.SendVerificationReminderLocalized(c.Email, c.Name, c.Locale, c.UserID, token, rule.Final); err != nil {
+				slog.Error("Failed to send verification reminder", "user_id", c.UserID, "kind", rule.Kind, "error", err)
+				continue
+			}
+			s.markSent(ctx, c.UserID, rule.Kind)
+			contacted[c.UserID] = true
+			res.Verification++
+			budget--
+		}
+	}
 
 	for _, rule := range activationRules {
 		if budget <= 0 {
@@ -152,6 +212,68 @@ func (s *LifecycleEmailService) Run(ctx context.Context) (LifecycleResult, error
 		}
 	}
 	return res, nil
+}
+
+func (s *LifecycleEmailService) verifyCandidates(ctx context.Context, rule verifyRule, now time.Time, limit int) ([]lifecycleCandidate, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT u.id, u.email, u.name, COALESCE(u.preferred_language, 'es')
+		FROM users u
+		WHERE u.role = 'user'
+			AND u.account_status = 'active'
+			AND u.email_verified_at IS NULL
+			AND u.email_lifecycle = true
+			AND COALESCE(u.password_hash, '') <> ''
+			AND u.created_at <= $1 AND u.created_at > $2
+			AND (u.email_verification_sent_at IS NULL OR u.email_verification_sent_at < $5)
+			AND NOT EXISTS (
+				SELECT 1 FROM lifecycle_email_log l
+				WHERE l.user_id = u.id AND l.kind = $3)
+		ORDER BY u.created_at
+		LIMIT $4`,
+		now.Add(-rule.MinAge), now.Add(-rule.MaxAge), rule.Kind, limit, now.Add(-verifyRecentResendGuard),
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []lifecycleCandidate
+	for rows.Next() {
+		var c lifecycleCandidate
+		if err := rows.Scan(&c.UserID, &c.Email, &c.Name, &c.Locale); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
+// issueVerificationToken stores a fresh verification token (SHA-256 hex hash,
+// same scheme as handlers.hashToken) and returns the raw token for the link.
+// It replaces any previous token; the guard on email_verified_at keeps an
+// account verified in the meantime untouched.
+func (s *LifecycleEmailService) issueVerificationToken(ctx context.Context, userID uuid.UUID) (string, error) {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	token := base64.RawURLEncoding.EncodeToString(b)
+	sum := sha256.Sum256([]byte(token))
+	tag, err := s.pool.Exec(ctx, `
+		UPDATE users SET
+			email_verification_token_hash = $2,
+			email_verification_sent_at = NOW(),
+			email_verification_expires_at = NOW() + make_interval(secs => $3),
+			updated_at = NOW()
+		WHERE id = $1 AND email_verified_at IS NULL`,
+		userID, hex.EncodeToString(sum[:]), VerificationReminderTokenTTL.Seconds())
+	if err != nil {
+		return "", err
+	}
+	if tag.RowsAffected() == 0 {
+		return "", fmt.Errorf("user already verified or missing")
+	}
+	return token, nil
 }
 
 func (s *LifecycleEmailService) activationCandidates(ctx context.Context, rule activationRule, now time.Time, limit int) ([]lifecycleCandidate, error) {

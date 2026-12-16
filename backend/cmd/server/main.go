@@ -332,7 +332,7 @@ func main() {
 			if err != nil {
 				slog.Error("Lifecycle email job failed", "error", err)
 			}
-			slog.Info("Lifecycle email job completed", "activation", res.Activation, "reengagement", res.Reengagement)
+			slog.Info("Lifecycle email job completed", "verification", res.Verification, "activation", res.Activation, "reengagement", res.Reengagement)
 		}
 		for {
 			now := time.Now().UTC()

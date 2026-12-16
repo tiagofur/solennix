@@ -89,6 +89,26 @@ func (s *EmailService) SendReengagementLocalized(email, userName, locale string,
 	return s.sendEmail(email, i18n.T(lang, subjectKey), body)
 }
 
+// SendVerificationReminderLocalized reminds an email/password signup that
+// never verified their address (and so cannot log in) with a fresh link.
+// final marks the last reminder of the sequence.
+func (s *EmailService) SendVerificationReminderLocalized(email, userName, locale string, userID uuid.UUID, token string, final bool) error {
+	lang := i18n.NormalizeLocale(locale)
+	subjectKey := "email.verification_reminder.subject"
+	if final {
+		subjectKey = "email.verification_reminder.final_subject"
+	}
+	q := url.Values{}
+	q.Set("token", token)
+	body := s.renderTemplate(pick(lang, verificationReminderES, verificationReminderEN)+pick(lang, unsubscribeLineES, unsubscribeLineEN), map[string]any{
+		"UserName":        userName,
+		"VerifyLink":      fmt.Sprintf("%s/verify-email?%s", s.cfg.FrontendURL, q.Encode()),
+		"LoginLink":       s.cfg.FrontendURL + "/login",
+		"UnsubscribeLink": s.lifecycleUnsubscribeLink(userID),
+	})
+	return s.sendEmail(email, i18n.T(lang, subjectKey), body)
+}
+
 // SendPortalViewedLocalized tells the organizer their client opened the event
 // portal. Used only when no push notification could be delivered.
 func (s *EmailService) SendPortalViewedLocalized(email, userName, locale, clientName, eventLabel, eventDate string, eventID uuid.UUID) error {
@@ -252,3 +272,23 @@ const portalViewedEN = `
 <div style="text-align: center;">
 	<a href="{{.EventLink}}" class="button">View the event</a>
 </div>`
+
+const verificationReminderES = `
+<h2>Te falta un paso para entrar a Solennix</h2>
+<p>Hola {{.UserName}},</p>
+<p>Creaste tu cuenta pero todavía no confirmaste tu correo, y sin eso no podés iniciar sesión.</p>
+<div style="text-align: center;">
+	<a href="{{.VerifyLink}}" class="button">Confirmar mi correo</a>
+</div>
+<p style="font-size: 13px; color: #6b7280;">El enlace vale 72 horas. Si vence, podés pedir uno nuevo desde <a href="{{.LoginLink}}" style="color: #C4A265;">Iniciar sesión</a> con el botón "Reenviar enlace".</p>
+<p style="font-size: 13px; color: #6b7280;">Si no creaste esta cuenta, ignorá este mensaje.</p>`
+
+const verificationReminderEN = `
+<h2>One step left to get into Solennix</h2>
+<p>Hi {{.UserName}},</p>
+<p>You created your account but haven't confirmed your email yet, and you can't log in until you do.</p>
+<div style="text-align: center;">
+	<a href="{{.VerifyLink}}" class="button">Confirm my email</a>
+</div>
+<p style="font-size: 13px; color: #6b7280;">The link is valid for 72 hours. If it expires, you can request a new one from <a href="{{.LoginLink}}" style="color: #C4A265;">Log in</a> with the "Resend link" button.</p>
+<p style="font-size: 13px; color: #6b7280;">If you didn't create this account, ignore this message.</p>`

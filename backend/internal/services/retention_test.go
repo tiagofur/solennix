@@ -69,6 +69,9 @@ func TestLifecycleUnsubscribeToken_VerifiesOnlyForSameUserAndSecret(t *testing.T
 
 type lifecycleCall struct {
 	userID     uuid.UUID
+	verify     bool
+	final      bool
+	token      string
 	step       ActivationStep
 	reengage   bool
 	upcoming   int
@@ -89,12 +92,70 @@ func (f *fakeLifecycleSender) SendReengagementLocalized(_, _, _ string, userID u
 	return nil
 }
 
+func (f *fakeLifecycleSender) SendVerificationReminderLocalized(_, _, _ string, userID uuid.UUID, token string, final bool) error {
+	f.calls = append(f.calls, lifecycleCall{userID: userID, verify: true, final: final, token: token})
+	return nil
+}
+
+func expectNoVerifyCandidates(mock pgxmock.PgxPoolIface) {
+	cols := []string{"id", "email", "name", "preferred_language"}
+	for _, kind := range []string{lifecycleKindVerifyD1, lifecycleKindVerifyD3} {
+		mock.ExpectQuery(`(?s)FROM users u.*email_verified_at IS NULL`).
+			WithArgs(pgxmock.AnyArg(), pgxmock.AnyArg(), kind, pgxmock.AnyArg(), pgxmock.AnyArg()).
+			WillReturnRows(pgxmock.NewRows(cols))
+	}
+}
+
+func TestLifecycleRun_SendsVerificationReminderWithFreshToken(t *testing.T) {
+	mock, err := pgxmock.NewPool()
+	require.NoError(t, err)
+	defer mock.Close()
+
+	unverified := uuid.New()
+	cols := []string{"id", "email", "name", "preferred_language"}
+	mock.ExpectQuery(`(?s)FROM users u.*email_verified_at IS NULL`).
+		WithArgs(pgxmock.AnyArg(), pgxmock.AnyArg(), lifecycleKindVerifyD1, pgxmock.AnyArg(), pgxmock.AnyArg()).
+		WillReturnRows(pgxmock.NewRows(cols).AddRow(unverified, "u@example.com", "U", "es"))
+	mock.ExpectExec(`(?s)UPDATE users SET\s+email_verification_token_hash = \$2.*WHERE id = \$1 AND email_verified_at IS NULL`).
+		WithArgs(unverified, pgxmock.AnyArg(), VerificationReminderTokenTTL.Seconds()).
+		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+	mock.ExpectExec(`INSERT INTO lifecycle_email_log`).
+		WithArgs(unverified, lifecycleKindVerifyD1).
+		WillReturnResult(pgxmock.NewResult("INSERT", 1))
+	mock.ExpectQuery(`(?s)FROM users u.*email_verified_at IS NULL`).
+		WithArgs(pgxmock.AnyArg(), pgxmock.AnyArg(), lifecycleKindVerifyD3, pgxmock.AnyArg(), pgxmock.AnyArg()).
+		WillReturnRows(pgxmock.NewRows(cols))
+	for _, kind := range []string{lifecycleKindActivationD1, lifecycleKindActivationD3, lifecycleKindActivationD7} {
+		mock.ExpectQuery(`(?s)FROM users u`).
+			WithArgs(pgxmock.AnyArg(), pgxmock.AnyArg(), kind, pgxmock.AnyArg()).
+			WillReturnRows(pgxmock.NewRows(cols))
+	}
+	reengageCols := []string{"id", "email", "name", "preferred_language", "upcoming", "open_quotes"}
+	for _, kind := range []string{lifecycleKindReengage14, lifecycleKindReengage30} {
+		mock.ExpectQuery(`(?s)FROM users u.*last_active_at`).
+			WithArgs(pgxmock.AnyArg(), pgxmock.AnyArg(), kind, pgxmock.AnyArg()).
+			WillReturnRows(pgxmock.NewRows(reengageCols))
+	}
+
+	sender := &fakeLifecycleSender{}
+	res, err := NewLifecycleEmailService(mock, sender).Run(context.Background())
+
+	require.NoError(t, err)
+	require.NoError(t, mock.ExpectationsWereMet())
+	assert.Equal(t, LifecycleResult{Verification: 1}, res)
+	require.Len(t, sender.calls, 1)
+	assert.True(t, sender.calls[0].verify)
+	assert.False(t, sender.calls[0].final)
+	assert.Len(t, sender.calls[0].token, 43, "32 random bytes, base64url without padding")
+}
+
 func TestLifecycleRun_SendsDueEmailsOncePerUserAndLogsThem(t *testing.T) {
 	mock, err := pgxmock.NewPool()
 	require.NoError(t, err)
 	defer mock.Close()
 
 	newUser, quietUser := uuid.New(), uuid.New()
+	expectNoVerifyCandidates(mock)
 	activationCols := []string{"id", "email", "name", "preferred_language"}
 	reengageCols := []string{"id", "email", "name", "preferred_language", "upcoming", "open_quotes"}
 
