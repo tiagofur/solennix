@@ -3106,6 +3106,7 @@ components:
           nullable: true
           description: Set when the organizer converts the request into an Event.
         date_conflict:
+          type: object
           allOf:
             - $ref: "#/components/schemas/RequestDateConflict"
           nullable: true
