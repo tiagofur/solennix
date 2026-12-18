@@ -550,3 +550,93 @@ func TestPublicRequestRepoDateFieldsRoundTrip(t *testing.T) {
 		t.Fatalf("ListResponsesByRequest() = %+v", resps)
 	}
 }
+
+func TestPublicRequestRepoDateConflicts(t *testing.T) {
+	pool := openTestPool(t)
+	defer pool.Close()
+	resetDatabase(t, pool)
+
+	userID := seedUser(t, pool, "pr.conflicts@test.dev")
+	clientID := seedClient(t, pool, userID, "Conflict Client")
+	repo := NewPublicRequestRepo(pool)
+	ctx := context.Background()
+
+	// Confirmed event on 2026-11-20; cancelled event on 2026-11-21 (ignored);
+	// unavailable date range covering 2026-11-20..2026-11-22 with reason.
+	seedEvent(t, pool, userID, clientID, "2026-11-20")
+	cancelledEventID := seedEvent(t, pool, userID, clientID, "2026-11-21")
+	if _, err := pool.Exec(ctx, `UPDATE events SET status = 'cancelled' WHERE id = $1`, cancelledEventID); err != nil {
+		t.Fatalf("cancel event: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO unavailable_dates (user_id, start_date, end_date, reason)
+		VALUES ($1, '2026-11-20', '2026-11-22', 'Vacaciones')`, userID); err != nil {
+		t.Fatalf("seed unavailable date: %v", err)
+	}
+
+	makeReq := func(email, date string, status models.RequestStatus) *models.PublicRequest {
+		r := &models.PublicRequest{
+			OrganizerUserID: userID,
+			ContactEmail:    email,
+			EventDate:       strPtrRepo(date),
+			Currency:        "MXN",
+			Status:          status,
+			Services:        []models.PublicRequestServiceSnapshot{},
+		}
+		if err := repo.Create(ctx, r); err != nil {
+			t.Fatalf("create request %s: %v", email, err)
+		}
+		return r
+	}
+
+	rBoth := makeReq("both@test.dev", "2026-11-20", models.RequestStatusPending)
+	rUnavail := makeReq("unavail@test.dev", "2026-11-21", models.RequestStatusPending)
+	rClear := makeReq("clear@test.dev", "2026-11-25", models.RequestStatusPending)
+	rBooked := makeReq("booked@test.dev", "2026-11-20", models.RequestStatusBooked)
+
+	// GetByID attaches conflict for active request only.
+	gotBoth, err := repo.GetByID(ctx, rBoth.ID, userID)
+	if err != nil {
+		t.Fatalf("GetByID(both): %v", err)
+	}
+	if gotBoth.DateConflict == nil || gotBoth.DateConflict.EventsCount != 1 || !gotBoth.DateConflict.IsUnavailable {
+		t.Fatalf("GetByID(both) conflict = %+v", gotBoth.DateConflict)
+	}
+	if gotBoth.DateConflict.UnavailableReason == nil || *gotBoth.DateConflict.UnavailableReason != "Vacaciones" {
+		t.Fatalf("GetByID(both) reason = %v", gotBoth.DateConflict.UnavailableReason)
+	}
+
+	// ListByOrganizer batch attaches conflicts accurately.
+	items, _, err := repo.ListByOrganizer(ctx, userID, PublicRequestListFilters{Limit: 10})
+	if err != nil {
+		t.Fatalf("ListByOrganizer: %v", err)
+	}
+	byID := map[uuid.UUID]models.PublicRequest{}
+	for _, it := range items {
+		byID[it.ID] = it
+	}
+	if c := byID[rUnavail.ID].DateConflict; c == nil || c.EventsCount != 0 || !c.IsUnavailable {
+		t.Fatalf("rUnavail conflict = %+v (cancelled event should be ignored)", c)
+	}
+	if byID[rClear.ID].DateConflict != nil {
+		t.Fatalf("rClear conflict should be nil, got %+v", byID[rClear.ID].DateConflict)
+	}
+	if byID[rBooked.ID].DateConflict != nil {
+		t.Fatalf("rBooked conflict should be nil, got %+v", byID[rBooked.ID].DateConflict)
+	}
+
+	// ListByOrganizerCursor also attaches conflicts.
+	cursorItems, _, err := repo.ListByOrganizerCursor(ctx, userID, PublicRequestCursorFilters{Limit: 10})
+	if err != nil {
+		t.Fatalf("ListByOrganizerCursor: %v", err)
+	}
+	foundBoth := false
+	for _, it := range cursorItems {
+		if it.ID == rBoth.ID && it.DateConflict != nil && it.DateConflict.EventsCount == 1 && it.DateConflict.IsUnavailable {
+			foundBoth = true
+		}
+	}
+	if !foundBoth {
+		t.Fatalf("ListByOrganizerCursor did not attach conflict for rBoth: %+v", cursorItems)
+	}
+}

@@ -11,6 +11,10 @@ import {
   HelpCircle,
   CalendarPlus,
   Link2,
+  AlertTriangle,
+  MessageCircle,
+  Mail,
+  ExternalLink,
 } from "lucide-react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -216,9 +220,15 @@ export const RequestsInboxPage: React.FC = () => {
   );
   const canConvert = useMemo(
     () =>
-      selected?.status === "accepted_by_client" ||
-      selected?.status === "responded",
-    [selected?.status],
+      Boolean(
+        selected &&
+          !selected.event_id &&
+          (selected.status === "pending" ||
+            selected.status === "info_requested" ||
+            selected.status === "responded" ||
+            selected.status === "accepted_by_client"),
+      ),
+    [selected],
   );
 
   const handleRespondSubmit = () => {
@@ -397,7 +407,18 @@ export const RequestsInboxPage: React.FC = () => {
                       {req.event_type || "—"}
                     </td>
                     <td className="px-4 py-3 text-sm text-text-secondary whitespace-nowrap">
-                      {formatDate(req.event_date)}
+                      <div className="inline-flex items-center gap-1.5">
+                        <span>{formatDate(req.event_date)}</span>
+                        {req.date_conflict && (
+                          <span
+                            className="inline-flex items-center gap-1 rounded-full bg-warning/15 text-warning px-2 py-0.5 text-[11px] font-semibold"
+                            data-testid={`request-conflict-badge-${req.id}`}
+                          >
+                            <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                            {t("requests:conflict.badge")}
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-sm text-text-secondary whitespace-nowrap">
                       {statusLabel(req.status)}
@@ -459,6 +480,7 @@ export const RequestsInboxPage: React.FC = () => {
               selected.id && requestInfoMutation.mutate(selected.id)
             }
             onConvert={() => selected.id && convertMutation.mutate(selected.id)}
+            onViewEvent={(eventId) => navigate(`/events/${eventId}/summary`)}
           />
         ) : null}
       </Modal>
@@ -620,6 +642,7 @@ function RequestDetail({
   onRespond,
   onRequestInfo,
   onConvert,
+  onViewEvent,
 }: {
   req: OrganizerRequestDetail | PublicRequest;
   formatDate: (d?: string | null) => string;
@@ -634,15 +657,85 @@ function RequestDetail({
   onRespond: () => void;
   onRequestInfo: () => void;
   onConvert: () => void;
+  onViewEvent: (eventId: string) => void;
 }) {
   const responses =
     "responses" in req && Array.isArray(req.responses) ? req.responses : [];
+  const phoneDigits = (req.contact_phone || "").replace(/\D/g, "");
+  const hasWhatsapp = phoneDigits.length >= 7;
+  const replySummary = [
+    t("requests:quick_reply.greeting", {
+      name: req.contact_name || req.contact_email || "",
+    }),
+    req.event_type
+      ? t("requests:quick_reply.summary_type", { eventType: req.event_type })
+      : null,
+    req.event_date
+      ? t("requests:quick_reply.summary_date", {
+          date: formatDate(req.event_date),
+        })
+      : null,
+    req.guest_count != null
+      ? t("requests:quick_reply.summary_guests", { guests: req.guest_count })
+      : null,
+    Array.isArray(req.services) && req.services.length > 0
+      ? t("requests:quick_reply.summary_services", {
+          services: req.services.map((s) => s.name).join(", "),
+        })
+      : null,
+    "",
+    t("requests:quick_reply.closing"),
+  ]
+    .filter((line) => line !== null)
+    .join("\n");
+  const whatsappUrl = hasWhatsapp
+    ? `https://wa.me/${phoneDigits}?text=${encodeURIComponent(replySummary)}`
+    : null;
+  const emailSubject = t("requests:quick_reply.subject", {
+    eventType: req.event_type || t("requests:title"),
+  });
+  const mailtoUrl = req.contact_email
+    ? `mailto:${req.contact_email}?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(replySummary)}`
+    : null;
+  const conflict = req.date_conflict;
 
   return (
     <div className="space-y-5" data-testid="request-detail">
+      {conflict && (
+        <div
+          className="rounded-xl border border-warning/40 bg-warning/10 p-3 flex items-start gap-2.5 text-sm text-text"
+          role="alert"
+          data-testid="request-date-conflict-banner"
+        >
+          <AlertTriangle
+            className="h-4 w-4 text-warning shrink-0 mt-0.5"
+            aria-hidden="true"
+          />
+          <div className="space-y-0.5">
+            {(conflict.events_count ?? 0) > 0 && (
+              <p className="font-medium">
+                {t("requests:conflict.events", { count: conflict.events_count })}
+              </p>
+            )}
+            {conflict.is_unavailable && (
+              <p>
+                {conflict.unavailable_reason
+                  ? t("requests:conflict.unavailable_with_reason", {
+                      reason: conflict.unavailable_reason,
+                    })
+                  : t("requests:conflict.unavailable")}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
         <DetailRow label={t("requests:fields.contact")} value={req.contact_name || "—"} />
         <DetailRow label={t("requests:fields.email")} value={req.contact_email || "—"} />
+        {req.contact_phone && (
+          <DetailRow label={t("requests:fields.phone")} value={req.contact_phone} />
+        )}
         <DetailRow label={t("requests:fields.event_type")} value={req.event_type || "—"} />
         <DetailRow label={t("requests:fields.event_date")} value={formatDate(req.event_date)} />
         <DetailRow label={t("requests:fields.location")} value={req.location || "—"} />
@@ -751,9 +844,40 @@ function RequestDetail({
             disabled={busy}
             icon={<CalendarPlus className="h-3.5 w-3.5" />}
             label={t("requests:actions.convert")}
-            primary
+            primary={!canRespond}
             testId="action-convert"
           />
+        )}
+        {req.event_id && (
+          <ActionBtn
+            onClick={() => onViewEvent(req.event_id!)}
+            icon={<ExternalLink className="h-3.5 w-3.5" />}
+            label={t("requests:actions.view_event")}
+            primary
+            testId="action-view-event"
+          />
+        )}
+        {whatsappUrl && (
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="action-whatsapp"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-border bg-surface text-text hover:bg-surface-alt"
+          >
+            <MessageCircle className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+            {t("requests:actions.whatsapp")}
+          </a>
+        )}
+        {mailtoUrl && (
+          <a
+            href={mailtoUrl}
+            data-testid="action-email"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-border bg-surface text-text hover:bg-surface-alt"
+          >
+            <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+            {t("requests:actions.email")}
+          </a>
         )}
       </div>
     </div>

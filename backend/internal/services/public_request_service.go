@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -739,10 +740,12 @@ func (s *PublicRequestService) ConvertToEvent(ctx context.Context, requestID, or
 		return req.EventID, ErrAlreadyConverted
 	}
 
-	// Allow conversion from accepted_by_client or responded (organizer may
-	// pre-emptively book). Pending is rejected for manual convert.
-	if req.Status != models.RequestStatusAcceptedByClient &&
-		req.Status != models.RequestStatusResponded {
+	// Allow 1-click conversion from any active pre-booked status.
+	// Terminal states (booked, declined_*, expired) are rejected.
+	if req.Status != models.RequestStatusPending &&
+		req.Status != models.RequestStatusInfoRequested &&
+		req.Status != models.RequestStatusResponded &&
+		req.Status != models.RequestStatusAcceptedByClient {
 		return nil, ErrInvalidTransition
 	}
 
@@ -848,10 +851,14 @@ func (s *PublicRequestService) convertToEventInTx(ctx context.Context, tx pgx.Tx
 	if req.GuestCount != nil {
 		numPeople = *req.GuestCount
 	}
+	eventDate := strings.TrimSpace(derefString(req.EventDate))
+	if eventDate == "" {
+		eventDate = time.Now().UTC().Format("2006-01-02")
+	}
 	event := &models.Event{
 		UserID:      req.OrganizerUserID,
 		ClientID:    client.ID,
-		EventDate:   derefString(req.EventDate),
+		EventDate:   eventDate,
 		ServiceType: derefString(req.EventType),
 		NumPeople:   numPeople,
 		Status:      "quoted",

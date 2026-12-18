@@ -93,10 +93,11 @@ func (h *RequestLinkHandler) GenerateLink(w http.ResponseWriter, r *http.Request
 	userID := middleware.GetUserID(r.Context())
 
 	var req struct {
-		Label      *string `json:"label"`
-		TTLDays    *int    `json:"ttl_days"`
-		MaxUses    *int    `json:"max_uses"`
-		SubmitMode *string `json:"submit_mode"`
+		Label            *string `json:"label"`
+		DefaultEventType *string `json:"default_event_type"`
+		TTLDays          *int    `json:"ttl_days"`
+		MaxUses          *int    `json:"max_uses"`
+		SubmitMode       *string `json:"submit_mode"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		if isRequestBodyTooLarge(err) {
@@ -104,10 +105,11 @@ func (h *RequestLinkHandler) GenerateLink(w http.ResponseWriter, r *http.Request
 		}
 		// Empty body is allowed.
 		req = struct {
-			Label      *string `json:"label"`
-			TTLDays    *int    `json:"ttl_days"`
-			MaxUses    *int    `json:"max_uses"`
-			SubmitMode *string `json:"submit_mode"`
+			Label            *string `json:"label"`
+			DefaultEventType *string `json:"default_event_type"`
+			TTLDays          *int    `json:"ttl_days"`
+			MaxUses          *int    `json:"max_uses"`
+			SubmitMode       *string `json:"submit_mode"`
 		}{}
 	}
 
@@ -123,6 +125,14 @@ func (h *RequestLinkHandler) GenerateLink(w http.ResponseWriter, r *http.Request
 	label := sanitizeOptionalString(req.Label)
 	if label != nil {
 		if err := validateStringLength("label", *label, MaxNameLength); err != nil {
+			writeError(w, http.StatusBadRequest, validationErrorMessage(r.Context(), err))
+			return
+		}
+	}
+
+	defaultEventType := sanitizeOptionalString(req.DefaultEventType)
+	if defaultEventType != nil {
+		if err := validateStringLength("default_event_type", *defaultEventType, 80); err != nil {
 			writeError(w, http.StatusBadRequest, validationErrorMessage(r.Context(), err))
 			return
 		}
@@ -160,13 +170,14 @@ func (h *RequestLinkHandler) GenerateLink(w http.ResponseWriter, r *http.Request
 
 	expires := time.Now().UTC().Add(time.Duration(ttlDays) * 24 * time.Hour)
 	link := &models.PublicRequestLink{
-		OrganizerUserID: userID,
-		Token:           token,
-		Label:           label,
-		Status:          models.PublicRequestLinkActive,
-		SubmitMode:      mode,
-		MaxUses:         req.MaxUses,
-		ExpiresAt:       &expires,
+		OrganizerUserID:  userID,
+		Token:            token,
+		Label:            label,
+		DefaultEventType: defaultEventType,
+		Status:           models.PublicRequestLinkActive,
+		SubmitMode:       mode,
+		MaxUses:          req.MaxUses,
+		ExpiresAt:        &expires,
 	}
 
 	countSQL := `SELECT COUNT(*) FROM public_request_links
@@ -180,14 +191,14 @@ func (h *RequestLinkHandler) GenerateLink(w http.ResponseWriter, r *http.Request
 				var statusStr, modeStr string
 				err := tx.QueryRow(ctx, `
 					INSERT INTO public_request_links
-						(organizer_user_id, token, label, status, submit_mode, max_uses, expires_at)
-					VALUES ($1, $2, $3, $4, $5, $6, $7)
-					RETURNING id, organizer_user_id, token, label, status, submit_mode,
+						(organizer_user_id, token, label, default_event_type, status, submit_mode, max_uses, expires_at)
+					VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+					RETURNING id, organizer_user_id, token, label, default_event_type, status, submit_mode,
 					          max_uses, use_count, expires_at, created_at, updated_at`,
-					link.OrganizerUserID, link.Token, link.Label, string(link.Status),
+					link.OrganizerUserID, link.Token, link.Label, link.DefaultEventType, string(link.Status),
 					string(link.SubmitMode), link.MaxUses, link.ExpiresAt,
 				).Scan(
-					&link.ID, &link.OrganizerUserID, &link.Token, &link.Label,
+					&link.ID, &link.OrganizerUserID, &link.Token, &link.Label, &link.DefaultEventType,
 					&statusStr, &modeStr,
 					&link.MaxUses, &link.UseCount, &link.ExpiresAt, &link.CreatedAt, &link.UpdatedAt,
 				)
@@ -363,10 +374,11 @@ func (h *RequestLinkHandler) GetLinkData(w http.ResponseWriter, r *http.Request)
 
 	writeJSON(w, http.StatusOK, map[string]any{
 		"data": map[string]any{
-			"link_id":     link.ID,
-			"submit_mode": link.SubmitMode,
-			"expires_at":  link.ExpiresAt,
-			"label":       link.Label,
+			"link_id":            link.ID,
+			"submit_mode":        link.SubmitMode,
+			"expires_at":         link.ExpiresAt,
+			"label":              link.Label,
+			"default_event_type": link.DefaultEventType,
 			"organizer": map[string]any{
 				"business_name": user.BusinessName,
 				"logo_url":      user.LogoURL,

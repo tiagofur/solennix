@@ -13,6 +13,7 @@
   "fields": {
     "contact": "Contacto",
     "email": "Correo",
+    "phone": "Teléfono",
     "event_type": "Tipo de evento",
     "event_date": "Fecha del evento",
     "location": "Ubicación",
@@ -44,7 +45,26 @@
     "requesting_info": "Enviando…",
     "convert": "Convertir a evento",
     "converting": "Convirtiendo…",
+    "view_event": "Ver evento",
+    "whatsapp": "WhatsApp",
+    "email": "Correo",
     "close": "Cerrar"
+  },
+  "quick_reply": {
+    "subject": "Solicitud de cotización — {{eventType}}",
+    "greeting": "Hola {{name}}, recibimos tu solicitud en Solennix.",
+    "summary_type": "Evento: {{eventType}}",
+    "summary_date": "Fecha: {{date}}",
+    "summary_guests": "Invitados: {{guests}}",
+    "summary_services": "Servicios: {{services}}",
+    "closing": "¿Podemos revisar los detalles para preparar tu cotización?"
+  },
+  "conflict": {
+    "badge": "Conflicto",
+    "events_one": "Ya tienes {{count}} evento en esta fecha.",
+    "events_other": "Ya tienes {{count}} eventos en esta fecha.",
+    "unavailable": "Esta fecha está marcada como no disponible.",
+    "unavailable_with_reason": "Fecha no disponible: {{reason}}."
   },
   "respond_form": {
     "title": "Enviar cotización",
@@ -82,6 +102,17 @@
     "no_links": "Sin enlaces",
     "no_links_desc": "Generá un enlace compartible. Por defecto crea un evento al enviar (auto_event).",
     "dialog_title": "Crear enlace de solicitud",
+    "presets_label": "Plantilla rápida",
+    "presets": {
+      "wedding": "Boda",
+      "xv_years": "XV Años",
+      "corporate": "Corporativo",
+      "birthday": "Cumpleaños",
+      "graduation": "Graduación",
+      "custom": "Personalizado"
+    },
+    "event_type_label": "Tipo de evento predefinido",
+    "event_type_any": "Cualquiera",
     "label_field": "Etiqueta (opcional)",
     "label_placeholder": "Ej: Boda de María y Pedro",
     "valid_for": "Válido por: {{count}} días",

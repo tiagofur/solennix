@@ -382,12 +382,36 @@ func TestConvertToEvent_AlreadyConverted_ReturnsErrAlreadyConverted(t *testing.T
 	assert.Equal(t, existing, *got)
 }
 
-func TestConvertToEvent_FromPending_ReturnsErrInvalidTransition(t *testing.T) {
+func TestConvertToEvent_FromActiveStatuses_PassesStatusCheck(t *testing.T) {
 	uid := uuid.New()
-	store := &mockRequestStore{getByID: &models.PublicRequest{OrganizerUserID: uid, Status: models.RequestStatusPending}}
-	svc := newSvc(t, store, nil, nil, nil)
-	_, err := svc.ConvertToEvent(context.Background(), uuid.New(), uid)
-	assert.ErrorIs(t, err, ErrInvalidTransition)
+	for _, status := range []models.RequestStatus{
+		models.RequestStatusPending,
+		models.RequestStatusInfoRequested,
+		models.RequestStatusResponded,
+		models.RequestStatusAcceptedByClient,
+	} {
+		store := &mockRequestStore{getByID: &models.PublicRequest{OrganizerUserID: uid, Status: status}}
+		svc := newSvc(t, store, nil, nil, nil)
+		_, err := svc.ConvertToEvent(context.Background(), uuid.New(), uid)
+		require.Error(t, err)
+		assert.NotErrorIs(t, err, ErrInvalidTransition, "status %s should be convertible", status)
+		assert.Contains(t, err.Error(), "pool required for convert")
+	}
+}
+
+func TestConvertToEvent_FromTerminalStatuses_ReturnsErrInvalidTransition(t *testing.T) {
+	uid := uuid.New()
+	for _, status := range []models.RequestStatus{
+		models.RequestStatusDeclinedProvider,
+		models.RequestStatusDeclinedClient,
+		models.RequestStatusExpired,
+		models.RequestStatusBooked,
+	} {
+		store := &mockRequestStore{getByID: &models.PublicRequest{OrganizerUserID: uid, Status: status}}
+		svc := newSvc(t, store, nil, nil, nil)
+		_, err := svc.ConvertToEvent(context.Background(), uuid.New(), uid)
+		assert.ErrorIs(t, err, ErrInvalidTransition, "status %s should be rejected", status)
+	}
 }
 
 // --- ExpireStale ---

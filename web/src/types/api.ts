@@ -3848,6 +3848,7 @@ export interface components {
             organizer_user_id?: string;
             token?: string;
             label?: string | null;
+            default_event_type?: string | null;
             status?: components["schemas"]["PublicRequestLinkStatus"];
             submit_mode?: components["schemas"]["SubmitMode"];
             /** @description null = unlimited uses */
@@ -3864,6 +3865,7 @@ export interface components {
         };
         CreatePublicRequestLinkRequest: {
             label?: string | null;
+            default_event_type?: string | null;
             /** @default 7 */
             ttl_days: number;
             max_uses?: number | null;
@@ -3913,6 +3915,12 @@ export interface components {
              */
             client_token: string;
         };
+        /** @description Calendar conflict summary for an active request's event_date. */
+        RequestDateConflict: {
+            events_count?: number;
+            is_unavailable?: boolean;
+            unavailable_reason?: string | null;
+        };
         /** @description A structured quote request from a visitor (profile CTA or shared link). */
         PublicRequest: {
             /** Format: uuid */
@@ -3945,6 +3953,8 @@ export interface components {
              * @description Set when the organizer converts the request into an Event.
              */
             event_id?: string | null;
+            /** @description Set for active non-converted requests when event_date collides with existing events or unavailable dates. */
+            date_conflict?: components["schemas"]["RequestDateConflict"] | null;
             declined_reason?: string | null;
             /** Format: date-time */
             last_status_change?: string;
@@ -8282,7 +8292,33 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data?: {
+                            /** Format: uuid */
+                            link_id?: string;
+                            submit_mode?: components["schemas"]["SubmitMode"];
+                            /** Format: date-time */
+                            expires_at?: string | null;
+                            label?: string | null;
+                            default_event_type?: string | null;
+                            profile_enabled?: boolean;
+                            organizer?: {
+                                business_name?: string | null;
+                                logo_url?: string | null;
+                                brand_color?: string | null;
+                            };
+                            products?: {
+                                /** Format: uuid */
+                                id?: string;
+                                name?: string;
+                                category?: string;
+                                image_url?: string | null;
+                                base_price?: number;
+                            }[];
+                        };
+                    };
+                };
             };
             /** @description Token never existed */
             404: {
