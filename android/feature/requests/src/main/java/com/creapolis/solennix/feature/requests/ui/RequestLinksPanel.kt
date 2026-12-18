@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,6 +39,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -98,8 +100,8 @@ fun RequestLinksPanel(
     if (showGenerateDialog) {
         GenerateRequestLinkDialog(
             isGenerating = (uiState as? RequestLinksUiState.Success)?.isGenerating == true,
-            onGenerate = { label, ttlDays, maxUses, submitMode ->
-                viewModel.generateLink(label, ttlDays, maxUses, submitMode)
+            onGenerate = { label, ttlDays, maxUses, submitMode, defaultEventType ->
+                viewModel.generateLink(label, ttlDays, maxUses, submitMode, defaultEventType)
                 showGenerateDialog = false
             },
             onDismiss = { showGenerateDialog = false }
@@ -252,11 +254,29 @@ private fun RequestLinkCard(
             }
 
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = submitModeLabel(link.submitMode),
-                style = MaterialTheme.typography.bodySmall,
-                color = SolennixTheme.colors.secondaryText
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = submitModeLabel(link.submitMode),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SolennixTheme.colors.secondaryText
+                )
+                link.defaultEventType?.takeIf { it.isNotBlank() }?.let { eventType ->
+                    Surface(
+                        color = SolennixTheme.colors.primary.copy(alpha = 0.12f),
+                        shape = RoundedCornerShape(6.dp)
+                    ) {
+                        Text(
+                            text = presetEventTypeLabel(eventType),
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            color = SolennixTheme.colors.primary,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                }
+            }
 
             Spacer(modifier = Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -407,18 +427,37 @@ private fun submitModeLabel(mode: String): String {
     }
 }
 
+@Composable
+private fun presetEventTypeLabel(eventType: String): String = when (eventType) {
+    "wedding" -> stringResource(R.string.requests_links_preset_wedding)
+    "xv_years" -> stringResource(R.string.requests_links_preset_xv_years)
+    "corporate" -> stringResource(R.string.requests_links_preset_corporate)
+    "birthday" -> stringResource(R.string.requests_links_preset_birthday)
+    "graduation" -> stringResource(R.string.requests_links_preset_graduation)
+    else -> eventType
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun GenerateRequestLinkDialog(
     isGenerating: Boolean,
-    onGenerate: (label: String?, ttlDays: Int?, maxUses: Int?, submitMode: String) -> Unit,
+    onGenerate: (label: String?, ttlDays: Int?, maxUses: Int?, submitMode: String, defaultEventType: String?) -> Unit,
     onDismiss: () -> Unit
 ) {
     var label by remember { mutableStateOf("") }
+    var defaultEventType by remember { mutableStateOf("") }
     var ttlDaysText by remember { mutableStateOf("7") }
     var maxUsesText by remember { mutableStateOf("1") }
     var submitMode by remember { mutableStateOf("auto_event") }
     var modeExpanded by remember { mutableStateOf(false) }
+
+    val presets = listOf(
+        Triple("wedding", stringResource(R.string.requests_links_preset_wedding), 14),
+        Triple("xv_years", stringResource(R.string.requests_links_preset_xv_years), 14),
+        Triple("corporate", stringResource(R.string.requests_links_preset_corporate), 14),
+        Triple("birthday", stringResource(R.string.requests_links_preset_birthday), 7),
+        Triple("graduation", stringResource(R.string.requests_links_preset_graduation), 7)
+    )
 
     val modeOptions = listOf(
         "auto_event" to stringResource(R.string.requests_links_mode_auto_event),
@@ -431,6 +470,28 @@ private fun GenerateRequestLinkDialog(
         title = { Text(stringResource(R.string.requests_links_generate_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = stringResource(R.string.requests_links_presets_label),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = SolennixTheme.colors.secondaryText
+                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(presets) { (eventType, presetLabel, days) ->
+                        FilterChip(
+                            selected = defaultEventType == eventType,
+                            onClick = {
+                                if (defaultEventType == eventType) {
+                                    defaultEventType = ""
+                                } else {
+                                    defaultEventType = eventType
+                                    label = presetLabel
+                                    ttlDaysText = days.toString()
+                                }
+                            },
+                            label = { Text(presetLabel) }
+                        )
+                    }
+                }
                 OutlinedTextField(
                     value = label,
                     onValueChange = { label = it },
@@ -510,7 +571,13 @@ private fun GenerateRequestLinkDialog(
                 onClick = {
                     val ttl = ttlDaysText.toIntOrNull()
                     val maxUses = maxUsesText.toIntOrNull()
-                    onGenerate(label.takeIf { it.isNotBlank() }, ttl, maxUses, submitMode)
+                    onGenerate(
+                        label.takeIf { it.isNotBlank() },
+                        ttl,
+                        maxUses,
+                        submitMode,
+                        defaultEventType.takeIf { it.isNotBlank() }
+                    )
                 },
                 enabled = !isGenerating
             ) {

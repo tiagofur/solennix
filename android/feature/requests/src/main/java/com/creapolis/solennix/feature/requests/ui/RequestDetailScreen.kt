@@ -1,5 +1,8 @@
 package com.creapolis.solennix.feature.requests.ui
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +18,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -36,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -59,6 +65,7 @@ fun RequestDetailScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val haptic = rememberHapticFeedback()
+    val context = LocalContext.current
     var showRespond by remember { mutableStateOf(false) }
     var showDecline by remember { mutableStateOf(false) }
     var amountText by remember { mutableStateOf("") }
@@ -131,8 +138,42 @@ fun RequestDetailScreen(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
+                    request.dateConflict?.let { conflict ->
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = SolennixTheme.colors.warning.copy(alpha = 0.12f)
+                            ),
+                            border = BorderStroke(1.dp, SolennixTheme.colors.warning.copy(alpha = 0.4f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                if (conflict.eventsCount > 0) {
+                                    Text(
+                                        text = stringResource(R.string.requests_conflict_events, conflict.eventsCount),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                                if (conflict.isUnavailable) {
+                                    Text(
+                                        text = conflict.unavailableReason?.takeIf { it.isNotBlank() }?.let {
+                                            stringResource(R.string.requests_conflict_unavailable_reason, it)
+                                        } ?: stringResource(R.string.requests_conflict_unavailable),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     SectionTitle(stringResource(R.string.requests_section_contact))
                     LabeledRow(stringResource(R.string.requests_field_email), request.contactEmail)
+                    request.contactPhone?.takeIf { it.isNotBlank() }?.let {
+                        LabeledRow(stringResource(R.string.requests_field_phone), it)
+                    }
                     request.contactName?.takeIf { it.isNotBlank() }?.let {
                         LabeledRow(stringResource(R.string.requests_field_name), it)
                     }
@@ -204,7 +245,7 @@ fun RequestDetailScreen(
                         }
                     }
 
-                    if (canAct(request)) {
+                    if (canAct(request) || request.eventId != null || !request.contactPhone.isNullOrBlank() || request.contactEmail.isNotBlank()) {
                         HorizontalDivider()
                         SectionTitle(stringResource(R.string.requests_section_actions))
                         if (request.status == "pending" || request.status == "info_requested") {
@@ -235,13 +276,72 @@ fun RequestDetailScreen(
                                 Text(stringResource(R.string.requests_action_decline))
                             }
                         }
-                        if (request.status == "accepted_by_client") {
+                        if (canConvert(request)) {
                             Button(
                                 onClick = { viewModel.convertToEvent(request.id) },
                                 enabled = !uiState.actionInFlight,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(stringResource(R.string.requests_action_convert))
+                            }
+                        }
+                        request.eventId?.takeIf { it.isNotBlank() }?.let { evId ->
+                            Button(
+                                onClick = { onOpenEvent(evId) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(stringResource(R.string.requests_action_view_event))
+                            }
+                        }
+                        val phoneDigits = request.contactPhone.orEmpty().filter { it.isDigit() }
+                        val summaryLines = buildList {
+                            request.eventType?.takeIf { it.isNotBlank() }?.let { add(it) }
+                            request.eventDate?.takeIf { it.isNotBlank() }?.let { add(it) }
+                            request.guestCount?.let { add("$it invitados") }
+                        }.joinToString(" · ")
+                        val summarySuffix = if (summaryLines.isNotBlank()) "\n$summaryLines" else ""
+                        val replyBody = stringResource(
+                            R.string.requests_quick_reply_body,
+                            request.displayName,
+                            summarySuffix
+                        )
+                        val replySubject = stringResource(
+                            R.string.requests_quick_reply_subject,
+                            request.eventType ?: stringResource(R.string.requests_fallback_event)
+                        )
+                        if (phoneDigits.length >= 7 || request.contactEmail.isNotBlank()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                if (phoneDigits.length >= 7) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            val url = "https://wa.me/$phoneDigits?text=${Uri.encode(replyBody)}"
+                                            runCatching {
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(stringResource(R.string.requests_action_whatsapp))
+                                    }
+                                }
+                                if (request.contactEmail.isNotBlank()) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            val uri = Uri.parse(
+                                                "mailto:${Uri.encode(request.contactEmail)}?subject=${Uri.encode(replySubject)}&body=${Uri.encode(replyBody)}"
+                                            )
+                                            runCatching {
+                                                context.startActivity(Intent(Intent.ACTION_SENDTO, uri))
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(stringResource(R.string.requests_action_email))
+                                    }
+                                }
                             }
                         }
                     }
@@ -377,7 +477,11 @@ fun RequestDetailScreen(
 }
 
 private fun canAct(request: PublicRequest): Boolean =
-    request.status in setOf("pending", "info_requested", "accepted_by_client")
+    request.status in setOf("pending", "info_requested", "responded", "accepted_by_client")
+
+private fun canConvert(request: PublicRequest): Boolean =
+    request.eventId == null &&
+        request.status in setOf("pending", "info_requested", "responded", "accepted_by_client")
 
 @Composable
 private fun SectionTitle(text: String) {

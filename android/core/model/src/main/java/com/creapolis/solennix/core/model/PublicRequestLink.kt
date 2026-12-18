@@ -10,6 +10,7 @@ data class PublicRequestLink(
     @SerialName("organizer_user_id") val organizerUserId: String = "",
     val token: String = "",
     val label: String? = null,
+    @SerialName("default_event_type") val defaultEventType: String? = null,
     val status: String = "active",
     @SerialName("submit_mode") val submitMode: String = "auto_event",
     @SerialName("max_uses") val maxUses: Int? = null,
@@ -27,6 +28,7 @@ data class PublicRequestLink(
 @Serializable
 data class GeneratePublicRequestLinkRequest(
     val label: String? = null,
+    @SerialName("default_event_type") val defaultEventType: String? = null,
     @SerialName("ttl_days") val ttlDays: Int? = null,
     @SerialName("max_uses") val maxUses: Int? = null,
     @SerialName("submit_mode") val submitMode: String = "auto_event"
