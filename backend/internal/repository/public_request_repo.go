@@ -34,7 +34,7 @@ func NewPublicRequestRepo(pool *pgxpool.Pool) *PublicRequestRepo {
 // Keep in sync with scanPublicRequest.
 const publicRequestFields = `
 	id, organizer_user_id, client_token, contact_email, contact_name, contact_phone,
-	event_type, event_date, location, city, guest_count, budget, currency,
+	event_type, to_char(event_date, 'YYYY-MM-DD') AS event_date, location, city, guest_count, budget, currency,
 	services, message, package_quote, status, source, link_id, submit_mode, is_read, event_id, declined_reason,
 	last_status_change, created_at, updated_at`
 
@@ -176,9 +176,9 @@ func (r *PublicRequestRepo) ListByOrganizer(ctx context.Context, organizerUserID
 	if f.Offset < 0 {
 		f.Offset = 0
 	}
-	sortCol := "created_at"
+	sortCol := "public_requests.created_at"
 	if f.SortBy == "event_date" {
-		sortCol = "event_date"
+		sortCol = "public_requests.event_date"
 	}
 	order := "DESC"
 	if f.Order == "asc" {
@@ -194,12 +194,12 @@ func (r *PublicRequestRepo) ListByOrganizer(ctx context.Context, organizerUserID
 		n++
 	}
 	if f.FromDay != "" {
-		where += fmt.Sprintf(" AND event_date >= $%d", n)
+		where += fmt.Sprintf(" AND event_date >= $%d::date", n)
 		args = append(args, f.FromDay)
 		n++
 	}
 	if f.ToDay != "" {
-		where += fmt.Sprintf(" AND event_date <= $%d", n)
+		where += fmt.Sprintf(" AND event_date <= $%d::date", n)
 		args = append(args, f.ToDay)
 		n++
 	}
@@ -307,12 +307,12 @@ func (r *PublicRequestRepo) ListByOrganizerCursor(
 		n++
 	}
 	if f.FromDay != "" {
-		where += fmt.Sprintf(" AND event_date >= $%d", n)
+		where += fmt.Sprintf(" AND event_date >= $%d::date", n)
 		args = append(args, f.FromDay)
 		n++
 	}
 	if f.ToDay != "" {
-		where += fmt.Sprintf(" AND event_date <= $%d", n)
+		where += fmt.Sprintf(" AND event_date <= $%d::date", n)
 		args = append(args, f.ToDay)
 		n++
 	}
@@ -454,7 +454,7 @@ func (r *PublicRequestRepo) ExpireStale(ctx context.Context, inactiveDays int) (
 // --- PublicResponse ---
 
 const publicResponseFields = `
-	id, request_id, quote_amount, currency, inclusions, valid_until, message, created_at`
+	id, request_id, quote_amount, currency, inclusions, to_char(valid_until, 'YYYY-MM-DD') AS valid_until, message, created_at`
 
 // CreateResponse inserts an organizer quote reply. The caller (service) is
 // responsible for transitioning the parent request to "responded".

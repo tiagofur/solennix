@@ -68,7 +68,7 @@ class RequestsInboxViewModel @Inject constructor(
     fun refresh() {
         nextCursor = null
         viewModelScope.launch {
-            load(reset = true, isRefresh = true)
+            load(reset = true, isRefresh = _uiState.value.items.isNotEmpty())
             refreshUnreadCount()
         }
     }

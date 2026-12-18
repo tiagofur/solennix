@@ -413,3 +413,140 @@ func TestPublicResponseRepoCreateAndList(t *testing.T) {
 		t.Fatalf("foreign responses = %d, want 0", len(foreign))
 	}
 }
+
+func TestPublicRequestRepoDateFieldsRoundTrip(t *testing.T) {
+	pool := openTestPool(t)
+	defer pool.Close()
+	resetDatabase(t, pool)
+
+	userID := seedUser(t, pool, "pr.dates@test.dev")
+	repo := NewPublicRequestRepo(pool)
+	ctx := context.Background()
+
+	eventDate := "2026-11-20"
+	budget := 12500.50
+	guestCount := 80
+	contactName := "Maria Lopez"
+	contactPhone := "+525512345678"
+	eventType := "boda"
+	location := "Jardin Central"
+	city := "CDMX"
+
+	req := &models.PublicRequest{
+		OrganizerUserID: userID,
+		ContactEmail:    "maria@example.com",
+		ContactName:     &contactName,
+		ContactPhone:    &contactPhone,
+		EventType:       &eventType,
+		EventDate:       &eventDate,
+		Location:        &location,
+		City:            &city,
+		GuestCount:      &guestCount,
+		Budget:          &budget,
+		Currency:        "MXN",
+		Status:          models.RequestStatusPending,
+		Services:        []models.PublicRequestServiceSnapshot{},
+	}
+	if err := repo.Create(ctx, req); err != nil {
+		t.Fatalf("Create() error = %v", err)
+	}
+	if req.EventDate == nil || *req.EventDate != eventDate {
+		t.Fatalf("Create() event_date = %v, want %q", req.EventDate, eventDate)
+	}
+
+	got, err := repo.GetByID(ctx, req.ID, userID)
+	if err != nil {
+		t.Fatalf("GetByID() error = %v", err)
+	}
+	if got.EventDate == nil || *got.EventDate != eventDate {
+		t.Fatalf("GetByID() event_date = %v, want %q", got.EventDate, eventDate)
+	}
+
+	gotByToken, err := repo.GetByIDAndToken(ctx, req.ID, req.ClientToken)
+	if err != nil {
+		t.Fatalf("GetByIDAndToken() error = %v", err)
+	}
+	if gotByToken.EventDate == nil || *gotByToken.EventDate != eventDate {
+		t.Fatalf("GetByIDAndToken() event_date = %v, want %q", gotByToken.EventDate, eventDate)
+	}
+
+	// ListByOrganizer: default sort.
+	items, total, err := repo.ListByOrganizer(ctx, userID, PublicRequestListFilters{Limit: 10})
+	if err != nil {
+		t.Fatalf("ListByOrganizer(default) error = %v", err)
+	}
+	if total != 1 || len(items) != 1 || items[0].EventDate == nil || *items[0].EventDate != eventDate {
+		t.Fatalf("ListByOrganizer(default) = total:%d items:%+v", total, items)
+	}
+
+	// ListByOrganizer: sort by event_date + matching date range.
+	items, total, err = repo.ListByOrganizer(ctx, userID, PublicRequestListFilters{
+		SortBy:  "event_date",
+		FromDay: "2026-11-01",
+		ToDay:   "2026-11-30",
+		Limit:   10,
+	})
+	if err != nil {
+		t.Fatalf("ListByOrganizer(event_date, range) error = %v", err)
+	}
+	if total != 1 || len(items) != 1 || items[0].EventDate == nil || *items[0].EventDate != eventDate {
+		t.Fatalf("ListByOrganizer(event_date, range) = total:%d items:%+v", total, items)
+	}
+
+	// ListByOrganizer: out-of-range filter returns 0 rows.
+	items, total, err = repo.ListByOrganizer(ctx, userID, PublicRequestListFilters{
+		FromDay: "2026-12-01",
+		Limit:   10,
+	})
+	if err != nil {
+		t.Fatalf("ListByOrganizer(out-of-range) error = %v", err)
+	}
+	if total != 0 || len(items) != 0 {
+		t.Fatalf("ListByOrganizer(out-of-range) = total:%d len:%d, want 0/0", total, len(items))
+	}
+
+	// ListByOrganizerCursor: unfiltered and filtered.
+	cursorItems, _, err := repo.ListByOrganizerCursor(ctx, userID, PublicRequestCursorFilters{Limit: 10})
+	if err != nil {
+		t.Fatalf("ListByOrganizerCursor(unfiltered) error = %v", err)
+	}
+	if len(cursorItems) != 1 || cursorItems[0].EventDate == nil || *cursorItems[0].EventDate != eventDate {
+		t.Fatalf("ListByOrganizerCursor(unfiltered) = %+v", cursorItems)
+	}
+	cursorItems, _, err = repo.ListByOrganizerCursor(ctx, userID, PublicRequestCursorFilters{
+		FromDay: "2026-11-01",
+		ToDay:   "2026-11-30",
+		Limit:   10,
+	})
+	if err != nil {
+		t.Fatalf("ListByOrganizerCursor(range) error = %v", err)
+	}
+	if len(cursorItems) != 1 || cursorItems[0].EventDate == nil || *cursorItems[0].EventDate != eventDate {
+		t.Fatalf("ListByOrganizerCursor(range) = %+v", cursorItems)
+	}
+
+	// PublicResponse with non-null valid_until.
+	validUntil := "2026-11-27"
+	resp := &models.PublicResponse{
+		RequestID:       req.ID,
+		OrganizerUserID: userID,
+		QuoteAmount:     15000,
+		Currency:        "MXN",
+		Inclusions:      []string{"Banquete"},
+		ValidUntil:      &validUntil,
+	}
+	if err := repo.CreateResponse(ctx, resp); err != nil {
+		t.Fatalf("CreateResponse() error = %v", err)
+	}
+	if resp.ValidUntil == nil || *resp.ValidUntil != validUntil {
+		t.Fatalf("CreateResponse() valid_until = %v, want %q", resp.ValidUntil, validUntil)
+	}
+
+	resps, err := repo.ListResponsesByRequest(ctx, req.ID, userID)
+	if err != nil {
+		t.Fatalf("ListResponsesByRequest() error = %v", err)
+	}
+	if len(resps) != 1 || resps[0].ValidUntil == nil || *resps[0].ValidUntil != validUntil {
+		t.Fatalf("ListResponsesByRequest() = %+v", resps)
+	}
+}
