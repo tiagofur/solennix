@@ -13,6 +13,7 @@
   "fields": {
     "contact": "Contact",
     "email": "Email",
+    "phone": "Phone",
     "event_type": "Event type",
     "event_date": "Event date",
     "location": "Location",
@@ -44,7 +45,26 @@
     "requesting_info": "Sending…",
     "convert": "Convert to event",
     "converting": "Converting…",
+    "view_event": "View event",
+    "whatsapp": "WhatsApp",
+    "email": "Email",
     "close": "Close"
+  },
+  "quick_reply": {
+    "subject": "Quote request — {{eventType}}",
+    "greeting": "Hi {{name}}, we received your request on Solennix.",
+    "summary_type": "Event: {{eventType}}",
+    "summary_date": "Date: {{date}}",
+    "summary_guests": "Guests: {{guests}}",
+    "summary_services": "Services: {{services}}",
+    "closing": "Can we go over the details to prepare your quote?"
+  },
+  "conflict": {
+    "badge": "Conflict",
+    "events_one": "You already have {{count}} event on this date.",
+    "events_other": "You already have {{count}} events on this date.",
+    "unavailable": "This date is marked as unavailable.",
+    "unavailable_with_reason": "Date unavailable: {{reason}}."
   },
   "respond_form": {
     "title": "Send a quote",
@@ -82,6 +102,17 @@
     "no_links": "No links yet",
     "no_links_desc": "Generate a shareable link. Default mode creates an event on submit (auto_event).",
     "dialog_title": "Create request link",
+    "presets_label": "Quick preset",
+    "presets": {
+      "wedding": "Wedding",
+      "xv_years": "Quinceañera / XV",
+      "corporate": "Corporate",
+      "birthday": "Birthday",
+      "graduation": "Graduation",
+      "custom": "Custom"
+    },
+    "event_type_label": "Preset event type",
+    "event_type_any": "Any",
     "label_field": "Label (optional)",
     "label_placeholder": "e.g. Wedding of Maria and Pedro",
     "valid_for": "Valid for: {{count}} days",

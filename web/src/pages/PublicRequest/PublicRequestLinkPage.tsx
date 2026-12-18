@@ -220,6 +220,11 @@ export const PublicRequestLinkPage: React.FC = () => {
             submitting={submitting}
             error={error}
             showBudget={submitMode !== "auto_event"}
+            initialValues={
+              linkData.default_event_type
+                ? { eventType: linkData.default_event_type }
+                : undefined
+            }
             onSubmit={handleSubmit}
             testIdPrefix="request-link"
           />
