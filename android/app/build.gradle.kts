@@ -85,9 +85,9 @@ android {
     defaultConfig {
         applicationId = "com.solennix.app"
         minSdk = 26
-        targetSdk = 36
-        versionCode = 10
-        versionName = "1.4.0"
+        targetSdk = 37
+        versionCode = 11
+        versionName = "1.6.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
