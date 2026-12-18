@@ -25,6 +25,7 @@ export interface PublicRequestLink {
   organizer_user_id?: string;
   token: string;
   label?: string | null;
+  default_event_type?: string | null;
   status: PublicRequestLinkStatus;
   submit_mode: SubmitMode;
   max_uses?: number | null;
@@ -38,6 +39,7 @@ export interface PublicRequestLink {
 
 export interface CreatePublicRequestLinkRequest {
   label?: string;
+  default_event_type?: string;
   ttl_days?: number;
   max_uses?: number | null;
   submit_mode?: SubmitMode;
@@ -56,6 +58,7 @@ export interface PublicRequestLinkData {
   submit_mode: SubmitMode;
   expires_at?: string | null;
   label?: string | null;
+  default_event_type?: string | null;
   organizer: {
     business_name?: string | null;
     logo_url?: string | null;

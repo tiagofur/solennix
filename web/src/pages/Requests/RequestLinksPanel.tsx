@@ -28,6 +28,19 @@ import type {
 } from "@/services/requestLinkService";
 import { PlanLimitExceededError } from "@/lib/api";
 
+const LINK_PRESETS: Array<{
+  key: "wedding" | "xv_years" | "corporate" | "birthday" | "graduation" | "custom";
+  eventType: string;
+  ttlDays: number;
+}> = [
+  { key: "wedding", eventType: "wedding", ttlDays: 14 },
+  { key: "xv_years", eventType: "xv_years", ttlDays: 14 },
+  { key: "corporate", eventType: "corporate", ttlDays: 14 },
+  { key: "birthday", eventType: "birthday", ttlDays: 7 },
+  { key: "graduation", eventType: "graduation", ttlDays: 7 },
+  { key: "custom", eventType: "", ttlDays: 7 },
+];
+
 export const RequestLinksPanel: React.FC = () => {
   const { t, i18n } = useTranslation(["requests", "public", "common"]);
   const { addToast } = useToast();
@@ -37,6 +50,7 @@ export const RequestLinksPanel: React.FC = () => {
 
   const [showDialog, setShowDialog] = useState(false);
   const [label, setLabel] = useState("");
+  const [defaultEventType, setDefaultEventType] = useState("");
   const [ttlDays, setTtlDays] = useState(7);
   const [maxUses, setMaxUses] = useState<string>("1");
   const [submitMode, setSubmitMode] = useState<SubmitMode>("auto_event");
@@ -56,6 +70,7 @@ export const RequestLinksPanel: React.FC = () => {
         maxUses.trim() === "" ? null : Math.max(1, parseInt(maxUses, 10) || 1);
       await createLink.mutateAsync({
         label: label.trim() || undefined,
+        default_event_type: defaultEventType || undefined,
         ttl_days: ttlDays,
         max_uses: maxUsesNum,
         submit_mode: submitMode,
@@ -63,6 +78,7 @@ export const RequestLinksPanel: React.FC = () => {
       addToast(t("requests:links.toast.created"), "success");
       setShowDialog(false);
       setLabel("");
+      setDefaultEventType("");
       setTtlDays(7);
       setMaxUses("1");
       setSubmitMode("auto_event");
@@ -227,6 +243,13 @@ export const RequestLinksPanel: React.FC = () => {
                     {link.label || t("requests:links.no_label")}
                   </p>
                   {statusBadge(link)}
+                  {link.default_event_type && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary">
+                      {t(`requests:links.presets.${link.default_event_type}`, {
+                        defaultValue: link.default_event_type,
+                      })}
+                    </span>
+                  )}
                   <span className="text-xs text-text-tertiary">
                     {t(`requests:links.submit_mode.${link.submit_mode}`)}
                   </span>
@@ -309,6 +332,38 @@ export const RequestLinksPanel: React.FC = () => {
             <h2 className="text-lg font-bold text-text">
               {t("requests:links.dialog_title")}
             </h2>
+
+            <div>
+              <p className="block text-sm font-medium text-text mb-1.5">
+                {t("requests:links.presets_label")}
+              </p>
+              <div className="flex flex-wrap gap-1.5" data-testid="request-link-presets">
+                {LINK_PRESETS.map((preset) => {
+                  const selected = defaultEventType === preset.eventType;
+                  return (
+                    <button
+                      key={preset.key}
+                      type="button"
+                      onClick={() => {
+                        setDefaultEventType(preset.eventType);
+                        setTtlDays(preset.ttlDays);
+                        if (preset.eventType) {
+                          setLabel(t(`requests:links.presets.${preset.key}`));
+                        }
+                      }}
+                      data-testid={`request-link-preset-${preset.key}`}
+                      className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
+                        selected
+                          ? "bg-primary text-on-primary border-primary"
+                          : "bg-surface text-text-secondary border-border hover:text-text"
+                      }`}
+                    >
+                      {t(`requests:links.presets.${preset.key}`)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
             <div>
               <label className="block text-sm font-medium text-text mb-1.5">
