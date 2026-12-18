@@ -238,4 +238,51 @@ enum RequestsStrings {
         }
         return FeatureL10n.plural("requests.links.sheet.ttl_days_plural", "%lld dias", count: count)
     }
+
+    // MARK: - Product improvements (phone, quick reply, date conflict, presets)
+
+    static var fieldPhone: String { FeatureL10n.text("requests.field.phone", "Telefono") }
+    static var actionWhatsapp: String { FeatureL10n.text("requests.action.whatsapp", "WhatsApp") }
+    static var actionEmail: String { FeatureL10n.text("requests.action.email", "Correo") }
+    static var conflictBadge: String { FeatureL10n.text("requests.conflict.badge", "Conflicto") }
+
+    static func conflictEventsMessage(_ count: Int) -> String {
+        FeatureL10n.plural("requests.conflict.events", "Ya tienes %lld evento(s) en esta fecha.", count: count)
+    }
+
+    static var conflictUnavailable: String {
+        FeatureL10n.text("requests.conflict.unavailable", "Esta fecha esta marcada como no disponible.")
+    }
+
+    static func conflictUnavailableReason(_ reason: String) -> String {
+        FeatureL10n.format("requests.conflict.unavailable_reason", "Fecha no disponible: %@.", reason)
+    }
+
+    static func quickReplySubject(_ eventType: String) -> String {
+        FeatureL10n.format("requests.quick_reply.subject", "Solicitud de cotizacion — %@", eventType)
+    }
+
+    static func quickReplyBody(name: String, summary: String) -> String {
+        FeatureL10n.format(
+            "requests.quick_reply.body",
+            "Hola %@, recibimos tu solicitud en Solennix.%@\n\nPodemos revisar los detalles para preparar tu cotizacion?",
+            name,
+            summary
+        )
+    }
+
+    static var linkSheetPresetsSection: String {
+        FeatureL10n.text("requests.links.sheet.presets_section", "Plantilla rapida")
+    }
+
+    static func presetLabel(_ eventType: String) -> String {
+        switch eventType {
+        case "wedding": return FeatureL10n.text("requests.links.preset.wedding", "Boda")
+        case "xv_years": return FeatureL10n.text("requests.links.preset.xv_years", "XV Anos")
+        case "corporate": return FeatureL10n.text("requests.links.preset.corporate", "Corporativo")
+        case "birthday": return FeatureL10n.text("requests.links.preset.birthday", "Cumpleanos")
+        case "graduation": return FeatureL10n.text("requests.links.preset.graduation", "Graduacion")
+        default: return eventType
+        }
+    }
 }

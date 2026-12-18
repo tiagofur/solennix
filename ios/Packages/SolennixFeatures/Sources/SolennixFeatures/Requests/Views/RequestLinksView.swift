@@ -221,9 +221,20 @@ public struct RequestLinksView: View {
                     linkStatusBadge(for: link)
                 }
 
-                Text(viewModel.displaySubmitMode(link.submitMode))
-                    .font(.caption)
-                    .foregroundStyle(SolennixColors.textSecondary)
+                HStack(spacing: Spacing.sm) {
+                    Text(viewModel.displaySubmitMode(link.submitMode))
+                        .font(.caption)
+                        .foregroundStyle(SolennixColors.textSecondary)
+
+                    if let eventType = link.defaultEventType, !eventType.isEmpty {
+                        Text(RequestsStrings.presetLabel(eventType))
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(SolennixColors.primary)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(SolennixColors.primary.opacity(0.12), in: Capsule())
+                    }
+                }
 
                 Text(formattedDate(link.createdAt))
                     .font(.caption)
@@ -352,15 +363,54 @@ private struct GenerateRequestLinkSheet: View {
     let viewModel: RequestLinksViewModel
     @Binding var isPresented: Bool
     @State private var label: String = ""
+    @State private var defaultEventType: String = ""
     @State private var ttlDays: Int = 7
     @State private var maxUsesText: String = "1"
     @State private var submitMode: RequestLinkSubmitMode = .autoEvent
 
     private let ttlOptions = [1, 3, 7, 14, 30]
+    private let presets: [(eventType: String, ttl: Int)] = [
+        ("wedding", 14),
+        ("xv_years", 14),
+        ("corporate", 14),
+        ("birthday", 7),
+        ("graduation", 7),
+    ]
 
     var body: some View {
         NavigationStack {
             Form {
+                Section(RequestsStrings.linkSheetPresetsSection) {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(presets, id: \.eventType) { preset in
+                                let selected = defaultEventType == preset.eventType
+                                Button {
+                                    if selected {
+                                        defaultEventType = ""
+                                    } else {
+                                        defaultEventType = preset.eventType
+                                        label = RequestsStrings.presetLabel(preset.eventType)
+                                        ttlDays = preset.ttl
+                                    }
+                                } label: {
+                                    Text(RequestsStrings.presetLabel(preset.eventType))
+                                        .font(.caption.weight(.semibold))
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 6)
+                                        .foregroundStyle(selected ? Color.white : SolennixColors.text)
+                                        .background(
+                                            selected ? SolennixColors.primary : SolennixColors.surfaceAlt,
+                                            in: Capsule()
+                                        )
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    .solennixRow()
+                }
+
                 Section(RequestsStrings.linkSheetLabelSection) {
                     TextField(RequestsStrings.linkSheetLabelPlaceholder, text: $label)
                         .solennixRow()
@@ -421,7 +471,8 @@ private struct GenerateRequestLinkSheet: View {
                                 label: label.isEmpty ? nil : label,
                                 ttlDays: ttlDays,
                                 maxUses: parsedMax,
-                                submitMode: submitMode
+                                submitMode: submitMode,
+                                defaultEventType: defaultEventType.isEmpty ? nil : defaultEventType
                             )
                             if viewModel.errorMessage == nil {
                                 isPresented = false

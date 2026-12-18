@@ -7,6 +7,7 @@ import SolennixNetwork
 
 struct CreatePublicRequestLinkBody: Encodable, Sendable {
     let label: String?
+    let defaultEventType: String?
     let ttlDays: Int?
     let maxUses: Int?
     let submitMode: String
@@ -48,15 +49,18 @@ public final class RequestLinksViewModel {
         label: String?,
         ttlDays: Int?,
         maxUses: Int?,
-        submitMode: RequestLinkSubmitMode = .autoEvent
+        submitMode: RequestLinkSubmitMode = .autoEvent,
+        defaultEventType: String? = nil
     ) async {
         isGenerating = true
         errorMessage = nil
 
         do {
             let trimmed = label?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let trimmedEventType = defaultEventType?.trimmingCharacters(in: .whitespacesAndNewlines)
             let body = CreatePublicRequestLinkBody(
                 label: (trimmed?.isEmpty == true) ? nil : trimmed,
+                defaultEventType: (trimmedEventType?.isEmpty == true) ? nil : trimmedEventType,
                 ttlDays: ttlDays,
                 maxUses: maxUses,
                 submitMode: submitMode.rawValue

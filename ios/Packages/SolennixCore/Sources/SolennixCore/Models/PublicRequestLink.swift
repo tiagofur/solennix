@@ -14,6 +14,7 @@ public struct PublicRequestLink: Codable, Identifiable, Sendable, Hashable {
     public let organizerUserId: String?
     public let token: String
     public var label: String?
+    public var defaultEventType: String?
     public let status: String
     public let submitMode: String
     public var maxUses: Int?
@@ -28,6 +29,7 @@ public struct PublicRequestLink: Codable, Identifiable, Sendable, Hashable {
         organizerUserId: String? = nil,
         token: String,
         label: String? = nil,
+        defaultEventType: String? = nil,
         status: String = "active",
         submitMode: String = RequestLinkSubmitMode.autoEvent.rawValue,
         maxUses: Int? = nil,
@@ -41,6 +43,7 @@ public struct PublicRequestLink: Codable, Identifiable, Sendable, Hashable {
         self.organizerUserId = organizerUserId
         self.token = token
         self.label = label
+        self.defaultEventType = defaultEventType
         self.status = status
         self.submitMode = submitMode
         self.maxUses = maxUses
