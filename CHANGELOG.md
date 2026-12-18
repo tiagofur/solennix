@@ -2,16 +2,43 @@
 
 Historial oficial de cambios de Solennix para Web, iOS, Android y Backend.
 
-Última actualización: 2026-10-27
+Última actualización: 2026-12-18
 
 ## Versiones actuales
 
 | Plataforma | Versión | Build | Source |
 | --- | --- | --- | --- |
 | Web | 1.0.1 | - | web/package.json |
-| iOS | 1.5.1 | 10 | ios/project.yml |
-| Android | 1.4.0 | 10 | android/app/build.gradle.kts |
+| iOS | 1.6.0 | 11 | ios/project.yml |
+| Android | 1.6.0 | 11 | android/app/build.gradle.kts |
 | Backend | 1.0.4 | - | backend/VERSION |
+
+## 2026-12-18 - Móvil 1.6.0: catálogo inicial, equipo y Android 17
+
+Release pareado iOS + Android 1.6.0: onboarding con catálogo de ejemplo por tipo de negocio y checklist centrado en la primera cotización, invitaciones nativas al equipo con portal de solo lectura para asistentes, analítica propia de activación y Android apuntando a Android 17 (API 37).
+
+### WEB
+
+### IOS
+- Onboarding: al empezar eliges tu tipo de negocio y Solennix te propone un catálogo de ejemplo editable para cotizar desde el primer día.
+- Onboarding: nuevo checklist que te guía hasta enviar tu primera cotización al cliente.
+- Equipo: invita a tu personal desde la hoja de compartir nativa, con roles sugeridos o escritos a mano y límite de asientos según tu plan.
+- Asistentes: las cuentas con rol de asistente entran a un portal de solo lectura del equipo en lugar de la app del organizador.
+- Analítica: la app registra, sin terceros, cuándo exportas una cotización rápida o compartes una cotización o el enlace del portal, para medir la activación.
+- Privacidad: el manifiesto de privacidad declara la interacción con el producto (analítica propia, vinculada a la cuenta, sin rastreo).
+- Versionado: 1.6.0 (build 11).
+
+### ANDROID
+- Onboarding: al empezar eliges tu tipo de negocio y Solennix te propone un catálogo de ejemplo editable para cotizar desde el primer día.
+- Onboarding: nuevo checklist que te guía hasta enviar tu primera cotización al cliente.
+- Equipo: invita a tu personal desde la hoja de compartir nativa, con roles sugeridos o escritos a mano y límite de asientos según tu plan.
+- Asistentes: las cuentas con rol de asistente entran a un portal de solo lectura del equipo en lugar de la app del organizador.
+- Solicitudes: bandeja unificada de solicitudes públicas con acciones rápidas y vista previa del perfil público.
+- Analítica: la app registra, sin terceros, cuándo exportas una cotización rápida o compartes el enlace del portal, para medir la activación.
+- Plataforma: targetSdk 37 (Android 17); en tablets y plegables la app ya no queda forzada a vertical.
+- Versionado: 1.6.0 (versionCode 11), pareado con iOS.
+
+### BACKEND
 
 ## 2026-07-03 - Móvil 1.4.0: Judgment Day de calidad — bugs críticos, integridad financiera y endurecimiento
 
