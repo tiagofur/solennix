@@ -21,14 +21,14 @@ func NewPublicRequestLinkRepo(pool *pgxpool.Pool) *PublicRequestLinkRepo {
 }
 
 const publicRequestLinkFields = `
-	id, organizer_user_id, token, label, status, submit_mode,
+	id, organizer_user_id, token, label, default_event_type, status, submit_mode,
 	max_uses, use_count, expires_at, created_at, updated_at`
 
 func scanPublicRequestLink(row pgx.Row) (*models.PublicRequestLink, error) {
 	var l models.PublicRequestLink
 	var status, mode string
 	err := row.Scan(
-		&l.ID, &l.OrganizerUserID, &l.Token, &l.Label, &status, &mode,
+		&l.ID, &l.OrganizerUserID, &l.Token, &l.Label, &l.DefaultEventType, &status, &mode,
 		&l.MaxUses, &l.UseCount, &l.ExpiresAt, &l.CreatedAt, &l.UpdatedAt,
 	)
 	if err != nil {
@@ -49,11 +49,11 @@ func (r *PublicRequestLinkRepo) Create(ctx context.Context, link *models.PublicR
 	}
 	query := `
 		INSERT INTO public_request_links
-			(organizer_user_id, token, label, status, submit_mode, max_uses, expires_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
+			(organizer_user_id, token, label, default_event_type, status, submit_mode, max_uses, expires_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		RETURNING ` + publicRequestLinkFields
 	row := r.pool.QueryRow(ctx, query,
-		link.OrganizerUserID, link.Token, link.Label, string(link.Status),
+		link.OrganizerUserID, link.Token, link.Label, link.DefaultEventType, string(link.Status),
 		string(link.SubmitMode), link.MaxUses, link.ExpiresAt,
 	)
 	result, err := scanPublicRequestLink(row)
@@ -102,7 +102,7 @@ func (r *PublicRequestLinkRepo) ListByOrganizer(ctx context.Context, organizerUs
 		var l models.PublicRequestLink
 		var status, mode string
 		if err := rows.Scan(
-			&l.ID, &l.OrganizerUserID, &l.Token, &l.Label, &status, &mode,
+			&l.ID, &l.OrganizerUserID, &l.Token, &l.Label, &l.DefaultEventType, &status, &mode,
 			&l.MaxUses, &l.UseCount, &l.ExpiresAt, &l.CreatedAt, &l.UpdatedAt,
 		); err != nil {
 			return nil, fmt.Errorf("scan public request link: %w", err)
