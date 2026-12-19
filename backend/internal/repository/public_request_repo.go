@@ -34,7 +34,7 @@ func NewPublicRequestRepo(pool *pgxpool.Pool) *PublicRequestRepo {
 // Keep in sync with scanPublicRequest.
 const publicRequestFields = `
 	id, organizer_user_id, client_token, contact_email, contact_name, contact_phone,
-	event_type, event_date, location, city, guest_count, budget, currency,
+	event_type, to_char(event_date, 'YYYY-MM-DD') AS event_date, location, city, guest_count, budget, currency,
 	services, message, package_quote, status, source, link_id, submit_mode, is_read, event_id, declined_reason,
 	last_status_change, created_at, updated_at`
 
@@ -147,6 +147,11 @@ func (r *PublicRequestRepo) GetByID(ctx context.Context, id, organizerUserID uui
 	); err != nil {
 		return nil, err
 	}
+	single := []models.PublicRequest{*req}
+	if err := r.AttachDateConflicts(ctx, organizerUserID, single); err != nil {
+		return nil, err
+	}
+	req.DateConflict = single[0].DateConflict
 	return req, nil
 }
 
@@ -176,9 +181,9 @@ func (r *PublicRequestRepo) ListByOrganizer(ctx context.Context, organizerUserID
 	if f.Offset < 0 {
 		f.Offset = 0
 	}
-	sortCol := "created_at"
+	sortCol := "public_requests.created_at"
 	if f.SortBy == "event_date" {
-		sortCol = "event_date"
+		sortCol = "public_requests.event_date"
 	}
 	order := "DESC"
 	if f.Order == "asc" {
@@ -194,12 +199,12 @@ func (r *PublicRequestRepo) ListByOrganizer(ctx context.Context, organizerUserID
 		n++
 	}
 	if f.FromDay != "" {
-		where += fmt.Sprintf(" AND event_date >= $%d", n)
+		where += fmt.Sprintf(" AND event_date >= $%d::date", n)
 		args = append(args, f.FromDay)
 		n++
 	}
 	if f.ToDay != "" {
-		where += fmt.Sprintf(" AND event_date <= $%d", n)
+		where += fmt.Sprintf(" AND event_date <= $%d::date", n)
 		args = append(args, f.ToDay)
 		n++
 	}
@@ -231,6 +236,9 @@ func (r *PublicRequestRepo) ListByOrganizer(ctx context.Context, organizerUserID
 	}
 	if err := rows.Err(); err != nil {
 		return nil, 0, fmt.Errorf("iterate public requests: %w", err)
+	}
+	if err := r.AttachDateConflicts(ctx, organizerUserID, out); err != nil {
+		return nil, 0, err
 	}
 	return out, total, nil
 }
@@ -307,12 +315,12 @@ func (r *PublicRequestRepo) ListByOrganizerCursor(
 		n++
 	}
 	if f.FromDay != "" {
-		where += fmt.Sprintf(" AND event_date >= $%d", n)
+		where += fmt.Sprintf(" AND event_date >= $%d::date", n)
 		args = append(args, f.FromDay)
 		n++
 	}
 	if f.ToDay != "" {
-		where += fmt.Sprintf(" AND event_date <= $%d", n)
+		where += fmt.Sprintf(" AND event_date <= $%d::date", n)
 		args = append(args, f.ToDay)
 		n++
 	}
@@ -353,6 +361,9 @@ func (r *PublicRequestRepo) ListByOrganizerCursor(
 		tok := EncodeRequestCursor(last.CreatedAt, last.ID)
 		nextCursor = &tok
 		out = out[:f.Limit]
+	}
+	if err := r.AttachDateConflicts(ctx, organizerUserID, out); err != nil {
+		return nil, nil, err
 	}
 	return out, nextCursor, nil
 }
@@ -454,7 +465,7 @@ func (r *PublicRequestRepo) ExpireStale(ctx context.Context, inactiveDays int) (
 // --- PublicResponse ---
 
 const publicResponseFields = `
-	id, request_id, quote_amount, currency, inclusions, valid_until, message, created_at`
+	id, request_id, quote_amount, currency, inclusions, to_char(valid_until, 'YYYY-MM-DD') AS valid_until, message, created_at`
 
 // CreateResponse inserts an organizer quote reply. The caller (service) is
 // responsible for transitioning the parent request to "responded".
@@ -553,6 +564,119 @@ func (r *PublicRequestRepo) ListResponsesByRequest(ctx context.Context, requestI
 		return nil, fmt.Errorf("iterate public responses: %w", err)
 	}
 	return out, nil
+}
+
+// AttachDateConflicts batch-populates DateConflict for active, non-converted
+// requests against non-cancelled events and unavailable_dates (2 queries max).
+func (r *PublicRequestRepo) AttachDateConflicts(ctx context.Context, organizerUserID uuid.UUID, requests []models.PublicRequest) error {
+	dateSet := make(map[string]struct{})
+	for i := range requests {
+		if !isActiveRequestForConflict(&requests[i]) {
+			continue
+		}
+		d := strings.TrimSpace(*requests[i].EventDate)
+		if d != "" {
+			dateSet[d] = struct{}{}
+		}
+	}
+	if len(dateSet) == 0 {
+		return nil
+	}
+
+	dates := make([]string, 0, len(dateSet))
+	for d := range dateSet {
+		dates = append(dates, d)
+	}
+
+	eventCounts := make(map[string]int, len(dates))
+	evRows, err := r.pool.Query(ctx, `
+		SELECT to_char(event_date, 'YYYY-MM-DD'), COUNT(*)
+		FROM events
+		WHERE user_id = $1
+		  AND event_date = ANY($2::date[])
+		  AND status <> 'cancelled'
+		GROUP BY event_date`,
+		organizerUserID, dates,
+	)
+	if err != nil {
+		return fmt.Errorf("check request event conflicts: %w", err)
+	}
+	defer evRows.Close()
+	for evRows.Next() {
+		var day string
+		var cnt int
+		if err := evRows.Scan(&day, &cnt); err != nil {
+			return fmt.Errorf("scan request event conflict: %w", err)
+		}
+		eventCounts[day] = cnt
+	}
+	if err := evRows.Err(); err != nil {
+		return fmt.Errorf("iterate request event conflicts: %w", err)
+	}
+
+	unavailableReasons := make(map[string]*string)
+	unavailableSet := make(map[string]bool)
+	unRows, err := r.pool.Query(ctx, `
+		SELECT DISTINCT ON (d) to_char(d, 'YYYY-MM-DD'), ud.reason
+		FROM unnest($2::date[]) AS d
+		JOIN unavailable_dates ud
+		  ON ud.user_id = $1
+		 AND ud.start_date <= d
+		 AND ud.end_date >= d
+		ORDER BY d, ud.start_date ASC`,
+		organizerUserID, dates,
+	)
+	if err != nil {
+		return fmt.Errorf("check request unavailable conflicts: %w", err)
+	}
+	defer unRows.Close()
+	for unRows.Next() {
+		var day string
+		var reason *string
+		if err := unRows.Scan(&day, &reason); err != nil {
+			return fmt.Errorf("scan request unavailable conflict: %w", err)
+		}
+		unavailableSet[day] = true
+		if reason != nil && strings.TrimSpace(*reason) != "" {
+			rStr := strings.TrimSpace(*reason)
+			unavailableReasons[day] = &rStr
+		}
+	}
+	if err := unRows.Err(); err != nil {
+		return fmt.Errorf("iterate request unavailable conflicts: %w", err)
+	}
+
+	for i := range requests {
+		if !isActiveRequestForConflict(&requests[i]) {
+			continue
+		}
+		day := strings.TrimSpace(*requests[i].EventDate)
+		cnt := eventCounts[day]
+		unavail := unavailableSet[day]
+		if cnt > 0 || unavail {
+			requests[i].DateConflict = &models.RequestDateConflict{
+				EventsCount:       cnt,
+				IsUnavailable:     unavail,
+				UnavailableReason: unavailableReasons[day],
+			}
+		}
+	}
+	return nil
+}
+
+func isActiveRequestForConflict(req *models.PublicRequest) bool {
+	if req.EventID != nil || req.EventDate == nil || strings.TrimSpace(*req.EventDate) == "" {
+		return false
+	}
+	switch req.Status {
+	case models.RequestStatusPending,
+		models.RequestStatusInfoRequested,
+		models.RequestStatusResponded,
+		models.RequestStatusAcceptedByClient:
+		return true
+	default:
+		return false
+	}
 }
 
 // --- scanners ---

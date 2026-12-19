@@ -32,13 +32,14 @@ func TestPublicRequestLinkRepo_CreateGetListRevoke(t *testing.T) {
 	expires := time.Now().UTC().Add(48 * time.Hour)
 	maxUses := 2
 	link := &models.PublicRequestLink{
-		OrganizerUserID: userID,
-		Token:           randomToken(t),
-		Label:           strPtrRepo("Paquete"),
-		Status:          models.PublicRequestLinkActive,
-		SubmitMode:      models.SubmitModeAutoEvent,
-		MaxUses:         &maxUses,
-		ExpiresAt:       &expires,
+		OrganizerUserID:  userID,
+		Token:            randomToken(t),
+		Label:            strPtrRepo("Paquete"),
+		DefaultEventType: strPtrRepo("wedding"),
+		Status:           models.PublicRequestLinkActive,
+		SubmitMode:       models.SubmitModeAutoEvent,
+		MaxUses:          &maxUses,
+		ExpiresAt:        &expires,
 	}
 	if err := repo.Create(ctx, link); err != nil {
 		t.Fatalf("Create() error = %v", err)
@@ -53,6 +54,9 @@ func TestPublicRequestLinkRepo_CreateGetListRevoke(t *testing.T) {
 	}
 	if got.SubmitMode != models.SubmitModeAutoEvent || got.UseCount != 0 {
 		t.Fatalf("GetByToken() = %+v", got)
+	}
+	if got.DefaultEventType == nil || *got.DefaultEventType != "wedding" {
+		t.Fatalf("GetByToken() default_event_type = %v, want wedding", got.DefaultEventType)
 	}
 
 	// Tenant isolation: other organizer list empty.

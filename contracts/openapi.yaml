@@ -2878,6 +2878,10 @@ components:
         label:
           type: string
           nullable: true
+        default_event_type:
+          type: string
+          nullable: true
+          maxLength: 80
         status:
           $ref: "#/components/schemas/PublicRequestLinkStatus"
         submit_mode:
@@ -2908,6 +2912,10 @@ components:
         label:
           type: string
           nullable: true
+        default_event_type:
+          type: string
+          nullable: true
+          maxLength: 80
         ttl_days:
           type: integer
           minimum: 1
@@ -3020,6 +3028,18 @@ components:
               description: >
                 Issued once on create. Visitor uses it as X-Request-Token for
                 subsequent actions. Never returned on organizer inbox endpoints.
+    RequestDateConflict:
+      type: object
+      description: Calendar conflict summary for an active request's event_date.
+      properties:
+        events_count:
+          type: integer
+          minimum: 0
+        is_unavailable:
+          type: boolean
+        unavailable_reason:
+          type: string
+          nullable: true
     PublicRequest:
       type: object
       description: A structured quote request from a visitor (profile CTA or shared link).
@@ -3085,6 +3105,12 @@ components:
           format: uuid
           nullable: true
           description: Set when the organizer converts the request into an Event.
+        date_conflict:
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/RequestDateConflict"
+          nullable: true
+          description: Set for active non-converted requests when event_date collides with existing events or unavailable dates.
         declined_reason:
           type: string
           nullable: true
@@ -7181,6 +7207,61 @@ paths:
       responses:
         "200":
           description: Link data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      link_id:
+                        type: string
+                        format: uuid
+                      submit_mode:
+                        $ref: "#/components/schemas/SubmitMode"
+                      expires_at:
+                        type: string
+                        format: date-time
+                        nullable: true
+                      label:
+                        type: string
+                        nullable: true
+                      default_event_type:
+                        type: string
+                        nullable: true
+                        maxLength: 80
+                      profile_enabled:
+                        type: boolean
+                      organizer:
+                        type: object
+                        properties:
+                          business_name:
+                            type: string
+                            nullable: true
+                          logo_url:
+                            type: string
+                            nullable: true
+                          brand_color:
+                            type: string
+                            nullable: true
+                      products:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                            category:
+                              type: string
+                            image_url:
+                              type: string
+                              nullable: true
+                            base_price:
+                              type: number
         "404":
           description: Token never existed
         "410":

@@ -973,8 +973,9 @@ type PublicRequestLink struct {
 	ID              uuid.UUID               `json:"id"`
 	OrganizerUserID uuid.UUID               `json:"organizer_user_id"`
 	Token           string                  `json:"token"`
-	Label           *string                 `json:"label,omitempty"`
-	Status          PublicRequestLinkStatus `json:"status"`
+	Label            *string                 `json:"label,omitempty"`
+	DefaultEventType *string                 `json:"default_event_type,omitempty"`
+	Status           PublicRequestLinkStatus `json:"status"`
 	SubmitMode      SubmitMode              `json:"submit_mode"`
 	MaxUses         *int                    `json:"max_uses,omitempty"` // nil = unlimited
 	UseCount        int                     `json:"use_count"`
@@ -1003,6 +1004,13 @@ func (s PublicRequestServiceSnapshot) SnapshotQty() int {
 	return s.Qty
 }
 
+// RequestDateConflict summarizes calendar collisions on an active request's event_date.
+type RequestDateConflict struct {
+	EventsCount       int     `json:"events_count"`
+	IsUnavailable     bool    `json:"is_unavailable"`
+	UnavailableReason *string `json:"unavailable_reason,omitempty"`
+}
+
 // PublicRequest is a structured quote request submitted by an unauthenticated
 // visitor (contact_email) to an organizer's public profile or shared link.
 // The visitor acts on their own request via client_token (no account, NG1).
@@ -1029,8 +1037,9 @@ type PublicRequest struct {
 	LinkID           *uuid.UUID            `json:"link_id,omitempty"`
 	SubmitMode       SubmitMode            `json:"submit_mode"`
 	IsRead           bool                  `json:"is_read"`
-	EventID          *uuid.UUID            `json:"event_id,omitempty"`
-	DeclinedReason   *string               `json:"declined_reason,omitempty"`
+	EventID          *uuid.UUID           `json:"event_id,omitempty"`
+	DateConflict     *RequestDateConflict `json:"date_conflict,omitempty"`
+	DeclinedReason   *string              `json:"declined_reason,omitempty"`
 	LastStatusChange time.Time             `json:"last_status_change"`
 	CreatedAt        time.Time             `json:"created_at"`
 	UpdatedAt        time.Time             `json:"updated_at"`
