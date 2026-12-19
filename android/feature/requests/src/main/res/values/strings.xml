@@ -29,6 +29,15 @@
     <string name="requests_action_request_info">Pedir info</string>
     <string name="requests_action_decline">Declinar</string>
     <string name="requests_action_convert">Convertir a evento</string>
+    <string name="requests_action_view_event">Ver evento</string>
+    <string name="requests_action_whatsapp">WhatsApp</string>
+    <string name="requests_action_email">Correo</string>
+    <string name="requests_quick_reply_subject">Solicitud de cotización — %1$s</string>
+    <string name="requests_quick_reply_body">Hola %1$s, recibimos tu solicitud en Solennix.%2$s\n\n¿Podemos revisar los detalles para preparar tu cotización?</string>
+    <string name="requests_conflict_badge">Conflicto</string>
+    <string name="requests_conflict_events">Ya tienes %1$d evento(s) en esta fecha.</string>
+    <string name="requests_conflict_unavailable">Esta fecha está marcada como no disponible.</string>
+    <string name="requests_conflict_unavailable_reason">Fecha no disponible: %1$s.</string>
     <string name="requests_action_send">Enviar</string>
     <string name="requests_action_cancel">Cancelar</string>
     <string name="requests_respond_title">Enviar cotización</string>
@@ -47,6 +56,7 @@
     <string name="requests_fallback_event">Evento</string>
     <string name="requests_fallback_location">Sin ubicación</string>
     <string name="requests_field_email">Email</string>
+    <string name="requests_field_phone">Teléfono</string>
     <string name="requests_field_name">Nombre</string>
     <string name="requests_field_type">Tipo</string>
     <string name="requests_field_date">Fecha</string>
@@ -79,6 +89,12 @@
     <string name="requests_links_status_expired">Expirado</string>
     <string name="requests_links_status_revoked">Revocado</string>
     <string name="requests_links_generate_title">Nuevo link de solicitud</string>
+    <string name="requests_links_presets_label">Plantilla rápida</string>
+    <string name="requests_links_preset_wedding">Boda</string>
+    <string name="requests_links_preset_xv_years">XV Años</string>
+    <string name="requests_links_preset_corporate">Corporativo</string>
+    <string name="requests_links_preset_birthday">Cumpleaños</string>
+    <string name="requests_links_preset_graduation">Graduación</string>
     <string name="requests_links_label_field">Etiqueta (opcional)</string>
     <string name="requests_links_label_placeholder">Ej: Boda García</string>
     <string name="requests_links_ttl_days">Días de vigencia</string>
