@@ -65,6 +65,14 @@ struct PublicRequestRow: View {
                 .font(.caption)
                 .foregroundStyle(SolennixColors.textTertiary)
                 .lineLimit(1)
+                if request.dateConflict != nil {
+                    Label(RequestsStrings.conflictBadge, systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(SolennixColors.warning)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 2)
+                        .background(SolennixColors.warning.opacity(0.14), in: Capsule())
+                }
             }
             Spacer(minLength: 8)
             PublicRequestStatusBadge(status: request.status)

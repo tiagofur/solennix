@@ -88,8 +88,35 @@ public struct PublicRequestDetailView: View {
     private func detailContent(_ detail: PublicRequestDetail) -> some View {
         let request = detail.request
         List {
+            if let conflict = request.dateConflict {
+                Section {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(SolennixColors.warning)
+                        VStack(alignment: .leading, spacing: 2) {
+                            if conflict.eventsCount > 0 {
+                                Text(RequestsStrings.conflictEventsMessage(conflict.eventsCount))
+                                    .font(.subheadline.weight(.semibold))
+                            }
+                            if conflict.isUnavailable {
+                                Text(
+                                    conflict.unavailableReason.flatMap { $0.isEmpty ? nil : RequestsStrings.conflictUnavailableReason($0) }
+                                        ?? RequestsStrings.conflictUnavailable
+                                )
+                                .font(.caption)
+                                .foregroundStyle(SolennixColors.textSecondary)
+                            }
+                        }
+                    }
+                    .listRowBackground(SolennixColors.warning.opacity(0.12))
+                }
+            }
+
             Section(RequestsStrings.sectionContact) {
                 labeledRow(RequestsStrings.fieldEmail, value: request.contactEmail)
+                if let phone = request.contactPhone, !phone.isEmpty {
+                    labeledRow(RequestsStrings.fieldPhone, value: phone)
+                }
                 if let name = request.contactName, !name.isEmpty {
                     labeledRow(RequestsStrings.fieldName, value: name)
                 }
@@ -164,56 +191,66 @@ public struct PublicRequestDetailView: View {
                 }
             }
 
-            if canAct(on: request) {
-                Section(RequestsStrings.sectionActions) {
-                    if request.status == .pending || request.status == .infoRequested {
-                        Button {
-                            showRespond = true
-                        } label: {
-                            Label(RequestsStrings.actionRespond, systemImage: "paperplane.fill")
-                        }
-                        .disabled(viewModel.actionInFlight)
-
-                        if request.status == .pending {
-                            Button {
-                                Task {
-                                    if await viewModel.requestInfo(id: request.id) {
-                                        toast(RequestsStrings.toastInfoRequested)
-                                    }
-                                }
-                            } label: {
-                                Label(RequestsStrings.actionRequestInfo, systemImage: "questionmark.bubble")
-                            }
-                            .disabled(viewModel.actionInFlight)
-                        }
-
-                        Button(role: .destructive) {
-                            showDecline = true
-                        } label: {
-                            Label(RequestsStrings.actionDecline, systemImage: "xmark.circle")
-                        }
-                        .disabled(viewModel.actionInFlight)
+            Section(RequestsStrings.sectionActions) {
+                if request.status == .pending || request.status == .infoRequested {
+                    Button {
+                        showRespond = true
+                    } label: {
+                        Label(RequestsStrings.actionRespond, systemImage: "paperplane.fill")
                     }
+                    .disabled(viewModel.actionInFlight)
 
-                    if request.status == .acceptedByClient {
+                    if request.status == .pending {
                         Button {
                             Task {
-                                if let eventId = await viewModel.convertToEvent(id: request.id) {
-                                    toast(RequestsStrings.toastConverted)
-                                    convertedEventId = eventId
-                                    onConvertedToEvent?(eventId)
+                                if await viewModel.requestInfo(id: request.id) {
+                                    toast(RequestsStrings.toastInfoRequested)
                                 }
                             }
                         } label: {
-                            Label(RequestsStrings.actionConvert, systemImage: "calendar.badge.plus")
+                            Label(RequestsStrings.actionRequestInfo, systemImage: "questionmark.bubble")
                         }
                         .disabled(viewModel.actionInFlight)
                     }
 
-                    if let eventId = convertedEventId ?? request.eventId {
-                        NavigationLink(value: Route.eventDetail(id: eventId)) {
-                            Label(RequestsStrings.viewEvent, systemImage: "calendar")
+                    Button(role: .destructive) {
+                        showDecline = true
+                    } label: {
+                        Label(RequestsStrings.actionDecline, systemImage: "xmark.circle")
+                    }
+                    .disabled(viewModel.actionInFlight)
+                }
+
+                if canConvert(request) {
+                    Button {
+                        Task {
+                            if let eventId = await viewModel.convertToEvent(id: request.id) {
+                                toast(RequestsStrings.toastConverted)
+                                convertedEventId = eventId
+                                onConvertedToEvent?(eventId)
+                            }
                         }
+                    } label: {
+                        Label(RequestsStrings.actionConvert, systemImage: "calendar.badge.plus")
+                    }
+                    .disabled(viewModel.actionInFlight)
+                }
+
+                if let eventId = convertedEventId ?? request.eventId {
+                    NavigationLink(value: Route.eventDetail(id: eventId)) {
+                        Label(RequestsStrings.viewEvent, systemImage: "calendar")
+                    }
+                }
+
+                if let waURL = whatsappURL(for: request) {
+                    Link(destination: waURL) {
+                        Label(RequestsStrings.actionWhatsapp, systemImage: "message.fill")
+                    }
+                }
+
+                if let mailURL = mailtoURL(for: request) {
+                    Link(destination: mailURL) {
+                        Label(RequestsStrings.actionEmail, systemImage: "envelope.fill")
                     }
                 }
             }
@@ -222,13 +259,46 @@ public struct PublicRequestDetailView: View {
         .solennixListStyle()
     }
 
-    private func canAct(on request: PublicRequest) -> Bool {
+    private func canConvert(_ request: PublicRequest) -> Bool {
+        guard request.eventId == nil, convertedEventId == nil else { return false }
         switch request.status {
-        case .pending, .infoRequested, .acceptedByClient:
+        case .pending, .infoRequested, .responded, .acceptedByClient:
             return true
         default:
             return false
         }
+    }
+
+    private func quickReplyBody(for request: PublicRequest) -> String {
+        var parts: [String] = []
+        if let type = request.eventType, !type.isEmpty { parts.append(type) }
+        if let date = request.eventDate, !date.isEmpty { parts.append(date) }
+        if let guests = request.guestCount { parts.append("\(guests) invitados") }
+        let summary = parts.isEmpty ? "" : "\n" + parts.joined(separator: " · ")
+        return RequestsStrings.quickReplyBody(name: request.displayName, summary: summary)
+    }
+
+    private func whatsappURL(for request: PublicRequest) -> URL? {
+        guard let phone = request.contactPhone else { return nil }
+        let digits = phone.filter(\.isNumber)
+        guard digits.count >= 7 else { return nil }
+        var comps = URLComponents(string: "https://wa.me/\(digits)")
+        comps?.queryItems = [URLQueryItem(name: "text", value: quickReplyBody(for: request))]
+        return comps?.url
+    }
+
+    private func mailtoURL(for request: PublicRequest) -> URL? {
+        let email = request.contactEmail.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !email.isEmpty else { return nil }
+        let subject = RequestsStrings.quickReplySubject(request.eventType ?? RequestsStrings.noEventType)
+        var comps = URLComponents()
+        comps.scheme = "mailto"
+        comps.path = email
+        comps.queryItems = [
+            URLQueryItem(name: "subject", value: subject),
+            URLQueryItem(name: "body", value: quickReplyBody(for: request)),
+        ]
+        return comps.url
     }
 
     private func labeledRow(_ title: String, value: String) -> some View {

@@ -1,14 +1,29 @@
 import Foundation
 
+/// Calendar conflict summary for an active request's event_date.
+public struct RequestDateConflict: Codable, Sendable, Hashable {
+    public let eventsCount: Int
+    public let isUnavailable: Bool
+    public let unavailableReason: String?
+
+    public init(eventsCount: Int = 0, isUnavailable: Bool = false, unavailableReason: String? = nil) {
+        self.eventsCount = eventsCount
+        self.isUnavailable = isUnavailable
+        self.unavailableReason = unavailableReason
+    }
+}
+
 /// Structured quote request from a public visitor (NG1 — no client account).
 /// Wire shape from `GET /api/organizers/me/requests` (#1121 cursor / offset).
 public struct PublicRequest: Codable, Identifiable, Sendable, Hashable {
     public let id: String
     public let contactEmail: String
     public let contactName: String?
+    public let contactPhone: String?
     public let eventType: String?
     public let eventDate: String?
     public let location: String?
+    public let city: String?
     public let guestCount: Int?
     public let budget: Double?
     public let currency: String
@@ -17,6 +32,7 @@ public struct PublicRequest: Codable, Identifiable, Sendable, Hashable {
     public let status: PublicRequestStatus
     public let isRead: Bool
     public let eventId: String?
+    public let dateConflict: RequestDateConflict?
     public let declinedReason: String?
     public let lastStatusChange: String?
     public let createdAt: String
@@ -27,9 +43,11 @@ public struct PublicRequest: Codable, Identifiable, Sendable, Hashable {
         id = try c.decode(String.self, forKey: .id)
         contactEmail = try c.decode(String.self, forKey: .contactEmail)
         contactName = try c.decodeIfPresent(String.self, forKey: .contactName)
+        contactPhone = try c.decodeIfPresent(String.self, forKey: .contactPhone)
         eventType = try c.decodeIfPresent(String.self, forKey: .eventType)
         eventDate = try c.decodeIfPresent(String.self, forKey: .eventDate)
         location = try c.decodeIfPresent(String.self, forKey: .location)
+        city = try c.decodeIfPresent(String.self, forKey: .city)
         guestCount = try c.decodeIfPresent(Int.self, forKey: .guestCount)
         budget = try c.decodeIfPresent(Double.self, forKey: .budget)
         currency = try c.decodeIfPresent(String.self, forKey: .currency) ?? "MXN"
@@ -38,6 +56,7 @@ public struct PublicRequest: Codable, Identifiable, Sendable, Hashable {
         status = try c.decodeIfPresent(PublicRequestStatus.self, forKey: .status) ?? .pending
         isRead = try c.decodeIfPresent(Bool.self, forKey: .isRead) ?? false
         eventId = try c.decodeIfPresent(String.self, forKey: .eventId)
+        dateConflict = try c.decodeIfPresent(RequestDateConflict.self, forKey: .dateConflict)
         declinedReason = try c.decodeIfPresent(String.self, forKey: .declinedReason)
         lastStatusChange = try c.decodeIfPresent(String.self, forKey: .lastStatusChange)
         createdAt = try c.decodeIfPresent(String.self, forKey: .createdAt) ?? ""
@@ -48,9 +67,11 @@ public struct PublicRequest: Codable, Identifiable, Sendable, Hashable {
         id: String,
         contactEmail: String,
         contactName: String? = nil,
+        contactPhone: String? = nil,
         eventType: String? = nil,
         eventDate: String? = nil,
         location: String? = nil,
+        city: String? = nil,
         guestCount: Int? = nil,
         budget: Double? = nil,
         currency: String = "MXN",
@@ -59,6 +80,7 @@ public struct PublicRequest: Codable, Identifiable, Sendable, Hashable {
         status: PublicRequestStatus = .pending,
         isRead: Bool = false,
         eventId: String? = nil,
+        dateConflict: RequestDateConflict? = nil,
         declinedReason: String? = nil,
         lastStatusChange: String? = nil,
         createdAt: String = "",
@@ -67,9 +89,11 @@ public struct PublicRequest: Codable, Identifiable, Sendable, Hashable {
         self.id = id
         self.contactEmail = contactEmail
         self.contactName = contactName
+        self.contactPhone = contactPhone
         self.eventType = eventType
         self.eventDate = eventDate
         self.location = location
+        self.city = city
         self.guestCount = guestCount
         self.budget = budget
         self.currency = currency
@@ -78,6 +102,7 @@ public struct PublicRequest: Codable, Identifiable, Sendable, Hashable {
         self.status = status
         self.isRead = isRead
         self.eventId = eventId
+        self.dateConflict = dateConflict
         self.declinedReason = declinedReason
         self.lastStatusChange = lastStatusChange
         self.createdAt = createdAt
