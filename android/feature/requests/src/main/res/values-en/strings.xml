@@ -29,6 +29,15 @@
     <string name="requests_action_request_info">Request info</string>
     <string name="requests_action_decline">Decline</string>
     <string name="requests_action_convert">Convert to event</string>
+    <string name="requests_action_view_event">View event</string>
+    <string name="requests_action_whatsapp">WhatsApp</string>
+    <string name="requests_action_email">Email</string>
+    <string name="requests_quick_reply_subject">Quote request — %1$s</string>
+    <string name="requests_quick_reply_body">Hi %1$s, we received your request on Solennix.%2$s\n\nCan we go over the details to prepare your quote?</string>
+    <string name="requests_conflict_badge">Conflict</string>
+    <string name="requests_conflict_events">You already have %1$d event(s) on this date.</string>
+    <string name="requests_conflict_unavailable">This date is marked as unavailable.</string>
+    <string name="requests_conflict_unavailable_reason">Date unavailable: %1$s.</string>
     <string name="requests_action_send">Send</string>
     <string name="requests_action_cancel">Cancel</string>
     <string name="requests_respond_title">Send quote</string>
@@ -47,6 +56,7 @@
     <string name="requests_fallback_event">Event</string>
     <string name="requests_fallback_location">No location</string>
     <string name="requests_field_email">Email</string>
+    <string name="requests_field_phone">Phone</string>
     <string name="requests_field_name">Name</string>
     <string name="requests_field_type">Type</string>
     <string name="requests_field_date">Date</string>
@@ -79,6 +89,12 @@
     <string name="requests_links_status_expired">Expired</string>
     <string name="requests_links_status_revoked">Revoked</string>
     <string name="requests_links_generate_title">New request link</string>
+    <string name="requests_links_presets_label">Quick preset</string>
+    <string name="requests_links_preset_wedding">Wedding</string>
+    <string name="requests_links_preset_xv_years">Quinceañera / XV</string>
+    <string name="requests_links_preset_corporate">Corporate</string>
+    <string name="requests_links_preset_birthday">Birthday</string>
+    <string name="requests_links_preset_graduation">Graduation</string>
     <string name="requests_links_label_field">Label (optional)</string>
     <string name="requests_links_label_placeholder">e.g. Garcia Wedding</string>
     <string name="requests_links_ttl_days">Validity days</string>
