@@ -62,7 +62,8 @@ class RequestLinksViewModel @Inject constructor(
         label: String?,
         ttlDays: Int?,
         maxUses: Int?,
-        submitMode: String = "auto_event"
+        submitMode: String = "auto_event",
+        defaultEventType: String? = null
     ) {
         viewModelScope.launch {
             val current = _uiState.value
@@ -72,6 +73,7 @@ class RequestLinksViewModel @Inject constructor(
             try {
                 val request = GeneratePublicRequestLinkRequest(
                     label = label?.takeIf { it.isNotBlank() },
+                    defaultEventType = defaultEventType?.takeIf { it.isNotBlank() },
                     ttlDays = ttlDays,
                     maxUses = maxUses,
                     submitMode = submitMode

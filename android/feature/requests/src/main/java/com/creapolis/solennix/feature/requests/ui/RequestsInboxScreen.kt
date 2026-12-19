@@ -324,6 +324,19 @@ private fun RequestRowCard(request: PublicRequest, onClick: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                if (request.dateConflict != null) {
+                    Text(
+                        text = stringResource(R.string.requests_conflict_badge),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = SolennixTheme.colors.warning,
+                        modifier = Modifier
+                            .padding(top = 4.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(SolennixTheme.colors.warning.copy(alpha = 0.14f))
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
             }
             StatusChip(status = request.status)
         }

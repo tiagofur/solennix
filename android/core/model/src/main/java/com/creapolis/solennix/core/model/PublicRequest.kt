@@ -3,15 +3,25 @@ package com.creapolis.solennix.core.model
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+/** Calendar conflict summary for an active request's event_date. */
+@Serializable
+data class RequestDateConflict(
+    @SerialName("events_count") val eventsCount: Int = 0,
+    @SerialName("is_unavailable") val isUnavailable: Boolean = false,
+    @SerialName("unavailable_reason") val unavailableReason: String? = null
+)
+
 /** Structured quote request from a public visitor (NG1). */
 @Serializable
 data class PublicRequest(
     val id: String,
     @SerialName("contact_email") val contactEmail: String,
     @SerialName("contact_name") val contactName: String? = null,
+    @SerialName("contact_phone") val contactPhone: String? = null,
     @SerialName("event_type") val eventType: String? = null,
     @SerialName("event_date") val eventDate: String? = null,
     val location: String? = null,
+    val city: String? = null,
     @SerialName("guest_count") val guestCount: Int? = null,
     val budget: Double? = null,
     val currency: String = "MXN",
@@ -20,6 +30,7 @@ data class PublicRequest(
     val status: String = "pending",
     @SerialName("is_read") val isRead: Boolean = false,
     @SerialName("event_id") val eventId: String? = null,
+    @SerialName("date_conflict") val dateConflict: RequestDateConflict? = null,
     @SerialName("declined_reason") val declinedReason: String? = null,
     @SerialName("last_status_change") val lastStatusChange: String? = null,
     @SerialName("created_at") val createdAt: String = "",
