@@ -67,54 +67,65 @@ public struct RequestsInboxView: View {
         }
     }
 
-    @ViewBuilder
     private var inboxContent: some View {
-        if let error = viewModel.errorMessage, viewModel.items.isEmpty, !viewModel.isLoading {
-            ContentUnavailableView {
-                Label(RequestsStrings.errorLoadingTitle, systemImage: "network")
-            } description: {
-                Text(error)
-            } actions: {
-                Button(RequestsStrings.actionRetry) {
-                    Task { await viewModel.refresh() }
-                }
-            }
-        } else if viewModel.isLoading && viewModel.items.isEmpty {
-            List {
-                Section {
-                    ForEach(0..<6, id: \.self) { _ in
-                        PublicRequestSkeletonRow()
+        VStack(spacing: 0) {
+            filterBar
+
+            Group {
+                if let error = viewModel.errorMessage, viewModel.items.isEmpty, !viewModel.isLoading {
+                    ContentUnavailableView {
+                        Label(RequestsStrings.errorLoadingTitle, systemImage: "network")
+                    } description: {
+                        Text(error)
+                    } actions: {
+                        Button(RequestsStrings.actionRetry) {
+                            Task { await viewModel.refresh() }
+                        }
                     }
+                } else if viewModel.isLoading && viewModel.items.isEmpty {
+                    List {
+                        Section {
+                            ForEach(0..<6, id: \.self) { _ in
+                                PublicRequestSkeletonRow()
+                            }
+                        }
+                    }
+                    .listStyle(.insetGrouped)
+                    .solennixListStyle()
+                } else if viewModel.items.isEmpty {
+                    ContentUnavailableView {
+                        Label(RequestsStrings.emptyTitle, systemImage: "tray")
+                    } description: {
+                        Text(RequestsStrings.emptyMessage)
+                    } actions: {
+                        if viewModel.statusFilter != .all {
+                            Button(RequestsStrings.filterAll) {
+                                Task { await viewModel.applyFilter(.all) }
+                            }
+                        }
+                    }
+                } else {
+                    listContent
                 }
             }
-            .listStyle(.insetGrouped)
-            .solennixListStyle()
-        } else if viewModel.items.isEmpty {
-            ContentUnavailableView {
-                Label(RequestsStrings.emptyTitle, systemImage: "tray")
-            } description: {
-                Text(RequestsStrings.emptyMessage)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private var filterBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(RequestsStatusFilter.allCases) { filter in
+                    filterChip(filter)
+                }
             }
-        } else {
-            listContent
+            .padding(.horizontal, Spacing.md)
+            .padding(.vertical, Spacing.xs)
         }
     }
 
     private var listContent: some View {
         List {
-            Section {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(RequestsStatusFilter.allCases) { filter in
-                            filterChip(filter)
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
-                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                .listRowBackground(Color.clear)
-            }
-
             Section {
                 ForEach(viewModel.items) { request in
                     NavigationLink(value: request.id) {
