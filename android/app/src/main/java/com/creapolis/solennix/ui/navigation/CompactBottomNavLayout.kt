@@ -116,10 +116,16 @@ import com.creapolis.solennix.ui.plan.EventPlanGateViewModel
 
 @Composable
 fun CompactBottomNavLayout(initialDeepLinkRoute: String? = null) {
-    var selectedDestination by remember { mutableStateOf(TopLevelDestination.HOME) }
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+
+    // Derive the highlighted tab from the actual back stack instead of a
+    // separate click-driven state, so system Back (which pops to the previous
+    // top-level screen) keeps the bottom bar in sync.
+    // The bar is only shown on top-level routes, so the HOME fallback is never visible.
+    val selectedDestination = TopLevelDestination.entries
+        .firstOrNull { it.route == currentRoute } ?: TopLevelDestination.HOME
 
     // Centralized plan-limit gate for "create new event" entrypoints (#830).
     // Free-plan users hit the UpgradePlanDialog before navigating to event_form,
@@ -149,7 +155,6 @@ fun CompactBottomNavLayout(initialDeepLinkRoute: String? = null) {
     // List-screen app-bar search: switch to the Search tab (keeps bottom bar)
     // instead of stacking the deep-link `search?query=` destination.
     val openGlobalSearch: () -> Unit = {
-        selectedDestination = TopLevelDestination.SEARCH
         navController.navigate(TopLevelDestination.SEARCH.route) {
             popUpTo(navController.graph.startDestinationId) { inclusive = false }
             launchSingleTop = true
@@ -198,7 +203,6 @@ fun CompactBottomNavLayout(initialDeepLinkRoute: String? = null) {
                         NavigationBarItem(
                             selected = selectedDestination == destination,
                             onClick = {
-                                selectedDestination = destination
                                 navController.navigate(destination.route) {
                                     popUpTo(navController.graph.startDestinationId) { inclusive = false }
                                     launchSingleTop = true

@@ -843,6 +843,15 @@ class EventFormViewModel @Inject constructor(
         return Result.success(normalized)
     }
 
+    /** Server id of the event created by a previous save attempt in this form session. */
+    private var createdEventId: String? = null
+
+    /**
+     * Stable client-side id for a new event. Reused across retries so an offline
+     * create replaces the same PENDING_INSERT row instead of queuing another one.
+     */
+    private val localDraftId: String = UUID.randomUUID().toString()
+
     fun saveEvent() {
         val client = selectedClient ?: run {
             saveError = tr(R.string.events_form_validation_client_required_short)
@@ -871,12 +880,23 @@ class EventFormViewModel @Inject constructor(
             saveError = tr(R.string.events_form_validation_same_time)
             return
         }
+        // Ignore taps while a save is in flight (double-tap would POST twice).
+        if (isLoading) return
+        // Validate staff BEFORE creating the event: failing after the POST left an
+        // orphan event behind and the retry created another one.
+        val normalizedStaff = normalizeStaffForSave().getOrElse { err ->
+            saveError = err.message
+            return
+        }
+        isLoading = true
         viewModelScope.launch {
-            isLoading = true
             saveError = null
             try {
+                // If a previous attempt already created the event but a later step
+                // (items) failed, retry as an update instead of creating a duplicate.
+                val targetId = eventId ?: createdEventId
                 val eventData = Event(
-                    id = eventId ?: UUID.randomUUID().toString(),
+                    id = targetId ?: localDraftId,
                     userId = "", // Handled by backend
                     clientId = client.id,
                     eventDate = eventDate.toString(),
@@ -900,14 +920,14 @@ class EventFormViewModel @Inject constructor(
                     currency = currency
                 )
 
-                val savedEvent = if (isEditMode) {
+                val savedEvent = if (targetId != null) {
                     eventRepository.updateEvent(eventData)
                 } else {
-                    eventRepository.createEvent(eventData)
-                }
-
-                val normalizedStaff = normalizeStaffForSave().getOrElse { err ->
-                    throw err
+                    eventRepository.createEvent(eventData).also {
+                        // Backend assigns its own id; an unchanged id means the create was
+                        // queued offline, so the next retry must create (same draft id) again.
+                        if (it.id != localDraftId) createdEventId = it.id
+                    }
                 }
 
                 eventRepository.updateItems(
