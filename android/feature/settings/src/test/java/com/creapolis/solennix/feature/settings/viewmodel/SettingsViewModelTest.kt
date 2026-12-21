@@ -95,7 +95,6 @@ class SettingsViewModelTest {
         viewModel.logout()
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { billingManager.logout() }
         coVerify(exactly = 1) { authManager.logout() }
         coVerify(exactly = 1) { localCacheManager.clearAll() }
         coVerify(exactly = 1) { appSearchIndexer.removeAll() }

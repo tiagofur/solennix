@@ -15,6 +15,7 @@ import com.creapolis.solennix.feature.inventory.InventoryStrings
 import com.creapolis.solennix.feature.products.ProductStrings
 import com.creapolis.solennix.core.network.AuthManager
 import com.creapolis.solennix.core.data.widget.WidgetSyncTrigger
+import com.creapolis.solennix.feature.settings.billing.RevenueCatIdentitySync
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +34,9 @@ class SolennixApp : Application(), SingletonImageLoader.Factory {
     @Inject
     lateinit var widgetSyncTrigger: WidgetSyncTrigger
 
+    @Inject
+    lateinit var revenueCatIdentitySync: RevenueCatIdentitySync
+
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
@@ -47,6 +51,9 @@ class SolennixApp : Application(), SingletonImageLoader.Factory {
                 PurchasesConfiguration.Builder(this, revenueCatKey).build()
             )
         }
+        // After configure(): keeps the RevenueCat app user id equal to the backend
+        // user id on every sign-in/sign-out path (#1303). No-op without an API key.
+        revenueCatIdentitySync.start(appScope)
 
         observeAuthForWidgetSync()
         observeProcessForegroundForWidgetSync()

@@ -1,7 +1,6 @@
 package com.creapolis.solennix.feature.auth.viewmodel
 
 import android.content.Context
-import android.util.Log
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,8 +21,6 @@ import com.creapolis.solennix.core.network.SolennixException
 import com.creapolis.solennix.core.network.runCatchingApi
 import com.creapolis.solennix.core.network.toApiError
 import com.creapolis.solennix.feature.auth.R
-import com.revenuecat.purchases.Purchases
-import com.revenuecat.purchases.logInWith
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -86,7 +83,6 @@ class AuthViewModel @Inject constructor(
                 }
                 authManager.storeTokens(response.accessToken, response.refreshToken)
                 authManager.storeUser(response.user)
-                syncRevenueCat(response.user.id)
                 _loginSuccess.tryEmit(Unit)
             } catch (e: SolennixException.Server) {
                 if (e.code == 403) {
@@ -252,43 +248,6 @@ class AuthViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Sync RevenueCat user identity for cross-platform subscription recognition.
-     *
-     * Failures are logged but do NOT block auth — the user can still sign in with an
-     * anonymous RevenueCat ID and the next session will retry the sync. We explicitly
-     * use `logInWith` (callback-based) instead of the blocking `logIn` so the SDK
-     * surfaces errors via `onError` instead of swallowing them in a silent try/catch.
-     *
-     * If `REVENUECAT_API_KEY` is blank (debug builds), `Purchases.sharedInstance` access
-     * throws `UninitializedPropertyAccessException` (NOT `IllegalStateException` — they
-     * are sibling classes under `RuntimeException`). We catch broadly to cover both.
-     */
-    private fun syncRevenueCat(userId: String) {
-        try {
-            Purchases.sharedInstance.logInWith(
-                appUserID = userId,
-                onError = { error ->
-                    Log.w(
-                        TAG,
-                        "RevenueCat sync failed for user $userId: ${error.message}. " +
-                            "Subscription state may be out of sync until next login. " +
-                            "If REVENUECAT_API_KEY is unset this is expected."
-                    )
-                },
-                onSuccess = { _, _ ->
-                    Log.d(TAG, "RevenueCat synced for user $userId")
-                }
-            )
-        } catch (e: RuntimeException) {
-            Log.w(TAG, "RevenueCat SDK not configured, skipping sync: ${e.message}")
-        }
-    }
-
-    private companion object {
-        private const val TAG = "AuthViewModel"
-    }
-
     fun loginWithGoogle(idToken: String, fullName: String?) {
         viewModelScope.launch {
             isLoading = true
@@ -302,7 +261,6 @@ class AuthViewModel @Inject constructor(
                 }
                 authManager.storeTokens(response.accessToken, response.refreshToken)
                 authManager.storeUser(response.user)
-                syncRevenueCat(response.user.id)
                 _loginSuccess.tryEmit(Unit)
             } catch (e: ApiError) {
                 errorMessage = e.userMessage(appContext = appContext, context = ErrorContext.SOCIAL_LOGIN)
@@ -325,7 +283,6 @@ class AuthViewModel @Inject constructor(
                 }
                 authManager.storeTokens(response.accessToken, response.refreshToken)
                 authManager.storeUser(response.user)
-                syncRevenueCat(response.user.id)
                 _loginSuccess.tryEmit(Unit)
             } catch (e: ApiError) {
                 errorMessage = e.userMessage(appContext = appContext, context = ErrorContext.SOCIAL_LOGIN)

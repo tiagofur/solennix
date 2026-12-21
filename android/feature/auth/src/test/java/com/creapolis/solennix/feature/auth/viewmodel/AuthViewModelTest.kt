@@ -38,9 +38,6 @@ import org.junit.jupiter.api.Test
  * Flow tests for [AuthViewModel] — covers the critical auth paths that
  * [AuthViewModelValidationTest] does not: login/register success and failure,
  * error mapping for each ApiError variant, and the 403 verification branch.
- *
- * RevenueCat (`Purchases.sharedInstance.logInWith`) is mocked statically so
- * happy-paths don't crash on the uninitialized singleton in unit tests.
  */
 class AuthViewModelTest {
 
@@ -72,8 +69,7 @@ class AuthViewModelTest {
         // without matching the real regex.
         mockkStatic("com.creapolis.solennix.core.model.extensions.StringValidationKt")
         every { any<String>().isValidEmail() } answers { firstArg<String>().contains("@") }
-        // AuthViewModel uses android.util.Log directly (syncRevenueCat + error
-        // logging); stub it so JVM unit tests don't crash on the unmocked SDK.
+        // Stub android.util.Log so JVM unit tests don't crash on the unmocked SDK.
         mockkStatic(android.util.Log::class)
         every { android.util.Log.w(any(), any<String>()) } returns 0
         every { android.util.Log.w(any(), any<String>(), any()) } returns 0
