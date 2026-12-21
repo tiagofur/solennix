@@ -73,6 +73,7 @@ export const queryKeys = {
     users: ['admin', 'users'] as const,
     stats: ['admin', 'stats'] as const,
     activation: ['admin', 'stats', 'activation'] as const,
+    unlockRequests: (status: string) => ['admin', 'unlock-requests', status] as const,
   },
   requestLinks: {
     all: ['requestLinks'] as const,

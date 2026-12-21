@@ -100,6 +100,7 @@ const AssistantStaffPage = React.lazy(() => import("@/pages/Assistant/AssistantS
 const AdminDashboard = React.lazy(() => import("@/pages/Admin/AdminDashboard").then((m) => ({ default: m.AdminDashboard })));
 const AdminUsers = React.lazy(() => import("@/pages/Admin/AdminUsers").then((m) => ({ default: m.AdminUsers })));
 const AdminUserDetails = React.lazy(() => import("@/pages/Admin/AdminUserDetails").then((m) => ({ default: m.AdminUserDetails })));
+const AdminUnlockRequests = React.lazy(() => import("@/pages/Admin/AdminUnlockRequests").then((m) => ({ default: m.AdminUnlockRequests })));
 const AdminListingModeration = React.lazy(() =>
   import("@/pages/Admin/AdminListingModeration").then((m) => ({
     default: m.AdminListingModeration,
@@ -220,6 +221,7 @@ function App() {
                 <Route path="/admin/users" element={<AdminRoute><AdminUsers /></AdminRoute>} />
                 <Route path="/admin/users/:id" element={<AdminRoute><AdminUserDetails /></AdminRoute>} />
                 <Route path="/admin/listing-moderation" element={<AdminRoute><AdminListingModeration /></AdminRoute>} />
+                <Route path="/admin/unlock-requests" element={<AdminRoute><AdminUnlockRequests /></AdminRoute>} />
               </Route>
 
               <Route

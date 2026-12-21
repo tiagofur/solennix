@@ -308,7 +308,7 @@ Tiers y precios → [[04_MONETIZATION]].
 | Stats plataforma (usuarios, planes, DAU/WAU/MAU, funnels) | ✅ | ✅ |
 | Lista/detalle usuarios + search/plan + upgrade | ✅ | ✅ |
 | Moderación de listings (approve/reject directorio) | ✅ | ✅ |
-| Solicitudes de desbloqueo (#367): el usuario bloqueado pide revisión con motivo (token de 30 min en el 403 del login, `POST /api/auth/unlock-request`); el admin aprueba (reactiva la cuenta) o rechaza, con email al usuario (`/api/admin/unlock-requests`) | ⬜ | ✅ |
+| Solicitudes de desbloqueo (#367): el usuario bloqueado pide revisión con motivo (token de 30 min en el 403 del login, `POST /api/auth/unlock-request`); el admin aprueba (reactiva la cuenta) o rechaza, con email al usuario (`/api/admin/unlock-requests`) | ✅ | ✅ |
 | Beacons públicos page-view / registration funnel | ✅ | ✅ |
 | Activación y retención: embudo registro → catálogo → cotización → compartida → portal abierto → evento → pago, por rubro y cohortes semanales (`GET /api/admin/analytics/activation`); beacon propio `POST /api/analytics/events` (PDF de cotización rápida, compartir cotización o portal; iOS/Android lo envían también) | ✅ | ✅ |
 

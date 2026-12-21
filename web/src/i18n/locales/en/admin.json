@@ -339,5 +339,42 @@
     "week_n": "W{{n}}",
     "empty": "No signups in this period",
     "error": "Could not load the activation report"
+  },
+  "unlock_requests": {
+    "title": "Unlock requests",
+    "subtitle": "Blocked users who asked for a review, oldest first.",
+    "nav": "Unlocks",
+    "filter": {
+      "pending_review": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "empty": "No requests in this list",
+    "load_error": "Could not load the requests",
+    "requested_at": "Requested {{date}}",
+    "blocked_at": "Blocked {{date}}",
+    "internal_reason": "Internal block reason",
+    "user_reason": "User's reason",
+    "no_internal_reason": "No reason recorded",
+    "review_notes": "Review notes",
+    "reviewed_at": "Reviewed {{date}}",
+    "view_user": "View user",
+    "approve": "Approve and reactivate",
+    "reject": "Reject",
+    "notes_label": "Internal notes (optional, not shown to the user)",
+    "confirm_approve_title": "Approve and reactivate the account",
+    "confirm_reject_title": "Reject the request",
+    "confirm_approve_body": "{{email}}'s account will be reactivated and they'll get an email.",
+    "confirm_reject_body": "{{email}}'s account stays blocked and they'll get an email.",
+    "approved_toast": "Account reactivated",
+    "rejected_toast": "Request rejected",
+    "already_reviewed": "Someone already reviewed this request",
+    "error": "Could not complete the action",
+    "status": {
+      "pending_review": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "closed": "Closed"
+    }
   }
 }

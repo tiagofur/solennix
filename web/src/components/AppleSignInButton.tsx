@@ -7,7 +7,8 @@ import { useNavigate } from "react-router-dom";
 const APPLE_CLIENT_ID = import.meta.env.VITE_APPLE_CLIENT_ID || "";
 
 interface Props {
-  onError?: (message: string) => void;
+  /** `err` is the original error, e.g. to detect a blocked account (#367). */
+  onError?: (message: string, err?: unknown) => void;
 }
 
 export const AppleSignInButton: React.FC<Props> = ({ onError }) => {
@@ -77,7 +78,7 @@ export const AppleSignInButton: React.FC<Props> = ({ onError }) => {
       ) {
         return;
       }
-      onError?.(err.message || t("common:auth.sign_in_error_apple"));
+      onError?.(err.message || t("common:auth.sign_in_error_apple"), err);
     } finally {
       setIsLoading(false);
     }

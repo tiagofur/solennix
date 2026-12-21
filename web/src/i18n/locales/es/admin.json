@@ -348,5 +348,42 @@
     "week_n": "S{{n}}",
     "empty": "Sin registros en el periodo",
     "error": "No se pudo cargar el reporte de activación"
+  },
+  "unlock_requests": {
+    "title": "Solicitudes de desbloqueo",
+    "subtitle": "Usuarios bloqueados que pidieron una revisión, de la más antigua a la más reciente.",
+    "nav": "Desbloqueos",
+    "filter": {
+      "pending_review": "Pendientes",
+      "approved": "Aprobadas",
+      "rejected": "Rechazadas"
+    },
+    "empty": "No hay solicitudes en esta lista",
+    "load_error": "No se pudieron cargar las solicitudes",
+    "requested_at": "Solicitada {{date}}",
+    "blocked_at": "Bloqueada {{date}}",
+    "internal_reason": "Motivo interno del bloqueo",
+    "user_reason": "Motivo del usuario",
+    "no_internal_reason": "Sin motivo registrado",
+    "review_notes": "Notas de revisión",
+    "reviewed_at": "Revisada {{date}}",
+    "view_user": "Ver usuario",
+    "approve": "Aprobar y reactivar",
+    "reject": "Rechazar",
+    "notes_label": "Notas internas (opcional, el usuario no las ve)",
+    "confirm_approve_title": "Aprobar y reactivar la cuenta",
+    "confirm_reject_title": "Rechazar la solicitud",
+    "confirm_approve_body": "La cuenta de {{email}} se reactivará y recibirá un correo.",
+    "confirm_reject_body": "La cuenta de {{email}} seguirá bloqueada y recibirá un correo.",
+    "approved_toast": "Cuenta reactivada",
+    "rejected_toast": "Solicitud rechazada",
+    "already_reviewed": "Otra persona ya revisó esta solicitud",
+    "error": "No se pudo completar la acción",
+    "status": {
+      "pending_review": "Pendiente",
+      "approved": "Aprobada",
+      "rejected": "Rechazada",
+      "closed": "Cerrada"
+    }
   }
 }
