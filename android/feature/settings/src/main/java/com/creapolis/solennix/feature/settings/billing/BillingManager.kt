@@ -175,6 +175,14 @@ class BillingManager @Inject constructor(
         })
     }
 
+    /** RevenueCat's current app user id, or `null` when the SDK is not configured. */
+    fun currentAppUserId(): String? =
+        if (isRevenueCatAvailable()) Purchases.sharedInstance.appUserID else null
+
+    /** Whether RevenueCat is on an anonymous (`$RCAnonymousID`) user. */
+    fun isAnonymous(): Boolean =
+        isRevenueCatAvailable() && Purchases.sharedInstance.isAnonymous
+
     /**
      * Identify the user in RevenueCat after login.
      */
@@ -183,8 +191,10 @@ class BillingManager @Inject constructor(
         Purchases.sharedInstance.logInWith(
             appUserID = userId,
             onError = { error ->
-                // Log but don't block — purchases still work with anonymous ID
-                Log.w("BillingManager", "RevenueCat login failed: ${error.message}")
+                // Log but don't block — purchases still work with anonymous ID, but
+                // webhooks then arrive without the backend user id (#1303). The next
+                // auth change or cold start retries via RevenueCatIdentitySync.
+                Log.w("BillingManager", "RevenueCat login failed for user $userId: ${error.message}")
             },
             onSuccess = { info, _ ->
                 _customerInfo.value = info

@@ -160,9 +160,6 @@ dependencies {
     implementation(libs.credentials.play)
     implementation(libs.google.id)
 
-    // RevenueCat (for login/logout sync)
-    implementation(libs.revenuecat)
-
     testImplementation(libs.junit.jupiter.api)
     testRuntimeOnly(libs.junit.jupiter.engine)
     testImplementation(libs.junit.jupiter.params)

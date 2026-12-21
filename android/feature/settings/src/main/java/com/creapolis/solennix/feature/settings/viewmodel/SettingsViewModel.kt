@@ -87,7 +87,9 @@ class SettingsViewModel @Inject constructor(
 
     fun logout() {
         viewModelScope.launch {
-            billingManager.logout()
+            // RevenueCat identity is reset by RevenueCatIdentitySync when the
+            // current user clears, so every logout path (staff portals, expired
+            // refresh token) behaves the same.
             authManager.logout()
             localCacheManager.clearAll()
             // Clear the on-device search index so the prior tenant's clients/events/
