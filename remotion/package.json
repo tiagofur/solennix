@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "remotion": "^4.0.550",
-    "@remotion/cli": "^4.0.550",
+    "@remotion/cli": "^4.0.551",
     "@remotion/transitions": "^4.0.550",
     "@remotion/google-fonts": "^4.0.550",
     "@remotion/zod-types": "^4.0.477",
