@@ -2,6 +2,7 @@ package com.creapolis.solennix.feature.requests.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.creapolis.solennix.core.model.DataEnvelope
 import com.creapolis.solennix.core.model.GeneratePublicRequestLinkRequest
 import com.creapolis.solennix.core.model.PublicRequestLink
 import com.creapolis.solennix.core.network.ApiService
@@ -46,7 +47,10 @@ class RequestLinksViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = RequestLinksUiState.Loading
             try {
-                val links: List<PublicRequestLink> = apiService.get(Endpoints.PUBLIC_REQUEST_LINKS)
+                // Backend wraps every request-links response in { "data": ... }.
+                val links = apiService
+                    .get<DataEnvelope<List<PublicRequestLink>>>(Endpoints.PUBLIC_REQUEST_LINKS)
+                    .data
                 _uiState.value = RequestLinksUiState.Success(
                     links = links.sortedByDescending { it.createdAt }
                 )
@@ -78,8 +82,9 @@ class RequestLinksViewModel @Inject constructor(
                     maxUses = maxUses,
                     submitMode = submitMode
                 )
-                val newLink: PublicRequestLink =
-                    apiService.post(Endpoints.PUBLIC_REQUEST_LINKS, request)
+                val newLink = apiService
+                    .post<DataEnvelope<PublicRequestLink>>(Endpoints.PUBLIC_REQUEST_LINKS, request)
+                    .data
                 val updated = (_uiState.value as? RequestLinksUiState.Success)
                     ?.let { it.copy(links = listOf(newLink) + it.links, isGenerating = false) }
                     ?: RequestLinksUiState.Success(links = listOf(newLink))

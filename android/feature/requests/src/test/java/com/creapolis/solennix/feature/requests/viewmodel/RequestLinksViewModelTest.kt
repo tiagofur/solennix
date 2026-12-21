@@ -1,5 +1,6 @@
 package com.creapolis.solennix.feature.requests.viewmodel
 
+import com.creapolis.solennix.core.model.DataEnvelope
 import com.creapolis.solennix.core.model.GeneratePublicRequestLinkRequest
 import com.creapolis.solennix.core.model.PublicRequestLink
 import com.creapolis.solennix.core.network.ApiService
@@ -54,8 +55,8 @@ class RequestLinksViewModelTest {
     @Test
     fun `loads links on init`() = runTest {
         coEvery {
-            apiService.get<List<PublicRequestLink>>(Endpoints.PUBLIC_REQUEST_LINKS)
-        } returns listOf(sampleLink("b"), sampleLink("a"))
+            apiService.get<DataEnvelope<List<PublicRequestLink>>>(Endpoints.PUBLIC_REQUEST_LINKS)
+        } returns DataEnvelope(listOf(sampleLink("b"), sampleLink("a")))
 
         val viewModel = RequestLinksViewModel(apiService)
         advanceUntilIdle()
@@ -64,19 +65,19 @@ class RequestLinksViewModelTest {
         assertTrue(state is RequestLinksUiState.Success)
         assertEquals(2, (state as RequestLinksUiState.Success).links.size)
         coVerify(exactly = 1) {
-            apiService.get<List<PublicRequestLink>>(Endpoints.PUBLIC_REQUEST_LINKS)
+            apiService.get<DataEnvelope<List<PublicRequestLink>>>(Endpoints.PUBLIC_REQUEST_LINKS)
         }
     }
 
     @Test
     fun `generateLink posts body and prepends result`() = runTest {
         coEvery {
-            apiService.get<List<PublicRequestLink>>(Endpoints.PUBLIC_REQUEST_LINKS)
-        } returns emptyList()
+            apiService.get<DataEnvelope<List<PublicRequestLink>>>(Endpoints.PUBLIC_REQUEST_LINKS)
+        } returns DataEnvelope(emptyList())
         val created = sampleLink("new")
         coEvery {
-            apiService.post<PublicRequestLink>(Endpoints.PUBLIC_REQUEST_LINKS, any())
-        } returns created
+            apiService.post<DataEnvelope<PublicRequestLink>>(Endpoints.PUBLIC_REQUEST_LINKS, any())
+        } returns DataEnvelope(created)
 
         val viewModel = RequestLinksViewModel(apiService)
         advanceUntilIdle()
@@ -88,7 +89,7 @@ class RequestLinksViewModelTest {
         assertEquals(1, state.links.size)
         assertEquals("new", state.links.first().id)
         coVerify {
-            apiService.post<PublicRequestLink>(
+            apiService.post<DataEnvelope<PublicRequestLink>>(
                 Endpoints.PUBLIC_REQUEST_LINKS,
                 match<GeneratePublicRequestLinkRequest> {
                     it.label == "Fiesta" &&
@@ -103,8 +104,8 @@ class RequestLinksViewModelTest {
     @Test
     fun `deleteLink removes item after DELETE`() = runTest {
         coEvery {
-            apiService.get<List<PublicRequestLink>>(Endpoints.PUBLIC_REQUEST_LINKS)
-        } returns listOf(sampleLink("keep"), sampleLink("drop"))
+            apiService.get<DataEnvelope<List<PublicRequestLink>>>(Endpoints.PUBLIC_REQUEST_LINKS)
+        } returns DataEnvelope(listOf(sampleLink("keep"), sampleLink("drop")))
         coEvery {
             apiService.delete(Endpoints.publicRequestLink("drop"))
         } returns mockk(relaxed = true)
@@ -122,7 +123,7 @@ class RequestLinksViewModelTest {
     @Test
     fun `network error surfaces Error state`() = runTest {
         coEvery {
-            apiService.get<List<PublicRequestLink>>(Endpoints.PUBLIC_REQUEST_LINKS)
+            apiService.get<DataEnvelope<List<PublicRequestLink>>>(Endpoints.PUBLIC_REQUEST_LINKS)
         } throws IllegalStateException("boom")
 
         val viewModel = RequestLinksViewModel(apiService)
@@ -131,5 +132,16 @@ class RequestLinksViewModelTest {
         val state = viewModel.uiState.value
         assertTrue(state is RequestLinksUiState.Error)
         assertEquals("boom", (state as RequestLinksUiState.Error).message)
+    }
+
+    @Test
+    fun `list response envelope from backend decodes`() {
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        val body = """{"data":[{"id":"l1","organizer_user_id":"u1","token":"tok","status":"active",""" +
+            """"submit_mode":"auto_event","use_count":0,"created_at":"2026-01-02T00:00:00Z",""" +
+            """"updated_at":"2026-01-02T00:00:00Z","url":"https://solennix.com/s/tok"}]}"""
+        val decoded = json.decodeFromString<DataEnvelope<List<PublicRequestLink>>>(body)
+        assertEquals("l1", decoded.data.single().id)
+        assertEquals(emptyList<PublicRequestLink>(), json.decodeFromString<DataEnvelope<List<PublicRequestLink>>>("""{"data":[]}""").data)
     }
 }
