@@ -102,6 +102,14 @@ func New(authHandler *handlers.AuthHandler, crudHandler *handlers.CRUDHandler, s
 				r.Use(mw.RateLimit(3, 15*time.Minute))
 				r.Post("/register", authHandler.Register)
 			})
+			// Blocked user asks for an account review (#367). Strict per-IP limit on
+			// top of the per-user cap enforced by the handler.
+			if o.unlockRequestHandler != nil {
+				r.Group(func(r chi.Router) {
+					r.Use(mw.RateLimit(3, 15*time.Minute))
+					r.Post("/unlock-request", o.unlockRequestHandler.Create)
+				})
+			}
 		})
 
 		// Session management — modest rate limit (10/min allows normal refresh-on-expiry
@@ -562,6 +570,12 @@ func New(authHandler *handlers.AuthHandler, crudHandler *handlers.CRUDHandler, s
 		r.Get("/listing-moderation", adminHandler.ListListingModeration)
 		r.Post("/listing-moderation/{id}/approve", adminHandler.ApproveListing)
 		r.Post("/listing-moderation/{id}/reject", adminHandler.RejectListing)
+		// Unlock request review queue (#367).
+		if o.unlockRequestHandler != nil {
+			r.Get("/unlock-requests", o.unlockRequestHandler.List)
+			r.Post("/unlock-requests/{id}/approve", o.unlockRequestHandler.Approve)
+			r.Post("/unlock-requests/{id}/reject", o.unlockRequestHandler.Reject)
+		}
 	})
 
 	// Mount API subrouter under versioned prefix (canonical) and legacy prefix (backward compatible)

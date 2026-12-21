@@ -89,6 +89,101 @@ components:
           items:
             type: integer
             nullable: true
+    AccountBlockedResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: Localized, neutral message (never the internal block reason)
+        code:
+          type: string
+          enum: [account_blocked]
+        unlock_request_token:
+          type: string
+          description: >-
+            Present only for blocked accounts. Short-lived (30 min) token that
+            only authorizes POST /api/auth/unlock-request.
+    CodedErrorResponse:
+      type: object
+      required: [error, code]
+      properties:
+        error:
+          type: string
+          description: Localized message
+        code:
+          type: string
+          description: Stable machine-readable code
+    UnlockRequestStatus:
+      type: string
+      enum: [pending_review, approved, rejected, closed]
+    CreateUnlockRequestRequest:
+      type: object
+      required: [token, reason]
+      properties:
+        token:
+          type: string
+          description: unlock_request_token from the blocked sign-in response
+        reason:
+          type: string
+          minLength: 20
+          maxLength: 2000
+          description: Why the account should be reviewed (trimmed; counted in characters)
+    UnlockRequestCreated:
+      type: object
+      required: [id, status, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/UnlockRequestStatus"
+        created_at:
+          type: string
+          format: date-time
+    ReviewUnlockRequestRequest:
+      type: object
+      properties:
+        notes:
+          type: string
+          maxLength: 2000
+          description: Internal review notes (not sent to the user)
+    AdminUnlockRequest:
+      type: object
+      required: [id, user_id, reason, status, created_at, user_email, user_name, account_status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        reason:
+          type: string
+        status:
+          $ref: "#/components/schemas/UnlockRequestStatus"
+        reviewed_by:
+          type: string
+          format: uuid
+        review_notes:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        reviewed_at:
+          type: string
+          format: date-time
+        user_email:
+          type: string
+        user_name:
+          type: string
+        account_status:
+          type: string
+        blocked_at:
+          type: string
+          format: date-time
+        blocked_reason:
+          type: string
     ActivationReport:
       type: object
       required: [funnel, by_vertical, cohorts]
@@ -4666,6 +4761,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: >-
+            Account blocked, deleted or email not verified. A blocked account
+            (correct password) also gets `code: account_blocked` and an
+            `unlock_request_token` to request a review (#367). Google/Apple
+            sign-in return the same body for blocked accounts.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountBlockedResponse"
   /api/auth/refresh:
     post:
       security: []
@@ -4708,6 +4813,52 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MessageResponse"
+  /api/auth/unlock-request:
+    post:
+      security: []
+      operationId: createUnlockRequest
+      summary: Blocked user asks for an account review
+      description: >-
+        Authorized by the `unlock_request_token` returned in the 403 of a
+        blocked sign-in (valid 30 minutes; never accepted as an access token).
+        One open request per user, at most 3 per 30 days, plus a per-IP limit.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUnlockRequestRequest"
+      responses:
+        "201":
+          description: Request stored as pending_review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnlockRequestCreated"
+        "400":
+          description: "Invalid body or reason (code: invalid_body | invalid_reason)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodedErrorResponse"
+        "401":
+          description: "Missing, expired or wrong token (code: invalid_token)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodedErrorResponse"
+        "409":
+          description: "code: already_pending | account_not_blocked"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodedErrorResponse"
+        "429":
+          description: "Per-user cap reached (code: too_many_requests) or per-IP rate limit"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodedErrorResponse"
   /api/auth/forgot-password:
     post:
       security: []
@@ -6889,6 +7040,146 @@ paths:
           description: Unauthorized
         "500":
           description: Failed to get platform stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/admin/unlock-requests:
+    get:
+      operationId: listAdminUnlockRequests
+      summary: Unlock request review queue (oldest first)
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/UnlockRequestStatus"
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Requests with the given status (default pending_review)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AdminUnlockRequest"
+        "400":
+          description: Invalid status, limit or offset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Not an admin
+  /api/admin/unlock-requests/{id}/approve:
+    post:
+      operationId: approveAdminUnlockRequest
+      summary: Approve an unlock request and reactivate the account
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewUnlockRequestRequest"
+      responses:
+        "200":
+          description: Reviewed request; the user is emailed the outcome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUnlockRequest"
+        "400":
+          description: Invalid id or notes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Not an admin
+        "404":
+          description: Unlock request not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Already reviewed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/admin/unlock-requests/{id}/reject:
+    post:
+      operationId: rejectAdminUnlockRequest
+      summary: Reject an unlock request (account stays blocked)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewUnlockRequestRequest"
+      responses:
+        "200":
+          description: Reviewed request; the user is emailed the outcome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUnlockRequest"
+        "400":
+          description: Invalid id or notes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Not an admin
+        "404":
+          description: Unlock request not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Already reviewed
           content:
             application/json:
               schema:

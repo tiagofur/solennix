@@ -209,6 +209,43 @@ func (s *EmailService) SendInactivityWarningLocalized(email, userName, locale st
 	return s.sendEmail(email, i18n.T(lang, subjectKey), body)
 }
 
+// SendUnlockRequestResultLocalized tells a blocked user the outcome of their
+// unlock request (#367). The text stays neutral and never states the internal
+// block reason.
+func (s *EmailService) SendUnlockRequestResultLocalized(email, userName string, approved bool, locale string) error {
+	lang := i18n.NormalizeLocale(locale)
+	outcome := "rejected"
+	if approved {
+		outcome = "approved"
+	}
+	body := s.renderTemplate(unlockRequestResultBodyForLocale(lang, approved), map[string]any{
+		"UserName":  userName,
+		"LoginLink": fmt.Sprintf("%s/login", s.cfg.FrontendURL),
+	})
+	return s.sendEmail(email, i18n.T(lang, "email.unlock_request."+outcome+".subject"), body)
+}
+
+func unlockRequestResultBodyForLocale(lang string, approved bool) string {
+	if approved {
+		return fmt.Sprintf(`
+<p>%s</p>
+<p>%s</p>
+<div style="text-align: center;">
+    <a href="{{.LoginLink}}" class="button">%s</a>
+</div>`,
+			i18n.T(lang, "email.verification.greeting"),
+			i18n.T(lang, "email.unlock_request.approved.body"),
+			i18n.T(lang, "email.unlock_request.approved.cta"),
+		)
+	}
+	return fmt.Sprintf(`
+<p>%s</p>
+<p>%s</p>`,
+		i18n.T(lang, "email.verification.greeting"),
+		i18n.T(lang, "email.unlock_request.rejected.body"),
+	)
+}
+
 // ---------------------------------------------------------------------------
 // Base Layout & Template Rendering
 // ---------------------------------------------------------------------------

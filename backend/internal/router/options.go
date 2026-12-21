@@ -10,6 +10,7 @@ type options struct {
 	emailUnsubscribeHandler *handlers.EmailUnsubscribeHandler
 	onboardingHandler       *handlers.OnboardingHandler
 	analyticsHandler        *handlers.AnalyticsHandler
+	unlockRequestHandler    *handlers.UnlockRequestHandler
 }
 
 // WithEmailUnsubscribeHandler mounts POST /api/v1/public/email/unsubscribe.
@@ -27,4 +28,11 @@ func WithOnboardingHandler(h *handlers.OnboardingHandler) Option {
 // product-event beacon) and GET /api/v1/admin/analytics/activation.
 func WithAnalyticsHandler(h *handlers.AnalyticsHandler) Option {
 	return func(o *options) { o.analyticsHandler = h }
+}
+
+// WithUnlockRequestHandler mounts POST /api/v1/auth/unlock-request (blocked
+// user asks for a review, #367) and the admin review queue under
+// /api/v1/admin/unlock-requests.
+func WithUnlockRequestHandler(h *handlers.UnlockRequestHandler) Option {
+	return func(o *options) { o.unlockRequestHandler = h }
 }

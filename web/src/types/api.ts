@@ -89,6 +89,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/unlock-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Blocked user asks for an account review
+         * @description Authorized by the `unlock_request_token` returned in the 403 of a blocked sign-in (valid 30 minutes; never accepted as an access token). One open request per user, at most 3 per 30 days, plus a per-IP limit.
+         */
+        post: operations["createUnlockRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/forgot-password": {
         parameters: {
             query?: never;
@@ -1122,6 +1142,57 @@ export interface paths {
         get: operations["getAdminStats"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/unlock-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Unlock request review queue (oldest first) */
+        get: operations["listAdminUnlockRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/unlock-requests/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve an unlock request and reactivate the account */
+        post: operations["approveAdminUnlockRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/unlock-requests/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject an unlock request (account stays blocked) */
+        post: operations["rejectAdminUnlockRequest"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2584,6 +2655,60 @@ export interface components {
             size: number;
             /** @description Organizers active in each week after the signup week; null while that week is not over */
             active: (number | null)[];
+        };
+        AccountBlockedResponse: {
+            /** @description Localized, neutral message (never the internal block reason) */
+            error: string;
+            /** @enum {string} */
+            code?: "account_blocked";
+            /** @description Present only for blocked accounts. Short-lived (30 min) token that only authorizes POST /api/auth/unlock-request. */
+            unlock_request_token?: string;
+        };
+        CodedErrorResponse: {
+            /** @description Localized message */
+            error: string;
+            /** @description Stable machine-readable code */
+            code: string;
+        };
+        /** @enum {string} */
+        UnlockRequestStatus: "pending_review" | "approved" | "rejected" | "closed";
+        CreateUnlockRequestRequest: {
+            /** @description unlock_request_token from the blocked sign-in response */
+            token: string;
+            /** @description Why the account should be reviewed (trimmed; counted in characters) */
+            reason: string;
+        };
+        UnlockRequestCreated: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["UnlockRequestStatus"];
+            /** Format: date-time */
+            created_at: string;
+        };
+        ReviewUnlockRequestRequest: {
+            /** @description Internal review notes (not sent to the user) */
+            notes?: string;
+        };
+        AdminUnlockRequest: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            user_id: string;
+            reason: string;
+            status: components["schemas"]["UnlockRequestStatus"];
+            /** Format: uuid */
+            reviewed_by?: string;
+            review_notes?: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            reviewed_at?: string;
+            user_email: string;
+            user_name: string;
+            account_status: string;
+            /** Format: date-time */
+            blocked_at?: string;
+            blocked_reason?: string;
         };
         ActivationReport: {
             funnel: components["schemas"]["ActivationFunnel"];
@@ -4722,6 +4847,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Account blocked, deleted or email not verified. A blocked account (correct password) also gets `code: account_blocked` and an `unlock_request_token` to request a review (#367). Google/Apple sign-in return the same body for blocked accounts. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountBlockedResponse"];
+                };
+            };
         };
     };
     refreshToken: {
@@ -4782,6 +4916,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+        };
+    };
+    createUnlockRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateUnlockRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description Request stored as pending_review */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnlockRequestCreated"];
+                };
+            };
+            /** @description Invalid body or reason (code: invalid_body | invalid_reason) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodedErrorResponse"];
+                };
+            };
+            /** @description Missing, expired or wrong token (code: invalid_token) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodedErrorResponse"];
+                };
+            };
+            /** @description code: already_pending | account_not_blocked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodedErrorResponse"];
+                };
+            };
+            /** @description Per-user cap reached (code: too_many_requests) or per-IP rate limit */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodedErrorResponse"];
                 };
             };
         };
@@ -7842,6 +8036,189 @@ export interface operations {
             };
             /** @description Failed to get platform stats */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listAdminUnlockRequests: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["UnlockRequestStatus"];
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Requests with the given status (default pending_review) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminUnlockRequest"][];
+                    };
+                };
+            };
+            /** @description Invalid status, limit or offset */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    approveAdminUnlockRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReviewUnlockRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description Reviewed request; the user is emailed the outcome */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUnlockRequest"];
+                };
+            };
+            /** @description Invalid id or notes */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unlock request not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Already reviewed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rejectAdminUnlockRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReviewUnlockRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description Reviewed request; the user is emailed the outcome */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUnlockRequest"];
+                };
+            };
+            /** @description Invalid id or notes */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unlock request not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Already reviewed */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
