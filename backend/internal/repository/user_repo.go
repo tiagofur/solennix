@@ -774,7 +774,10 @@ func (r *UserRepo) DeleteOwnAccount(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-// CancelPendingDeletion restores a user account from pending deletion state.
+// CancelPendingDeletion restores a user account from a self-service pending
+// deletion (self-requested deletion or inactivity block). It never lifts an
+// admin block: rows with blocked_by set are left untouched, so a race with
+// AdminRepo.BlockUser cannot undo the admin's decision.
 func (r *UserRepo) CancelPendingDeletion(ctx context.Context, id uuid.UUID) error {
 	query := `
 		UPDATE users
@@ -784,13 +787,13 @@ func (r *UserRepo) CancelPendingDeletion(ctx context.Context, id uuid.UUID) erro
 			blocked_reason = NULL,
 			blocked_by = NULL,
 			updated_at = NOW()
-		WHERE id = $1`
+		WHERE id = $1 AND blocked_by IS NULL`
 	tag, err := r.pool.Exec(ctx, query, id)
 	if err != nil {
 		return fmt.Errorf("failed to cancel pending deletion: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("user not found")
+		return fmt.Errorf("user not found or blocked by an admin")
 	}
 	return nil
 }
