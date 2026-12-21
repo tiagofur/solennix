@@ -49,6 +49,7 @@ class EventDetailViewModelTest {
     private val authManager = mockk<AuthManager>(relaxed = true)
     private val eventDayNotificationManager = mockk<EventDayNotificationManager>(relaxed = true)
     private val widgetSyncTrigger = mockk<com.creapolis.solennix.core.data.widget.WidgetSyncTrigger>(relaxed = true)
+    private val productEventRepository = mockk<com.creapolis.solennix.core.data.repository.ProductEventRepository>(relaxed = true)
 
     private val dispatcher = StandardTestDispatcher()
 
@@ -146,8 +147,18 @@ class EventDetailViewModelTest {
             authManager = authManager,
             eventDayNotificationManager = eventDayNotificationManager,
             widgetSyncTrigger = widgetSyncTrigger,
+            productEventRepository = productEventRepository,
             savedStateHandle = SavedStateHandle(mapOf("eventId" to "event-1"))
         )
+    }
+
+    @Test
+    fun `onQuoteShared records the quote_shared product event`() {
+        buildViewModel().onQuoteShared()
+
+        io.mockk.verify(exactly = 1) {
+            productEventRepository.track(com.creapolis.solennix.core.model.ProductEvent.QUOTE_SHARED)
+        }
     }
 
     @Test
