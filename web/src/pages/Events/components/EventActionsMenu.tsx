@@ -10,6 +10,7 @@ import clsx from "clsx";
 import { useTranslation } from "react-i18next";
 import { useToast } from "@/hooks/useToast";
 import { downloadEventPDF } from "@/services/pdfService";
+import { analyticsService } from "@/services/analyticsService";
 import { logError } from "@/lib/errorHandler";
 
 type ViewMode = "summary" | "ingredients" | "contract" | "payments" | "photos" | "checklist";
@@ -69,6 +70,8 @@ export const EventActionsMenu: React.FC<EventActionsMenuProps> = ({
             onClick={async () => {
               try {
                 await downloadEventPDF(eventId, 'budget');
+                // Activation analytics (#1434): parity with iOS/Android sharing the quote PDF.
+                analyticsService.track('quote_shared');
               } catch (err) {
                 logError("Error generating budget PDF", err);
                 addToast(t('events:summary.error_pdf'), "error");

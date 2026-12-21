@@ -48,6 +48,7 @@ fun DocumentActionsGrid(
             try {
                 val file = downloadEventPdfToCache(context, viewModel, type, filename)
                 onSharePdf(file)
+                if (type == "budget") viewModel.onQuoteShared()
             } catch (e: Exception) {
                 Toast.makeText(context, context.getString(R.string.events_pdf_download_error, e.message.orEmpty()), Toast.LENGTH_SHORT).show()
             } finally {

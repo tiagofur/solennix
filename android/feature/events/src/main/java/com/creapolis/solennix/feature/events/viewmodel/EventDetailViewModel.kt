@@ -1,5 +1,7 @@
 package com.creapolis.solennix.feature.events.viewmodel
 
+import com.creapolis.solennix.core.data.repository.ProductEventRepository
+import com.creapolis.solennix.core.model.ProductEvent
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
@@ -75,12 +77,21 @@ class EventDetailViewModel @Inject constructor(
     internal val authManager: AuthManager,
     internal val eventDayNotificationManager: EventDayNotificationManager,
     internal val widgetSyncTrigger: WidgetSyncTrigger,
+    private val productEventRepository: ProductEventRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     internal fun tr(@StringRes id: Int, vararg args: Any): String = appContext.getString(id, *args)
 
     internal val eventId: String = checkNotNull(savedStateHandle["eventId"])
+
+    /**
+     * The organizer shared the quote (budget) PDF — activation analytics (#1434).
+     * Mirrors iOS `EventDetailView.generateAndSharePDF` for the "cotizacion" key.
+     */
+    fun onQuoteShared() {
+        productEventRepository.track(ProductEvent.QUOTE_SHARED)
+    }
 
     private val _productUnitCosts = MutableStateFlow<Map<String, Double>>(emptyMap())
 
