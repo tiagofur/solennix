@@ -51,6 +51,20 @@ class AuthViewModel @Inject constructor(
     var verificationNotice by mutableStateOf<String?>(null)
     var verificationEmail by mutableStateOf("")
 
+    // Unlock request for a blocked account (#367)
+    var unlockRequestToken by mutableStateOf<String?>(null)
+        private set
+    var unlockReason by mutableStateOf("")
+    var isSubmittingUnlock by mutableStateOf(false)
+        private set
+    var unlockError by mutableStateOf<String?>(null)
+        private set
+    var unlockOutcome by mutableStateOf<UnlockOutcome?>(null)
+        private set
+    val unlockReasonLength: Int get() = unlockReason.trim().length
+    val isUnlockReasonValid: Boolean
+        get() = unlockReasonLength in UNLOCK_REASON_MIN..UNLOCK_REASON_MAX
+
     /**
      * Forces a re-evaluation of auth state by calling restoreSession.
      * Used as a safety net when the login success event fires,
@@ -73,6 +87,7 @@ class AuthViewModel @Inject constructor(
             isLoading = true
             errorMessage = null
             verificationNotice = null
+            resetUnlockRequest()
             try {
                 val normalizedEmail = loginEmail.trim().lowercase()
                 val response: AuthResponse = runCatchingApi {
@@ -97,9 +112,9 @@ class AuthViewModel @Inject constructor(
                     errorMessage = e.toApiError().userMessage(appContext = appContext, context = ErrorContext.LOGIN)
                 }
             } catch (e: ApiError) {
-                errorMessage = e.userMessage(appContext = appContext, context = ErrorContext.LOGIN)
+                handleSignInError(e, ErrorContext.LOGIN)
             } catch (e: Exception) {
-                errorMessage = e.toApiError().userMessage(appContext = appContext, context = ErrorContext.LOGIN)
+                handleSignInError(e.toApiError(), ErrorContext.LOGIN)
             } finally {
                 isLoading = false
             }
@@ -248,10 +263,68 @@ class AuthViewModel @Inject constructor(
         }
     }
 
+    /**
+     * A blocked account that proved ownership gets a token to ask for a review
+     * (#367): show the review form instead of a dead-end error.
+     */
+    private fun handleSignInError(e: ApiError, context: ErrorContext) {
+        val token = (e as? ApiError.AccountBlocked)?.unlockRequestToken
+        if (token != null) {
+            errorMessage = null
+            verificationNotice = null
+            unlockRequestToken = token
+        } else {
+            errorMessage = e.userMessage(appContext = appContext, context = context)
+        }
+    }
+
+    private fun resetUnlockRequest() {
+        unlockRequestToken = null
+        unlockReason = ""
+        unlockError = null
+        unlockOutcome = null
+    }
+
+    fun submitUnlockRequest() {
+        val token = unlockRequestToken ?: return
+        if (!isUnlockReasonValid || isSubmittingUnlock) return
+        viewModelScope.launch {
+            isSubmittingUnlock = true
+            unlockError = null
+            try {
+                // JsonObject: this module has no serialization plugin, so a local
+                // @Serializable class would have no serializer at runtime.
+                apiService.post<kotlinx.serialization.json.JsonObject>(
+                    Endpoints.UNLOCK_REQUEST,
+                    mapOf("token" to token, "reason" to unlockReason.trim())
+                )
+                unlockOutcome = UnlockOutcome.SENT
+            } catch (e: SolennixException.Auth) {
+                unlockOutcome = UnlockOutcome.EXPIRED
+            } catch (e: SolennixException.Server) {
+                when (e.errorCode) {
+                    "already_pending" -> unlockOutcome = UnlockOutcome.ALREADY_PENDING
+                    "account_not_blocked" -> unlockOutcome = UnlockOutcome.NOT_BLOCKED
+                    "invalid_token" -> unlockOutcome = UnlockOutcome.EXPIRED
+                    "invalid_reason" -> unlockError =
+                        tr(R.string.auth_unlock_reason_hint, UNLOCK_REASON_MIN, UNLOCK_REASON_MAX)
+                    else -> unlockError = tr(R.string.auth_unlock_error)
+                }
+            } catch (e: SolennixException.RateLimited) {
+                unlockError = tr(R.string.auth_error_rate_limited)
+            } catch (e: Exception) {
+                unlockError = e.toApiError().userMessage(appContext = appContext, context = ErrorContext.LOGIN)
+            } finally {
+                isSubmittingUnlock = false
+            }
+        }
+    }
+
     fun loginWithGoogle(idToken: String, fullName: String?) {
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
+            resetUnlockRequest()
             try {
                 val response: AuthResponse = runCatchingApi {
                     apiService.post<AuthResponse>(
@@ -263,7 +336,7 @@ class AuthViewModel @Inject constructor(
                 authManager.storeUser(response.user)
                 _loginSuccess.tryEmit(Unit)
             } catch (e: ApiError) {
-                errorMessage = e.userMessage(appContext = appContext, context = ErrorContext.SOCIAL_LOGIN)
+                handleSignInError(e, ErrorContext.SOCIAL_LOGIN)
             } finally {
                 isLoading = false
             }
@@ -274,6 +347,7 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
+            resetUnlockRequest()
             try {
                 val response: AuthResponse = runCatchingApi {
                     apiService.post<AuthResponse>(
@@ -285,13 +359,19 @@ class AuthViewModel @Inject constructor(
                 authManager.storeUser(response.user)
                 _loginSuccess.tryEmit(Unit)
             } catch (e: ApiError) {
-                errorMessage = e.userMessage(appContext = appContext, context = ErrorContext.SOCIAL_LOGIN)
+                handleSignInError(e, ErrorContext.SOCIAL_LOGIN)
             } finally {
                 isLoading = false
             }
         }
     }
 }
+
+/** Final state of an unlock request submission (#367). */
+enum class UnlockOutcome { SENT, ALREADY_PENDING, NOT_BLOCKED, EXPIRED }
+
+const val UNLOCK_REASON_MIN = 20
+const val UNLOCK_REASON_MAX = 2000
 
 @Serializable
 private data class RegisterResponse(

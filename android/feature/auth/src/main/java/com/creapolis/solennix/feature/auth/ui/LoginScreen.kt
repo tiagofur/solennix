@@ -122,6 +122,20 @@ private fun LoginFormContent(
             Spacer(modifier = Modifier.height(32.dp))
         }
 
+        if (viewModel.unlockRequestToken != null) {
+            UnlockRequestCard(
+                outcome = viewModel.unlockOutcome,
+                reason = viewModel.unlockReason,
+                onReasonChange = { viewModel.unlockReason = it },
+                reasonLength = viewModel.unlockReasonLength,
+                isReasonValid = viewModel.isUnlockReasonValid,
+                isSubmitting = viewModel.isSubmittingUnlock,
+                error = viewModel.unlockError,
+                onSubmit = { viewModel.submitUnlockRequest() },
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+
         // Form Section
         SolennixTextField(
             value = viewModel.loginEmail,

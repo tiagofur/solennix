@@ -91,8 +91,8 @@ class ApiErrorMapperTest {
 
     @Test
     fun `toApiError maps SolennixException AccountBlocked to ApiError AccountBlocked`() {
-        val exception = SolennixException.AccountBlocked("Account suspended")
-        assertEquals(ApiError.AccountBlocked, exception.toApiError())
+        val exception = SolennixException.AccountBlocked("Account suspended", unlockRequestToken = "tok")
+        assertEquals(ApiError.AccountBlocked(unlockRequestToken = "tok"), exception.toApiError())
     }
 
     @Test

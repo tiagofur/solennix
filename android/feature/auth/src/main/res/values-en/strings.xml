@@ -94,4 +94,19 @@
     <string name="auth_error_account_blocked">Your account is suspended. Contact support for more information.</string>
     <string name="auth_error_account_deleted">This account has been deleted. If you believe this is an error, contact support.</string>
     <string name="auth_error_rate_limited">Too many attempts. Please wait a moment and try again.</string>
+    <!-- Unlock request for a blocked account (#367) -->
+    <string name="auth_unlock_blocked_title">Your account is blocked</string>
+    <string name="auth_unlock_blocked_body">You can\'t sign in right now. If you think this is a mistake, tell us and we\'ll review your account.</string>
+    <string name="auth_unlock_open_form">Request a review</string>
+    <string name="auth_unlock_reason_label">Why should we review your account?</string>
+    <string name="auth_unlock_reason_placeholder">Tell us how you use Solennix and anything that helps us review it.</string>
+    <string name="auth_unlock_reason_hint">Between %1$d and %2$d characters.</string>
+    <string name="auth_unlock_counter">%1$d/%2$d</string>
+    <string name="auth_unlock_sla">An admin will review your request within 24 to 72 hours and we\'ll reply by email.</string>
+    <string name="auth_unlock_submit">Send request</string>
+    <string name="auth_unlock_error">We couldn\'t send the request. Please try again.</string>
+    <string name="auth_unlock_outcome_sent">We got your request. We\'ll reply by email within 24 to 72 hours.</string>
+    <string name="auth_unlock_outcome_already_pending">You already have a request under review. We\'ll reply by email.</string>
+    <string name="auth_unlock_outcome_not_blocked">Your account is no longer blocked. Sign in again.</string>
+    <string name="auth_unlock_outcome_expired">The time to send the request ran out. Sign in again to continue.</string>
 </resources>
