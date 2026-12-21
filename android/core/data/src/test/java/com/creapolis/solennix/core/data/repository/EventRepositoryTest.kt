@@ -4,7 +4,10 @@ import com.creapolis.solennix.core.database.dao.EventDao
 import com.creapolis.solennix.core.database.dao.EventItemDao
 import com.creapolis.solennix.core.model.Event
 import com.creapolis.solennix.core.model.EventStatus
+import com.creapolis.solennix.core.database.entity.SyncStatus
+import com.creapolis.solennix.core.database.entity.asEntity
 import com.creapolis.solennix.core.network.ApiService
+import com.creapolis.solennix.core.network.SolennixException
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -12,6 +15,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class EventRepositoryTest {
 
@@ -44,6 +48,52 @@ class EventRepositoryTest {
                 assertEquals("2", entities[1].id)
             })
         }
+        coVerify(exactly = 0) { mockEventDao.insertEvents(any()) }
+    }
+
+    @Test
+    fun `createEvent replayed from pending drops the local row so it is not re-POSTed`() = runTest {
+        val local = createEvent(id = "local-uuid")
+        val remote = createEvent(id = "server-id")
+        val pendingRow = local.asEntity(SyncStatus.PENDING_INSERT)
+        coEvery { mockApiService.post<Event>(any(), any(), any()) } returns remote
+        coEvery { mockEventDao.getEvent("local-uuid") } returns pendingRow
+
+        val result = repository.createEvent(local)
+
+        assertEquals("server-id", result.id)
+        coVerify { mockEventDao.deleteEvent(pendingRow) }
+        coVerify {
+            mockEventDao.insertEvents(withArg { rows ->
+                assertEquals("server-id", rows.single().id)
+                assertEquals(SyncStatus.SYNCED, rows.single().syncStatus)
+            })
+        }
+    }
+
+    @Test
+    fun `createEvent queues PENDING_INSERT only on network errors`() = runTest {
+        val local = createEvent(id = "local-uuid")
+        coEvery { mockApiService.post<Event>(any(), any(), any()) } throws
+            SolennixException.Network("offline", RuntimeException())
+
+        val result = repository.createEvent(local)
+
+        assertEquals("local-uuid", result.id)
+        coVerify {
+            mockEventDao.insertEvents(withArg { rows ->
+                assertEquals(SyncStatus.PENDING_INSERT, rows.single().syncStatus)
+            })
+        }
+    }
+
+    @Test
+    fun `createEvent propagates server errors without queuing`() = runTest {
+        coEvery { mockApiService.post<Event>(any(), any(), any()) } throws
+            SolennixException.Server(400, "bad request")
+
+        assertThrows<SolennixException.Server> { repository.createEvent(createEvent(id = "x")) }
+
         coVerify(exactly = 0) { mockEventDao.insertEvents(any()) }
     }
 

@@ -127,11 +127,20 @@ class OfflineFirstEventRepository @Inject constructor(
     override suspend fun createEvent(event: Event): Event {
         return try {
             val remoteEvent: Event = apiService.post(Endpoints.EVENTS, event)
+            // The backend assigns its own id. If a local PENDING_INSERT row exists under
+            // the client-generated id (offline create being replayed by SyncWorker), drop
+            // it — otherwise it stays pending and is re-POSTed on every sync, creating a
+            // duplicate event server-side each time.
+            if (remoteEvent.id != event.id) {
+                eventDao.getEvent(event.id)?.let { eventDao.deleteEvent(it) }
+            }
             eventDao.insertEvents(listOf(remoteEvent.asEntity(SyncStatus.SYNCED)))
             remoteEvent
         } catch (e: Exception) {
-            if (e is SolennixException.Auth) throw e
-            // Offline support: save locally with pending status
+            // Only queue offline for network errors. Server errors (400, 409, plan
+            // limit, 5xx…) must reach the UI; queuing them would replay a doomed or
+            // already-applied request on every sync.
+            if (e !is SolennixException.Network) throw e
             val localEvent = event.asEntity(SyncStatus.PENDING_INSERT)
             eventDao.insertEvents(listOf(localEvent))
             event
