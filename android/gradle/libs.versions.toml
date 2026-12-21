@@ -16,6 +16,7 @@ biometric = "1.4.0"
 credentials = "1.6.0"
 datastore = "1.3.0"
 security-crypto = "1.1.0-alpha06"
+tink-android = "1.24.0"
 glance = "1.1.1"
 firebase-bom = "35.3.0"
 google-services = "4.6.0"
@@ -32,6 +33,7 @@ benchmark = "1.4.1"
 baselineprofile-plugin = "1.5.0"
 uiautomator = "2.4.1"
 test-ext-junit = "1.3.0"
+test-runner = "1.7.0"
 espresso = "3.7.0"
 
 [libraries]
@@ -51,6 +53,7 @@ hilt-android-test = { group = "com.google.dagger", name = "hilt-android-testing"
 benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark" }
 profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version = "1.4.1" }
 test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "test-ext-junit" }
+test-runner = { group = "androidx.test", name = "runner", version.ref = "test-runner" }
 test-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiautomator" }
 test-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espresso" }
 compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
@@ -112,6 +115,7 @@ coil-network-ktor = { group = "io.coil-kt.coil3", name = "coil-network-ktor3", v
 
 # Security
 security-crypto = { group = "androidx.security", name = "security-crypto", version.ref = "security-crypto" }
+tink-android = { group = "com.google.crypto.tink", name = "tink-android", version.ref = "tink-android" }
 biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
 
 # Credentials (Google One Tap)
