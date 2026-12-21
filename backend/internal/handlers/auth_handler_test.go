@@ -22,6 +22,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 	"github.com/tiagofur/solennix-backend/internal/config"
 	"github.com/tiagofur/solennix-backend/internal/middleware"
 	"github.com/tiagofur/solennix-backend/internal/models"
@@ -919,6 +920,15 @@ func TestAuthHandler_Login_HappyPaths(t *testing.T) {
 
 		assert.Equal(t, http.StatusForbidden, rr.Code)
 		assert.Contains(t, rr.Body.String(), "Account is blocked")
+		// #367: a correct-password blocked login gets a scoped unlock-request token.
+		var resp map[string]string
+		require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &resp))
+		assert.Equal(t, "account_blocked", resp["code"])
+		claims, err := authService.ValidateUnlockRequestToken(resp["unlock_request_token"])
+		require.NoError(t, err)
+		assert.Equal(t, user.ID, claims.UserID)
+		_, err = authService.ValidateToken(resp["unlock_request_token"])
+		assert.Error(t, err, "unlock token must not work as an access token")
 		mockRepo.AssertExpectations(t)
 	})
 
@@ -3073,6 +3083,7 @@ func TestAuthHandler_CheckAccountAccess_BlockedNoGrace(t *testing.T) {
 	assert.Equal(t, http.StatusForbidden, rr.Code)
 	assert.Contains(t, rr.Body.String(), "blocked")
 	mockRepo.AssertExpectations(t) // CancelPendingDeletion must NOT be called
+	assert.Contains(t, rr.Body.String(), "unlock_request_token")
 }
 
 func TestAuthHandler_CheckAccountAccess_Deleted(t *testing.T) {

@@ -603,7 +603,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 			middleware.LogSecurityAuditEvent(user.ID, "auth_failed", "session", map[string]any{
 				"reason": "account_blocked",
 			}, clientIP(r), r.UserAgent())
-			writeAuthI18nError(w, r, http.StatusForbidden, "auth.account_blocked")
+			h.writeAccountBlocked(w, r, user)
 			return
 		}
 	}
@@ -1345,6 +1345,24 @@ func (h *AuthHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, user)
 }
 
+// writeAccountBlocked answers a sign-in by a blocked user who proved they own
+// the account (correct password or verified Google/Apple identity). Besides the
+// usual 403 it returns a short-lived unlock_request_token so the client can open
+// the "request a review" form (#367) without a session. The message stays
+// neutral: it never reveals the internal block reason.
+func (h *AuthHandler) writeAccountBlocked(w http.ResponseWriter, r *http.Request, user *models.User) {
+	body := map[string]string{
+		"error": i18n.Message(r.Context(), "auth.account_blocked"),
+		"code":  "account_blocked",
+	}
+	if token, err := h.authService.GenerateUnlockRequestToken(user.ID, user.Email); err != nil {
+		slog.Error("auth: failed to issue unlock request token", "error", err, "user_id", user.ID)
+	} else {
+		body["unlock_request_token"] = token
+	}
+	writeJSON(w, http.StatusForbidden, body)
+}
+
 // checkAccountAccess enforces the same account_status gate as Login(): it
 // cancels an in-grace pending deletion, blocks "blocked"/"deleted", and writes
 // the i18n error response. Returns true if the request may proceed.
@@ -1368,7 +1386,7 @@ func (h *AuthHandler) checkAccountAccess(w http.ResponseWriter, r *http.Request,
 		middleware.LogSecurityAuditEvent(user.ID, "auth_failed", "session", map[string]any{
 			"reason": "account_blocked",
 		}, clientIP(r), r.UserAgent())
-		writeAuthI18nError(w, r, http.StatusForbidden, "auth.account_blocked")
+		h.writeAccountBlocked(w, r, user)
 		return false
 	}
 	if accountStatus == repository.AccountStatusDeleted {

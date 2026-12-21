@@ -1026,3 +1026,47 @@ func TestHashPassword_ProducesDifferentHashes(t *testing.T) {
 		t.Error("hash2 should match the original password")
 	}
 }
+
+func TestUnlockRequestToken_RoundTripAndScope(t *testing.T) {
+	svc := NewAuthService("test-secret", 1)
+	userID := uuid.New()
+
+	tokenStr, err := svc.GenerateUnlockRequestToken(userID, "blocked@test.dev")
+	if err != nil {
+		t.Fatalf("GenerateUnlockRequestToken() error = %v", err)
+	}
+
+	claims, err := svc.ValidateUnlockRequestToken(tokenStr)
+	if err != nil {
+		t.Fatalf("ValidateUnlockRequestToken() error = %v", err)
+	}
+	if claims.UserID != userID || claims.Subject != UnlockRequestTokenSubject {
+		t.Fatalf("unexpected claims: %+v", claims)
+	}
+
+	// Must never work as an access, refresh or reset token (#367).
+	if _, err := svc.ValidateToken(tokenStr); err == nil {
+		t.Fatal("ValidateToken() accepted an unlock-request token")
+	}
+	if _, err := svc.ValidateRefreshToken(tokenStr); err == nil {
+		t.Fatal("ValidateRefreshToken() accepted an unlock-request token")
+	}
+	if _, err := svc.ValidateResetToken(tokenStr); err == nil {
+		t.Fatal("ValidateResetToken() accepted an unlock-request token")
+	}
+}
+
+func TestValidateUnlockRequestToken_RejectsOtherTokens(t *testing.T) {
+	svc := NewAuthService("test-secret", 1)
+	pair, err := svc.GenerateTokenPair(uuid.New(), "user@test.dev")
+	if err != nil {
+		t.Fatalf("GenerateTokenPair() error = %v", err)
+	}
+	if _, err := svc.ValidateUnlockRequestToken(pair.AccessToken); err == nil {
+		t.Fatal("ValidateUnlockRequestToken() accepted an access token")
+	}
+	reset, _ := svc.GenerateResetToken(uuid.New(), "user@test.dev")
+	if _, err := svc.ValidateUnlockRequestToken(reset); err == nil {
+		t.Fatal("ValidateUnlockRequestToken() accepted a reset token")
+	}
+}

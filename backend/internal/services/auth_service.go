@@ -130,6 +130,46 @@ func (s *AuthService) GenerateResetToken(userID uuid.UUID, email string) (string
 	return tokenString, nil
 }
 
+// UnlockRequestTokenSubject marks the short-lived token a blocked user gets on
+// a correct-password login (#367). It only authorizes POST
+// /auth/unlock-request and is rejected as an access token by ValidateToken.
+const UnlockRequestTokenSubject = "unlock-request"
+
+// UnlockRequestTokenTTL bounds how long a blocked user has to submit the form.
+const UnlockRequestTokenTTL = 30 * time.Minute
+
+// GenerateUnlockRequestToken issues the unlock-request token for userID.
+func (s *AuthService) GenerateUnlockRequestToken(userID uuid.UUID, email string) (string, error) {
+	now := time.Now()
+	claims := TokenClaims{
+		UserID: userID,
+		Email:  email,
+		RegisteredClaims: jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(now.Add(UnlockRequestTokenTTL)),
+			IssuedAt:  jwt.NewNumericDate(now),
+			Issuer:    "solennix-backend",
+			Subject:   UnlockRequestTokenSubject,
+		},
+	}
+	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(s.jwtSecret)
+	if err != nil {
+		return "", fmt.Errorf("failed to sign unlock request token: %w", err)
+	}
+	return token, nil
+}
+
+// ValidateUnlockRequestToken accepts only unlock-request tokens.
+func (s *AuthService) ValidateUnlockRequestToken(tokenString string) (*TokenClaims, error) {
+	claims, err := s.parseToken(tokenString)
+	if err != nil {
+		return nil, err
+	}
+	if claims.Subject != UnlockRequestTokenSubject {
+		return nil, fmt.Errorf("token is not an unlock request token")
+	}
+	return claims, nil
+}
+
 // parseToken parses and validates a JWT token signature, returning its claims.
 // Does NOT check the Subject claim — callers must verify token type.
 func (s *AuthService) parseToken(tokenString string) (*TokenClaims, error) {
@@ -160,7 +200,7 @@ func (s *AuthService) ValidateToken(tokenString string) (*TokenClaims, error) {
 	}
 
 	// Reject refresh and password-reset tokens from being used as access tokens
-	if claims.Subject == "refresh" || claims.Subject == "password-reset" {
+	if claims.Subject == "refresh" || claims.Subject == "password-reset" || claims.Subject == UnlockRequestTokenSubject {
 		return nil, fmt.Errorf("invalid token type")
 	}
 
