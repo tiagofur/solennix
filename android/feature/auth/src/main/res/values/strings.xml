@@ -94,4 +94,19 @@
     <string name="auth_error_account_blocked">Tu cuenta está suspendida. Contactá al soporte para más información.</string>
     <string name="auth_error_account_deleted">Esta cuenta fue eliminada. Si creés que es un error, contactá al soporte.</string>
     <string name="auth_error_rate_limited">Demasiados intentos. Esperá un momento e intentá de nuevo.</string>
+    <!-- Unlock request for a blocked account (#367) -->
+    <string name="auth_unlock_blocked_title">Tu cuenta está bloqueada</string>
+    <string name="auth_unlock_blocked_body">Por ahora no podés iniciar sesión. Si creés que es un error, contanos y revisaremos tu cuenta.</string>
+    <string name="auth_unlock_open_form">Solicitar revisión</string>
+    <string name="auth_unlock_reason_label">¿Por qué deberíamos revisar tu cuenta?</string>
+    <string name="auth_unlock_reason_placeholder">Contanos cómo usás Solennix y cualquier dato que nos ayude a revisarla.</string>
+    <string name="auth_unlock_reason_hint">Entre %1$d y %2$d caracteres.</string>
+    <string name="auth_unlock_counter">%1$d/%2$d</string>
+    <string name="auth_unlock_sla">Un administrador revisará tu solicitud en 24 a 72 horas y te responderemos por correo.</string>
+    <string name="auth_unlock_submit">Enviar solicitud</string>
+    <string name="auth_unlock_error">No pudimos enviar la solicitud. Intentá de nuevo.</string>
+    <string name="auth_unlock_outcome_sent">Recibimos tu solicitud. Te responderemos por correo en 24 a 72 horas.</string>
+    <string name="auth_unlock_outcome_already_pending">Ya tenés una solicitud en revisión. Te responderemos por correo.</string>
+    <string name="auth_unlock_outcome_not_blocked">Tu cuenta ya no está bloqueada. Iniciá sesión de nuevo.</string>
+    <string name="auth_unlock_outcome_expired">El tiempo para enviar la solicitud venció. Iniciá sesión de nuevo para continuar.</string>
 </resources>

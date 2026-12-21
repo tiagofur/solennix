@@ -27,8 +27,11 @@ sealed class ApiError : Exception() {
      */
     data class RateLimited(val retryAfterSeconds: Int?) : ApiError()
 
-    /** The account was suspended by an administrator (`auth.account_blocked`). */
-    data object AccountBlocked : ApiError()
+    /**
+     * The account was suspended by an administrator (`account_blocked`).
+     * [unlockRequestToken] lets the user ask for a review (#367); null when not issued.
+     */
+    data class AccountBlocked(val unlockRequestToken: String? = null) : ApiError()
 
     /** The account was deleted (`auth.account_deleted`). */
     data object AccountDeleted : ApiError()

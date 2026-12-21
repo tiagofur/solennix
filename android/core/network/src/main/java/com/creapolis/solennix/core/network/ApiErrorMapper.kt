@@ -32,7 +32,7 @@ fun Throwable.toApiError(): ApiError = when (this) {
     is SolennixException.Auth -> ApiError.Unauthorized
     is SolennixException.PlanLimitExceeded -> ApiError.PlanLimitExceeded(limitType, current, max)
     is SolennixException.RateLimited -> ApiError.RateLimited(retryAfterSeconds)
-    is SolennixException.AccountBlocked -> ApiError.AccountBlocked
+    is SolennixException.AccountBlocked -> ApiError.AccountBlocked(unlockRequestToken)
     is SolennixException.AccountDeleted -> ApiError.AccountDeleted
     is SolennixException.Server -> when (code) {
         HttpStatusCode.Unauthorized.value -> ApiError.Unauthorized

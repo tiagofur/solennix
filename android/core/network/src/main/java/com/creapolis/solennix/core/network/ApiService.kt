@@ -27,7 +27,9 @@ data class ApiErrorResponse(
     val code: String? = null,
     val limit: ApiLimitInfo? = null,
     val remaining: Double? = null,
-    val currency: String? = null
+    val currency: String? = null,
+    /** Present on a blocked sign-in; authorizes POST auth/unlock-request (#367). */
+    @SerialName("unlock_request_token") val unlockRequestToken: String? = null
 )
 
 @Serializable
@@ -39,7 +41,12 @@ data class ApiLimitInfo(
 
 sealed class SolennixException(message: String, cause: Throwable? = null) : Exception(message, cause) {
     class Network(message: String, cause: Throwable) : SolennixException(message, cause)
-    class Server(val code: Int, message: String) : SolennixException(message)
+    class Server(
+        val code: Int,
+        message: String,
+        /** Stable machine-readable `code` from the error body, when the backend sends one. */
+        val errorCode: String? = null
+    ) : SolennixException(message)
     class Auth(message: String) : SolennixException(message)
     class PlanLimitExceeded(
         val limitType: String,
@@ -50,7 +57,11 @@ sealed class SolennixException(message: String, cause: Throwable? = null) : Exce
     /** Server returned 429 Too Many Requests. [retryAfterSeconds] from the `Retry-After` header. */
     class RateLimited(val retryAfterSeconds: Int?, message: String) : SolennixException(message)
     /** The account was suspended by an administrator (`auth.account_blocked`). */
-    class AccountBlocked(message: String) : SolennixException(message)
+    class AccountBlocked(
+        message: String,
+        /** Short-lived token to request a review of the block (#367); null if not issued. */
+        val unlockRequestToken: String? = null
+    ) : SolennixException(message)
     /** The account was deleted (`auth.account_deleted`). */
     class AccountDeleted(message: String) : SolennixException(message)
     class CompletionBlocked(
@@ -94,7 +105,8 @@ class ApiService @Inject constructor(
                     throw SolennixException.RateLimited(retryAfter, message)
                 }
                 e.response.status == HttpStatusCode.Forbidden -> when (errorBody?.code) {
-                    "auth.account_blocked" -> throw SolennixException.AccountBlocked(message)
+                    "auth.account_blocked", "account_blocked" ->
+                        throw SolennixException.AccountBlocked(message, errorBody?.unlockRequestToken)
                     "auth.account_deleted" -> throw SolennixException.AccountDeleted(message)
                     "plan_limit_exceeded", null -> {
                         // Detect structured plan_limit_exceeded response from backend
@@ -108,9 +120,9 @@ class ApiService @Inject constructor(
                         }
                         throw SolennixException.Server(e.response.status.value, message)
                     }
-                    else -> throw SolennixException.Server(e.response.status.value, message)
+                    else -> throw SolennixException.Server(e.response.status.value, message, errorBody?.code)
                 }
-                else -> throw SolennixException.Server(e.response.status.value, message)
+                else -> throw SolennixException.Server(e.response.status.value, message, errorBody?.code)
             }
         } catch (e: IOException) {
             throw SolennixException.Network(context.getString(R.string.core_network_error_connection), e)

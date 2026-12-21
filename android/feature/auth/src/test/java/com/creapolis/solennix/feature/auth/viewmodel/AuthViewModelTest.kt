@@ -159,13 +159,124 @@ class AuthViewModelTest {
         val fixture = createFixture()
         coEvery {
             fixture.apiService.post<AuthResponse>(eq(Endpoints.LOGIN), any(), any())
-        } throws ApiError.AccountBlocked
+        } throws ApiError.AccountBlocked()
 
         fixture.viewModel.login()
         advanceUntilIdle()
 
         assertEquals("res:${R.string.auth_error_account_blocked}", fixture.viewModel.errorMessage)
         verify { fixture.appContext.getString(R.string.auth_error_account_blocked) }
+    }
+
+    // --- Unlock request for a blocked account (#367) ---
+
+    private val validReason = "Uso Solennix para mi negocio de banquetes, no envié spam."
+
+    private suspend fun blockedFixture(): Fixture {
+        val fixture = createFixture()
+        coEvery {
+            fixture.apiService.post<AuthResponse>(eq(Endpoints.LOGIN), any(), any())
+        } throws ApiError.AccountBlocked(unlockRequestToken = "unlock-tok")
+        return fixture
+    }
+
+    @Test
+    fun `login account blocked with token opens the review form instead of an error`() = runTest(dispatcher) {
+        val fixture = blockedFixture()
+
+        fixture.viewModel.login()
+        advanceUntilIdle()
+
+        assertEquals("unlock-tok", fixture.viewModel.unlockRequestToken)
+        assertNull(fixture.viewModel.errorMessage)
+        assertNull(fixture.viewModel.unlockOutcome)
+    }
+
+    @Test
+    fun `google sign-in of a blocked account also opens the review form`() = runTest(dispatcher) {
+        val fixture = createFixture()
+        coEvery {
+            fixture.apiService.post<AuthResponse>(eq(Endpoints.GOOGLE_AUTH), any(), any())
+        } throws ApiError.AccountBlocked(unlockRequestToken = "google-tok")
+
+        fixture.viewModel.loginWithGoogle("id-token", null)
+        advanceUntilIdle()
+
+        assertEquals("google-tok", fixture.viewModel.unlockRequestToken)
+        assertNull(fixture.viewModel.errorMessage)
+    }
+
+    @Test
+    fun `unlock request sends trimmed reason with the token`() = runTest(dispatcher) {
+        val fixture = blockedFixture()
+        val body = io.mockk.slot<Any>()
+        coEvery {
+            fixture.apiService.post<Any>(eq(Endpoints.UNLOCK_REQUEST), capture(body), any())
+        } returns Unit
+        fixture.viewModel.login()
+        advanceUntilIdle()
+
+        fixture.viewModel.unlockReason = "  $validReason  "
+        fixture.viewModel.submitUnlockRequest()
+        advanceUntilIdle()
+
+        assertEquals(mapOf("token" to "unlock-tok", "reason" to validReason), body.captured)
+        assertEquals(UnlockOutcome.SENT, fixture.viewModel.unlockOutcome)
+    }
+
+    @Test
+    fun `unlock request is not sent with a reason under 20 characters`() = runTest(dispatcher) {
+        val fixture = blockedFixture()
+        fixture.viewModel.login()
+        advanceUntilIdle()
+
+        fixture.viewModel.unlockReason = "muy corto"
+        assertFalse(fixture.viewModel.isUnlockReasonValid)
+        fixture.viewModel.submitUnlockRequest()
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { fixture.apiService.post<Any>(eq(Endpoints.UNLOCK_REQUEST), any(), any()) }
+    }
+
+    @Test
+    fun `unlock request maps backend codes to final states`() = runTest(dispatcher) {
+        val cases = listOf(
+            com.creapolis.solennix.core.network.SolennixException.Server(409, "x", "already_pending") to UnlockOutcome.ALREADY_PENDING,
+            com.creapolis.solennix.core.network.SolennixException.Server(409, "x", "account_not_blocked") to UnlockOutcome.NOT_BLOCKED,
+            com.creapolis.solennix.core.network.SolennixException.Auth("expired") to UnlockOutcome.EXPIRED,
+        )
+        for ((error, expected) in cases) {
+            val fixture = blockedFixture()
+            coEvery {
+                fixture.apiService.post<Any>(eq(Endpoints.UNLOCK_REQUEST), any(), any())
+            } throws error
+            fixture.viewModel.login()
+            advanceUntilIdle()
+
+            fixture.viewModel.unlockReason = validReason
+            fixture.viewModel.submitUnlockRequest()
+            advanceUntilIdle()
+
+            assertEquals(expected, fixture.viewModel.unlockOutcome, error.message)
+        }
+    }
+
+    @Test
+    fun `unlock request rate limit shows an inline error and keeps the form`() = runTest(dispatcher) {
+        val fixture = blockedFixture()
+        coEvery {
+            fixture.apiService.post<Any>(eq(Endpoints.UNLOCK_REQUEST), any(), any())
+        } throws com.creapolis.solennix.core.network.SolennixException.RateLimited(60, "slow down")
+        fixture.viewModel.login()
+        advanceUntilIdle()
+
+        fixture.viewModel.unlockReason = validReason
+        fixture.viewModel.submitUnlockRequest()
+        advanceUntilIdle()
+
+        assertNull(fixture.viewModel.unlockOutcome)
+        assertEquals("res:${R.string.auth_error_rate_limited}", fixture.viewModel.unlockError)
+        assertFalse(fixture.viewModel.isSubmittingUnlock)
     }
 
     @Test

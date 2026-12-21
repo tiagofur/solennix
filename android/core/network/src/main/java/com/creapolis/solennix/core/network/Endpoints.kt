@@ -13,6 +13,7 @@ object Endpoints {
     const val ME = "auth/me"
     const val CHANGE_PASSWORD = "auth/change-password"
     const val GOOGLE_AUTH = "auth/google"
+    const val UNLOCK_REQUEST = "auth/unlock-request"
     const val APPLE_AUTH = "auth/apple"
 
     // Clients
