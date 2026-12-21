@@ -16,6 +16,13 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    # TypeScript 7 drops the compiler API that openapi-typescript uses to
+    # generate src/types/api.ts, so `npm run check` fails (see #1465).
+    # Remove once the migration in #980 lands.
+    ignore:
+      - dependency-name: "typescript"
+        update-types:
+          - "version-update:semver-major"
 
   - package-ecosystem: "npm"
     directory: "/remotion"
