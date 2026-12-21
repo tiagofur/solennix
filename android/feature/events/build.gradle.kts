@@ -73,7 +73,6 @@ dependencies {
     implementation(libs.androidx.window)
 
     // EncryptedSharedPreferences for checklist progress (event IDs are keys)
-    implementation(libs.security.crypto)
 
     // DataStore for view mode persistence
     implementation(libs.datastore.preferences)

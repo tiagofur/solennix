@@ -79,13 +79,18 @@ dependencies {
     ksp(libs.hilt.compiler)
 
     // Security
-    implementation(libs.security.crypto)
+    implementation(libs.tink.android)
     implementation(libs.biometric)
 
     // DataStore
     implementation(libs.datastore.preferences)
 
     // Testing
+    // Instrumented format-compat test only: writes with the deprecated
+    // EncryptedSharedPreferences and reads with TinkEncryptedPrefs (#742).
+    androidTestImplementation(libs.security.crypto)
+    androidTestImplementation(libs.test.ext.junit)
+    androidTestImplementation(libs.test.runner)
     testImplementation(libs.junit.jupiter.api)
     testRuntimeOnly(libs.junit.jupiter.engine)
     testImplementation(libs.junit.jupiter.params)

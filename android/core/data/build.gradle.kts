@@ -48,7 +48,6 @@ dependencies {
     implementation(project(":core:designsystem"))
 
     // EncryptedSharedPreferences (SecurePrefsProvider, #854)
-    implementation(libs.security.crypto)
 
     // DataStore
     implementation(libs.datastore.preferences)
