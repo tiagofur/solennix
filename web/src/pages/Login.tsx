@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useTranslation } from "react-i18next";
-import { api, ApiHttpError } from "../lib/api";
+import { api, ApiHttpError, unlockRequestTokenFrom } from "../lib/api";
 import { useAuth } from "../contexts/AuthContext";
 import {
   Lock,
@@ -25,6 +25,7 @@ import { useTheme } from "../hooks/useTheme";
 import { Logo } from "../components/Logo";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
 import { AppleSignInButton } from "../components/AppleSignInButton";
+import { UnlockRequestPanel } from "../components/UnlockRequestPanel";
 
 export const Login: React.FC = () => {
   const { t } = useTranslation(["auth", "common"]);
@@ -36,6 +37,7 @@ export const Login: React.FC = () => {
   const [resendLoading, setResendLoading] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [unlockToken, setUnlockToken] = useState<string | null>(null);
   const { theme, toggleTheme } = useTheme();
 
   const loginSchema = useMemo(() => z.object({
@@ -73,13 +75,19 @@ export const Login: React.FC = () => {
     setIsLoading(true);
     setError(null);
     setNotice(null);
+    setUnlockToken(null);
     try {
       const normalizedEmail = data.email.trim().toLowerCase();
       await api.post("/auth/login", { email: normalizedEmail, password: data.password });
       await checkAuth();
       navigate("/dashboard");
     } catch (err: any) {
-      if (err instanceof ApiHttpError && err.statusCode === 403 && err.endpoint === "/auth/login") {
+      const token = unlockRequestTokenFrom(err);
+      if (token) {
+        setUnlockToken(token);
+      } else if (err instanceof ApiHttpError && err.code === "account_blocked") {
+        setError(err.message);
+      } else if (err instanceof ApiHttpError && err.statusCode === 403 && err.endpoint === "/auth/login") {
         setNotice(err.message || t("auth:login.verification_required_notice"));
         setError(null);
       } else {
@@ -87,6 +95,18 @@ export const Login: React.FC = () => {
       }
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // Google/Apple: a blocked account gets the same review form (#367).
+  const onProviderError = (message: string, err?: unknown) => {
+    const token = unlockRequestTokenFrom(err);
+    if (token) {
+      setError(null);
+      setNotice(null);
+      setUnlockToken(token);
+    } else {
+      setError(message);
     }
   };
 
@@ -225,6 +245,8 @@ export const Login: React.FC = () => {
                 </Link>
               </p>
             </div>
+
+            {unlockToken && <UnlockRequestPanel key={unlockToken} token={unlockToken} />}
 
             {error && (
               <div
@@ -410,8 +432,8 @@ export const Login: React.FC = () => {
             </div>
 
             <div className="mt-4 space-y-3">
-              <GoogleSignInButton onError={(msg) => setError(msg)} />
-              <AppleSignInButton onError={(msg) => setError(msg)} />
+              <GoogleSignInButton onError={onProviderError} />
+              <AppleSignInButton onError={onProviderError} />
             </div>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs text-text-tertiary">

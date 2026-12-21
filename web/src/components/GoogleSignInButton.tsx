@@ -7,7 +7,8 @@ import { useNavigate } from "react-router-dom";
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 
 interface Props {
-  onError?: (message: string) => void;
+  /** `err` is the original error, e.g. to detect a blocked account (#367). */
+  onError?: (message: string, err?: unknown) => void;
 }
 
 export const GoogleSignInButton: React.FC<Props> = ({ onError }) => {
@@ -33,7 +34,7 @@ export const GoogleSignInButton: React.FC<Props> = ({ onError }) => {
       await checkAuth();
       navigate("/dashboard");
     } catch (err: any) {
-      onErrorRef.current?.(err.message || t("common:auth.sign_in_error_google"));
+      onErrorRef.current?.(err.message || t("common:auth.sign_in_error_google"), err);
     } finally {
       setIsLoading(false);
     }

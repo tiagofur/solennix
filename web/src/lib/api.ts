@@ -50,13 +50,40 @@ export class PlanLimitExceededError extends Error {
 export class ApiHttpError extends Error {
 	readonly statusCode: number;
 	readonly endpoint: string;
+	/** Stable machine-readable `code` from the error body, when the backend sends one. */
+	readonly code?: string;
+	/** Parsed JSON error body (for endpoint-specific fields). */
+	readonly body: Record<string, unknown>;
 
-	constructor(message: string, statusCode: number, endpoint: string) {
+	constructor(
+		message: string,
+		statusCode: number,
+		endpoint: string,
+		body: Record<string, unknown> = {},
+	) {
 		super(message);
 		this.name = "ApiHttpError";
 		this.statusCode = statusCode;
 		this.endpoint = endpoint;
+		this.body = body;
+		this.code = typeof body.code === "string" ? body.code : undefined;
 	}
+}
+
+/**
+ * Token the backend attaches to a blocked sign-in (#367). Present only when the
+ * user proved ownership (correct password or verified Google/Apple identity).
+ */
+export function unlockRequestTokenFrom(err: unknown): string | null {
+	if (
+		err instanceof ApiHttpError &&
+		err.statusCode === 403 &&
+		err.code === "account_blocked" &&
+		typeof err.body.unlock_request_token === "string"
+	) {
+		return err.body.unlock_request_token;
+	}
+	return null;
 }
 
 /**
@@ -261,6 +288,7 @@ class ApiClient {
 				errorData.error || `Request failed with status ${response.status}`,
 				response.status,
 				endpoint,
+				errorData && typeof errorData === "object" ? errorData : {},
 			);
 		}
 
