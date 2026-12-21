@@ -3057,6 +3057,73 @@ func TestAuthHandler_Login_CancelPendingDeletion(t *testing.T) {
 	mockRepo.AssertExpectations(t)
 }
 
+// An admin block (AdminRepo.BlockUser) also sets a future deletion_eligible_at,
+// but records blocked_by. Signing in must not lift it: the user gets the
+// account_blocked 403 with an unlock request token instead (#367).
+func TestAuthHandler_Login_AdminBlock_NotCancelled(t *testing.T) {
+	authService := services.NewAuthService("test-secret-key-32bytes-minimum!!", 1)
+	mockRepo := new(MockFullUserRepo)
+	h := &AuthHandler{userRepo: mockRepo, authService: authService}
+
+	userID := uuid.New()
+	adminID := uuid.New()
+	hash, _ := authService.HashPassword("StrongPass123!")
+	verifiedAt := time.Now()
+	deletionEligible := time.Now().Add(180 * 24 * time.Hour)
+
+	user := &models.User{
+		ID:                 userID,
+		Email:              "adminblocked@test.dev",
+		PasswordHash:       hash,
+		EmailVerifiedAt:    &verifiedAt,
+		Name:               "Admin Blocked",
+		Plan:               "basic",
+		AccountStatus:      repository.AccountStatusBlocked,
+		BlockedBy:          &adminID,
+		DeletionEligibleAt: &deletionEligible,
+	}
+
+	mockRepo.On("GetByEmail", mock.Anything, "adminblocked@test.dev").Return(user, nil)
+
+	body := `{"email":"adminblocked@test.dev","password":"StrongPass123!"}`
+	req := httptest.NewRequest(http.MethodPost, "/api/auth/login", strings.NewReader(body))
+	rr := httptest.NewRecorder()
+
+	h.Login(rr, req)
+
+	assert.Equal(t, http.StatusForbidden, rr.Code)
+	var resp map[string]string
+	require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &resp))
+	assert.Equal(t, "account_blocked", resp["code"])
+	assert.NotEmpty(t, resp["unlock_request_token"])
+	assert.NotContains(t, rr.Body.String(), "access_token")
+	mockRepo.AssertNotCalled(t, "CancelPendingDeletion", mock.Anything, mock.Anything)
+	assert.Equal(t, repository.AccountStatusBlocked, user.AccountStatus)
+}
+
+func TestIsSelfServiceGraceBlock(t *testing.T) {
+	now := time.Now()
+	future := now.Add(time.Hour)
+	past := now.Add(-time.Hour)
+	adminID := uuid.New()
+
+	cases := []struct {
+		name string
+		user models.User
+		want bool
+	}{
+		{"self-deletion in grace", models.User{DeletionEligibleAt: &future}, true},
+		{"grace expired", models.User{DeletionEligibleAt: &past}, false},
+		{"no deletion date", models.User{}, false},
+		{"admin block with future date", models.User{BlockedBy: &adminID, DeletionEligibleAt: &future}, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, isSelfServiceGraceBlock(&tc.user, now))
+		})
+	}
+}
+
 // ---------------------------------------------------------------------------
 // C5 — checkAccountAccess gate tests
 // ---------------------------------------------------------------------------
@@ -3084,6 +3151,36 @@ func TestAuthHandler_CheckAccountAccess_BlockedNoGrace(t *testing.T) {
 	assert.Contains(t, rr.Body.String(), "blocked")
 	mockRepo.AssertExpectations(t) // CancelPendingDeletion must NOT be called
 	assert.Contains(t, rr.Body.String(), "unlock_request_token")
+}
+
+func TestAuthHandler_CheckAccountAccess_AdminBlock_NotCancelled(t *testing.T) {
+	authService := services.NewAuthService("test-secret-key-32bytes-minimum!!", 1)
+	mockRepo := new(MockFullUserRepo)
+	h := &AuthHandler{userRepo: mockRepo, authService: authService}
+
+	adminID := uuid.New()
+	deletionEligible := time.Now().Add(180 * 24 * time.Hour)
+	user := &models.User{
+		ID:                 uuid.New(),
+		Email:              "adminblocked-oauth@test.dev",
+		AccountStatus:      repository.AccountStatusBlocked,
+		BlockedBy:          &adminID,
+		DeletionEligibleAt: &deletionEligible,
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "/", nil)
+	rr := httptest.NewRecorder()
+
+	result := h.checkAccountAccess(rr, req, user)
+
+	assert.False(t, result)
+	assert.Equal(t, http.StatusForbidden, rr.Code)
+	var resp map[string]string
+	require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &resp))
+	assert.Equal(t, "account_blocked", resp["code"])
+	assert.NotEmpty(t, resp["unlock_request_token"])
+	mockRepo.AssertNotCalled(t, "CancelPendingDeletion", mock.Anything, mock.Anything)
+	assert.Equal(t, repository.AccountStatusBlocked, user.AccountStatus)
 }
 
 func TestAuthHandler_CheckAccountAccess_Deleted(t *testing.T) {

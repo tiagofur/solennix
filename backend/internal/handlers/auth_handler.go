@@ -589,7 +589,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		accountStatus = repository.AccountStatusActive
 	}
 	if accountStatus == repository.AccountStatusBlocked {
-		if user.DeletionEligibleAt != nil && user.DeletionEligibleAt.After(time.Now()) {
+		if isSelfServiceGraceBlock(user, time.Now()) {
 			if err := h.userRepo.CancelPendingDeletion(r.Context(), user.ID); err != nil {
 				slog.Error("Failed to cancel pending self-deletion on login", "error", err, "user_id", user.ID)
 				writeAuthI18nError(w, r, http.StatusInternalServerError, "auth.internal_server_error")
@@ -1363,8 +1363,21 @@ func (h *AuthHandler) writeAccountBlocked(w http.ResponseWriter, r *http.Request
 	writeJSON(w, http.StatusForbidden, body)
 }
 
+// isSelfServiceGraceBlock reports whether a blocked user is inside a grace
+// period that signing in is meant to cancel: a self-requested deletion
+// (UserRepo.DeleteOwnAccount) or an inactivity block
+// (UserCleanupRepo.BlockUserForInactivity). Both leave blocked_by NULL. An
+// admin block (AdminRepo.BlockUser) records blocked_by and also sets a future
+// deletion_eligible_at, but it must hold until an admin lifts it, so it never
+// counts as a grace block.
+func isSelfServiceGraceBlock(user *models.User, now time.Time) bool {
+	return user.BlockedBy == nil &&
+		user.DeletionEligibleAt != nil &&
+		user.DeletionEligibleAt.After(now)
+}
+
 // checkAccountAccess enforces the same account_status gate as Login(): it
-// cancels an in-grace pending deletion, blocks "blocked"/"deleted", and writes
+// cancels a self-service grace block (see isSelfServiceGraceBlock), blocks "blocked"/"deleted", and writes
 // the i18n error response. Returns true if the request may proceed.
 func (h *AuthHandler) checkAccountAccess(w http.ResponseWriter, r *http.Request, user *models.User) bool {
 	accountStatus := user.AccountStatus
@@ -1372,7 +1385,7 @@ func (h *AuthHandler) checkAccountAccess(w http.ResponseWriter, r *http.Request,
 		accountStatus = repository.AccountStatusActive
 	}
 	if accountStatus == repository.AccountStatusBlocked {
-		if user.DeletionEligibleAt != nil && user.DeletionEligibleAt.After(time.Now()) {
+		if isSelfServiceGraceBlock(user, time.Now()) {
 			if err := h.userRepo.CancelPendingDeletion(r.Context(), user.ID); err != nil {
 				slog.Error("Failed to cancel pending self-deletion on oauth login", "error", err, "user_id", user.ID)
 				writeAuthI18nError(w, r, http.StatusInternalServerError, "auth.internal_server_error")
