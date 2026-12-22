@@ -28,6 +28,17 @@ describe('aggregateIngredients', () => {
     expect(result[0].cost).toBeCloseTo(19, 5);
   });
 
+  it('reads the flat current_stock the API returns', () => {
+    const result = aggregateIngredients(
+      [
+        { product_id: 'p1', inventory_id: 'i1', quantity_required: 2, ingredient_name: 'Harina', unit: 'kg', unit_cost: 10, type: 'ingredient', current_stock: 36 } as any,
+      ],
+      new Map<string, number>([['p1', 1]]),
+    );
+
+    expect(result[0].currentStock).toBe(36);
+  });
+
   it('uses fallback inventory fields when flat fields are missing', () => {
     const result = aggregateIngredients(
       [

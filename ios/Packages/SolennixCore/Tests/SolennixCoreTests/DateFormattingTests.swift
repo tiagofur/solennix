@@ -294,4 +294,24 @@ final class DateFormattingTests: XCTestCase {
         XCTAssertNotEqual(range.start, "2026-06-01",
             "the UTC range must not collapse to the UTC-6 local month")
     }
+
+    // MARK: - localDayAsServerDay ("today" next to UTC-anchored server days)
+
+    /// From 18:00 in UTC-6 the UTC day is already tomorrow; the user's day is not.
+    func testLocalDayAsServerDayKeepsTheUsersDayInTheEvening() {
+        let mexico = TimeZone(secondsFromGMT: -6 * 3600)!
+        let evening = Date.fromServerDay("2026-12-22")!.addingTimeInterval(30 * 60) // 21 Dec, 18:30
+
+        let today = Date.localDayAsServerDay(for: evening, timeZone: mexico)
+
+        XCTAssertEqual(today, Date.fromServerDay("2026-12-21"))
+        XCTAssertEqual(Date.utcDayFormatter.string(from: evening), "2026-12-22",
+            "sanity: formatting the raw instant in UTC is the bug")
+    }
+
+    func testLocalDayAsServerDayEastOfUTC() {
+        let tokyo = TimeZone(secondsFromGMT: 9 * 3600)!
+        let instant = Date.fromServerDay("2026-12-21")!.addingTimeInterval(16 * 3600) // 22 Dec, 01:00
+        XCTAssertEqual(Date.localDayAsServerDay(for: instant, timeZone: tokyo), Date.fromServerDay("2026-12-22"))
+    }
 }

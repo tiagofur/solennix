@@ -953,6 +953,11 @@ components:
           type: string
           enum: [ingredient, equipment, supply]
           nullable: true
+        current_stock:
+          type: number
+          format: double
+          nullable: true
+          description: Current stock of the joined inventory item, in its own unit.
     ProductIngredientsUpdateRequest:
       type: object
       required:

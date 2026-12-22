@@ -308,6 +308,24 @@ extension Date {
         return f.string(from: Date())
     }
 
+    /// The calendar day the user is living at `instant`, anchored at UTC
+    /// midnight — the same representation `fromServerDay` gives event dates.
+    ///
+    /// Use this, never a raw `Date()`, as "today" when comparing against (or
+    /// defaulting) a server day with UTC-pinned formatters/calendars: from
+    /// 18:00 in UTC-6 the UTC day of `Date()` is already tomorrow.
+    public static func localDayAsServerDay(
+        for instant: Date = Date(),
+        timeZone: TimeZone = .current
+    ) -> Date {
+        var local = Calendar(identifier: .gregorian)
+        local.timeZone = timeZone
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        let day = local.dateComponents([.year, .month, .day], from: instant)
+        return utc.date(from: day) ?? instant
+    }
+
     /// Returns `true` when `serverDay` (a `yyyy-MM-dd` string from the backend)
     /// falls on today in the user's local timezone.
     ///

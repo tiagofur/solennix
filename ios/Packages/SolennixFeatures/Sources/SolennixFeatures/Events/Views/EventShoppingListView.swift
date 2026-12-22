@@ -32,6 +32,7 @@ struct BatchIngredient: Codable {
     let quantityRequired: Double
     let unitCost: Double?
     let type: String?
+    let currentStock: Double?
     let inventory: IngredientInventory?
 
     struct IngredientInventory: Codable {
@@ -308,38 +309,41 @@ public struct EventShoppingListView: View {
                 uniquingKeysWith: { _, last in last }
             )
 
-            var aggregated: [String: AggregatedIngredient] = [:]
-
-            for ing in batchIngredients {
-                guard ing.type == "ingredient" else { continue }
-                let key = ing.inventoryId
-                let qty = productQuantities[ing.productId] ?? 0
-                let name = ing.ingredientName ?? ing.inventory?.ingredientName ?? tr("events.shopping.supply_fallback", "Insumo")
-                let unit = ing.unit ?? ing.inventory?.unit ?? ""
-                let unitCost = ing.unitCost ?? ing.inventory?.unitCost ?? 0
-                let stock = ing.inventory?.currentStock ?? 0
-
-                if var existing = aggregated[key] {
-                    existing.quantityRequired += ing.quantityRequired * Double(qty)
-                    aggregated[key] = existing
-                } else {
-                    aggregated[key] = AggregatedIngredient(
-                        id: key,
-                        name: name,
-                        unit: unit,
-                        quantityRequired: ing.quantityRequired * Double(qty),
-                        unitCost: unitCost,
-                        currentStock: stock
-                    )
-                }
-            }
-
-            ingredients = Array(aggregated.values).sorted { $0.needsToBuy && !$1.needsToBuy }
+            ingredients = Self.aggregate(batchIngredients, productQuantities: productQuantities)
         } catch {
             // Non-fatal: ingredients are supplementary info
         }
 
         isLoadingIngredients = false
+    }
+
+    static func aggregate(
+        _ batchIngredients: [BatchIngredient],
+        productQuantities: [String: Double]
+    ) -> [AggregatedIngredient] {
+        var aggregated: [String: AggregatedIngredient] = [:]
+
+        for ing in batchIngredients {
+            guard ing.type == "ingredient" else { continue }
+            let key = ing.inventoryId
+            let required = ing.quantityRequired * (productQuantities[ing.productId] ?? 0)
+
+            if var existing = aggregated[key] {
+                existing.quantityRequired += required
+                aggregated[key] = existing
+            } else {
+                aggregated[key] = AggregatedIngredient(
+                    id: key,
+                    name: ing.ingredientName ?? ing.inventory?.ingredientName ?? tr("events.shopping.supply_fallback", "Insumo"),
+                    unit: ing.unit ?? ing.inventory?.unit ?? "",
+                    quantityRequired: required,
+                    unitCost: ing.unitCost ?? ing.inventory?.unitCost ?? 0,
+                    currentStock: ing.currentStock ?? ing.inventory?.currentStock ?? 0
+                )
+            }
+        }
+
+        return Array(aggregated.values).sorted { $0.needsToBuy && !$1.needsToBuy }
     }
 
     // MARK: - Helpers

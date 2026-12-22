@@ -175,7 +175,9 @@ public final class DashboardViewModel {
         // Build date range for current month using the shared UTC month-range
         // helper so the boundary matches the server (UTC dates) regardless of
         // device TZ — and is identical to `PlanLimitsManager` (issue #805).
-        let now = Date()
+        // `now` is the user's calendar day anchored in UTC, so in the evening
+        // west of UTC "today" does not jump to tomorrow.
+        let now = Date.localDayAsServerDay()
         let (startStr, endStr) = Date.utcMonthRange(for: now)
 
         var encounteredError = false
@@ -426,7 +428,7 @@ public final class DashboardViewModel {
         }
     }
 
-    private func applyUpdatedEvent(_ updatedEvent: Event, now: Date = Date()) {
+    private func applyUpdatedEvent(_ updatedEvent: Event, now: Date = Date.localDayAsServerDay()) {
         allEvents = replacing(event: updatedEvent, in: allEvents, allowInsert: true)
         eventsThisMonth = replacing(event: updatedEvent, in: eventsThisMonth)
 
@@ -586,7 +588,7 @@ public final class DashboardViewModel {
         return lhs.id < rhs.id
     }
 
-    private static func isUpcomingEvent(_ event: Event, now: Date = Date()) -> Bool {
+    private static func isUpcomingEvent(_ event: Event, now: Date = Date.localDayAsServerDay()) -> Bool {
         // Only confirmed events appear in "Próximos eventos" — must match
         // shouldDisplayInUpcoming so both functions agree on membership.
         guard event.status == .confirmed,
@@ -629,7 +631,7 @@ public final class DashboardViewModel {
             return
         }
 
-        monthlyRevenueTrend = Self.buildTrailingSixMonthTrend(from: points, now: Date())
+        monthlyRevenueTrend = Self.buildTrailingSixMonthTrend(from: points, now: Date.localDayAsServerDay())
     }
 
     /// Build 6 ordered trend points ending at the current month. Missing

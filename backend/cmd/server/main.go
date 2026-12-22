@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/getsentry/sentry-go"
+	"github.com/tiagofur/solennix-backend/internal/bizday"
 	"github.com/tiagofur/solennix-backend/internal/config"
 	"github.com/tiagofur/solennix-backend/internal/database"
 	"github.com/tiagofur/solennix-backend/internal/handlers"
@@ -142,8 +143,10 @@ func main() {
 	if eventTZ, err := time.LoadLocation(cfg.DefaultTimezone); err != nil {
 		slog.Warn("Invalid APP_TIMEZONE for event scheduling; falling back to UTC", "configured", cfg.DefaultTimezone, "error", err)
 		crudHandler.SetEventTimezone(time.UTC)
+		bizday.SetLocation(time.UTC)
 	} else {
 		crudHandler.SetEventTimezone(eventTZ)
+		bizday.SetLocation(eventTZ)
 	}
 	subHandler := handlers.NewSubscriptionHandler(userRepo, subscriptionRepo, eventRepo, paymentRepo, stripeService, rcService, processedWebhookRepo, cfg)
 	subHandler.SetEmailService(emailService)

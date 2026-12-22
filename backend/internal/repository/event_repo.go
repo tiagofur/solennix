@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/tiagofur/solennix-backend/internal/bizday"
 	"github.com/tiagofur/solennix-backend/internal/models"
 )
 
@@ -213,9 +214,9 @@ func (r *EventRepo) GetByIDTx(ctx context.Context, tx pgx.Tx, id, userID uuid.UU
 func (r *EventRepo) GetUpcoming(ctx context.Context, userID uuid.UUID, limit int) ([]models.Event, error) {
 	query := fmt.Sprintf(`SELECT %s, c.name as client_name, c.phone as client_phone
 		FROM events e LEFT JOIN clients c ON e.client_id = c.id
-		WHERE e.user_id = $1 AND e.event_date >= CURRENT_DATE AND e.status = 'confirmed'
+		WHERE e.user_id = $1 AND e.event_date >= $3::date AND e.status = 'confirmed'
 		ORDER BY e.event_date ASC LIMIT $2`, eventSelectFields)
-	rows, err := r.pool.Query(ctx, query, userID, limit)
+	rows, err := r.pool.Query(ctx, query, userID, limit, bizday.Today())
 	if err != nil {
 		return nil, err
 	}
@@ -1411,13 +1412,13 @@ func (r *EventRepo) ListPublicPortfolioCandidates(ctx context.Context, userID uu
 		WHERE e.user_id = $1
 			AND (
 				e.status = 'completed'
-				OR (e.status = 'confirmed' AND e.event_date < CURRENT_DATE)
+				OR (e.status = 'confirmed' AND e.event_date < $2::date)
 			)
 			AND e.photos IS NOT NULL
 			AND jsonb_typeof(e.photos) = 'array'
 			AND jsonb_array_length(e.photos) > 0
 		ORDER BY e.event_date DESC
-		LIMIT 100`, userID)
+		LIMIT 100`, userID, bizday.Today())
 	if err != nil {
 		return nil, fmt.Errorf("list portfolio candidates: %w", err)
 	}

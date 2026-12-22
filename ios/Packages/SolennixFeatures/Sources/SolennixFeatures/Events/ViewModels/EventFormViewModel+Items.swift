@@ -205,11 +205,9 @@ extension EventFormViewModel {
             return
         }
 
-        let dateFormatter = DateFormatter()
-        dateFormatter.dateFormat = "yyyy-MM-dd"
-
         let body: [String: Any] = [
-            "event_date": dateFormatter.string(from: eventDate),
+            // eventDate is UTC-midnight; a local formatter would send the previous day.
+            "event_date": Date.utcDayFormatter.string(from: eventDate),
             "equipment": selectedEquipment.map { [
                 "inventory_id": $0.inventoryId,
                 "quantity": $0.quantity
