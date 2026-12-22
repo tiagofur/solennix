@@ -44,6 +44,14 @@ public protocol EventRepository: AnyObject, Sendable {
     var syncAuthorization: SyncAuthorization { get async }
 }
 
+/// The event was created but its items were not, and the event is still there
+/// (removing it failed, or its items are queued to be sent later).
+/// Carries the id so a retry can update that event instead of creating another.
+public struct EventItemsNotSavedError: Error {
+    public let eventId: String
+    public let underlying: any Error
+}
+
 // MARK: - DefaultEventRepository
 
 /// Concrete `EventRepository`. Holds the three dependencies it fans mutations across
@@ -81,15 +89,64 @@ public final class DefaultEventRepository: EventRepository {
         // API first — mirrors the existing EventFormViewModel+Save two-call sequence
         // (POST /events, then PUT /events/{id}/items) verbatim. No new EventDraft type.
         let event: Event = try await eventAPI.post(Endpoint.events, body: eventBody)
-        let _: EmptyResponse = try await eventAPI.put(Endpoint.eventItems(event.id), body: itemsBody)
+        do {
+            let _: EmptyResponse = try await eventAPI.put(Endpoint.eventItems(event.id), body: itemsBody)
+        } catch APIError.queuedOffline {
+            // The items are queued and will reach this event later: keep it.
+            throw EventItemsNotSavedError(eventId: event.id, underlying: APIError.queuedOffline)
+        } catch {
+            // Without its items the event is an empty duplicate-in-waiting: every
+            // retry would add another. Roll it back in its own task, so leaving
+            // the form does not cancel the cleanup.
+            let api = eventAPI
+            let rollback = Task { try await api.delete(Endpoint.event(event.id)) }
+            if case .failure = await rollback.result {
+                throw EventItemsNotSavedError(eventId: event.id, underlying: error)
+            }
+            throw error
+        }
         try await mirror(event)
         return event
     }
 
     public func update(_ id: String, body: AnyCodable, itemsBody: AnyCodable?) async throws -> Event {
-        let event: Event = try await eventAPI.put(Endpoint.event(id), body: body)
-        if let itemsBody {
-            let _: EmptyResponse = try await eventAPI.put(Endpoint.eventItems(id), body: itemsBody)
+        let event: Event
+        if let itemsBody, case .object(var fields) = body.value {
+            // The server checks total_amount against the lines it has stored, so
+            // the total goes last. Sending it before the new lines made every
+            // edit of an event's products fail. The status goes with it: completing
+            // compares the payments with the total, and confirming deducts the
+            // stored supplies, so both need the new data in place.
+            var totals: [String: AnyCodableValue] = [:]
+            for key in ["total_amount", "tax_amount", "status"] {
+                totals[key] = fields.removeValue(forKey: key)
+            }
+            let saved: Event
+            do {
+                saved = try await eventAPI.put(Endpoint.event(id), body: AnyCodable(object: fields))
+            } catch APIError.queuedOffline {
+                // Queue the rest too. The queue keeps one PUT per path, so the
+                // complete event replaces the partial one and follows the items.
+                do {
+                    let _: EmptyResponse = try await eventAPI.put(Endpoint.eventItems(id), body: itemsBody)
+                } catch APIError.queuedOffline {}
+                let _: Event = try await eventAPI.put(Endpoint.event(id), body: body)
+                throw APIError.queuedOffline
+            }
+            do {
+                let _: EmptyResponse = try await eventAPI.put(Endpoint.eventItems(id), body: itemsBody)
+            } catch APIError.queuedOffline {
+                // Queue the totals and status behind the items.
+                if !totals.isEmpty {
+                    let _: Event = try await eventAPI.put(Endpoint.event(id), body: AnyCodable(object: totals))
+                }
+                throw APIError.queuedOffline
+            }
+            event = totals.isEmpty
+                ? saved
+                : try await eventAPI.put(Endpoint.event(id), body: AnyCodable(object: totals))
+        } else {
+            event = try await eventAPI.put(Endpoint.event(id), body: body)
         }
         try await mirror(event)
         return event

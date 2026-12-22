@@ -469,8 +469,7 @@ struct SupplyRowView: View {
             )
             .frame(width: 80)
             .onChange(of: qtyText) { _, newValue in
-                let normalized = newValue.replacingOccurrences(of: ",", with: ".")
-                if let d = Double(normalized) {
+                if let d = DecimalInput.parse(newValue) {
                     onQuantityChange(d)
                 }
             }
@@ -480,7 +479,7 @@ struct SupplyRowView: View {
         if isInteger {
             qtyText = String(Int(item.quantity.rounded()))
         } else {
-            qtyText = item.quantity > 0 ? String(format: "%g", item.quantity) : ""
+            qtyText = item.quantity > 0 ? DecimalInput.text(item.quantity, maxFractionDigits: 3) : ""
         }
     }
 

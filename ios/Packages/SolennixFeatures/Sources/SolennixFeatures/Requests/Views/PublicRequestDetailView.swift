@@ -344,7 +344,7 @@ public struct PublicRequestDetailView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(RequestsStrings.actionSend) {
                         Task {
-                            guard let amount = Double(quoteAmountText.replacingOccurrences(of: ",", with: ".")) else {
+                            guard let amount = DecimalInput.parse(quoteAmountText) else {
                                 return
                             }
                             let msg = respondMessage.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -365,7 +365,7 @@ public struct PublicRequestDetailView: View {
                             }
                         }
                     }
-                    .disabled(viewModel.actionInFlight || Double(quoteAmountText.replacingOccurrences(of: ",", with: ".")) == nil)
+                    .disabled(viewModel.actionInFlight || DecimalInput.parse(quoteAmountText) == nil)
                 }
             }
         }

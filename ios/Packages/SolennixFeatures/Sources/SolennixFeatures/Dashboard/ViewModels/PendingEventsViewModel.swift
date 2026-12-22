@@ -195,7 +195,7 @@ public final class PendingEventsViewModel {
     @MainActor
     public func registerPayment() async {
         guard let pendingEvent = paymentSheetEvent else { return }
-        guard let amount = Double(paymentAmount.replacingOccurrences(of: ",", with: ".")), amount > 0 else {
+        guard let amount = DecimalInput.parse(paymentAmount), amount > 0 else {
             transientMessage = tr("dashboard.error.invalid_amount", "Monto inválido")
             return
         }

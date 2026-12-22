@@ -73,12 +73,7 @@ struct Step5FinancesView: View {
 
             // Discount value with unit suffix.
             HStack(spacing: Spacing.xs) {
-                TextField(
-                    "0",
-                    value: $viewModel.discount,
-                    format: .number.precision(.fractionLength(2))
-                )
-                .keyboardType(.decimalPad)
+                DecimalField("0", value: $viewModel.discount)
                 .multilineTextAlignment(.trailing)
 
                 Text(viewModel.discountType == .percent ? "%" : "$")

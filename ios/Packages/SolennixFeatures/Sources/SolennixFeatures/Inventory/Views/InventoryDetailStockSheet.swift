@@ -28,8 +28,7 @@ struct InventoryStockAdjustmentSheet: View {
 
                     HStack {
                         Text(InventoryStrings.newStock)
-                        TextField("0", value: $adjustmentQuantity, format: .number)
-                            .keyboardType(.decimalPad)
+                        DecimalField("0", value: $adjustmentQuantity, maxFractionDigits: 3)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 100)
                         Text(item.unit)

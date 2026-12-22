@@ -2,6 +2,12 @@ import Foundation
 import SolennixCore
 import SolennixNetwork
 
+/// A problem found on the device before anything is sent.
+struct EventFormError: LocalizedError {
+    let message: String
+    var errorDescription: String? { message }
+}
+
 extension EventFormViewModel {
     // MARK: - Save
 
@@ -13,6 +19,10 @@ extension EventFormViewModel {
 
         defer { isSaving = false }
 
+        guard !editLoadFailed else {
+            throw saveError(tr("events.form.error.edit_load_failed", "No se pudo cargar el evento completo. Ciérralo y vuelve a abrirlo antes de guardar."))
+        }
+
         // Blocked-date save guard (ADR-4): short-circuit BEFORE building the
         // request body or hitting the network when the selected eventDate falls
         // inside an unavailable range. `unavailableDateFor` compares
@@ -20,10 +30,22 @@ extension EventFormViewModel {
         // ranges — eventDate is UTC-midnight, so a UTC formatter is the correct
         // key and stays in sync with the grid's `isDateBlocked` (LOCAL string
         // of the matching cell). Mirrors Android/Web client-side interception.
-        if unavailableDateFor(eventDate) != nil {
-            errorMessage = tr("events.form.error.unavailable_date", "La fecha seleccionada no está disponible.")
-            HapticsHelper.play(.error)
-            return
+        // It throws so the form stays open; returning looked like a successful
+        // save and lost the changes. An event that keeps its own day may still be
+        // edited, as the server allows.
+        let keepsOriginalDay = isEdit && originalEventDay == Date.utcDayFormatter.string(from: eventDate)
+        if !keepsOriginalDay, unavailableDateFor(eventDate) != nil {
+            throw saveError(tr("events.form.error.unavailable_date", "La fecha seleccionada no está disponible."))
+        }
+
+        // The server rejects extras without a description. Rows left completely
+        // empty are dropped; a priced one needs its description first.
+        let savedExtras = extras.filter { extra in
+            !extra.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                || extra.price != 0 || extra.cost != 0
+        }
+        if savedExtras.contains(where: { $0.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) {
+            throw saveError(tr("events.form.error.extra_description", "Escribe la descripción de cada extra."))
         }
 
         let dateFormatter = DateFormatter()
@@ -42,7 +64,9 @@ extension EventFormViewModel {
         let clampedDiscount: Double
         switch discountType {
         case .percent: clampedDiscount = max(0, min(100, discount))
-        case .fixed:   clampedDiscount = max(0, min(discount, discountableBase))
+        case .fixed:
+            // Without lines there is no base to clamp against.
+            clampedDiscount = keepsStoredTotals ? max(0, discount) : max(0, min(discount, discountableBase))
         }
 
         var body: [String: Any] = [
@@ -119,14 +143,14 @@ extension EventFormViewModel {
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime]
 
-        let itemsBody: [String: Any] = [
+        var itemsBody: [String: Any] = [
             "products": selectedProducts.map { [
                 "product_id": $0.productId,
                 "quantity": $0.quantity,  // send as Double — backend stores float64
                 "unit_price": $0.unitPrice,
                 "discount": $0.discount
             ] },
-            "extras": extras.map { [
+            "extras": savedExtras.map { [
                 "description": $0.description,
                 "cost": $0.cost,
                 "price": $0.price,
@@ -175,11 +199,14 @@ extension EventFormViewModel {
             }
         ]
 
-        // Route the mutation through the EventRepository (ADR-2/ADR-9). The
-        // repository preserves the EXACT two-call body shape verbatim —
-        // POST /events then PUT /events/{id}/items for create, or
-        // PUT /events/{id} then PUT /events/{id}/items for edit — and fans the
-        // write out to the system calendar. No `EventDraft` type is introduced.
+        // Never send an empty list for lines that failed to load.
+        if selectedEquipment.isEmpty, unloadedItemKeys.contains("equipment") { itemsBody["equipment"] = nil }
+        if selectedSupplies.isEmpty, unloadedItemKeys.contains("supplies") { itemsBody["supplies"] = nil }
+        if selectedStaff.isEmpty, unloadedItemKeys.contains("staff") { itemsBody["staff"] = nil }
+
+        // Route the mutation through the EventRepository (ADR-2/ADR-9), which
+        // owns the order of the event and items calls and fans the write out to
+        // the system calendar. No `EventDraft` type is introduced.
         do {
             // Capture the saved event so we can mirror it into the widget cache
             // before posting `.solennixEventUpdated` (#804). The repository
@@ -187,7 +214,7 @@ extension EventFormViewModel {
             // auto-confirmed status, etc.), which is exactly what the cache
             // should hold.
             let saved: Event
-            if isEdit, let editId {
+            if let editId = isEdit ? editId : createdEventId {
                 saved = try await eventRepository.update(
                     editId,
                     body: AnyCodable(body),
@@ -205,6 +232,11 @@ extension EventFormViewModel {
             // handler runs — otherwise the widget stays stale until the next
             // list load / background refresh (#804).
             mirrorEventToCache(saved)
+            createdEventId = nil
+        } catch let error as EventItemsNotSavedError {
+            createdEventId = error.eventId
+            HapticsHelper.play(.error)
+            throw error.underlying
         } catch {
             HapticsHelper.play(.error)
             throw error
@@ -213,6 +245,12 @@ extension EventFormViewModel {
         HapticsHelper.play(.success)
         NotificationCenter.default.post(name: .solennixEventUpdated, object: nil)
         takeSnapshot()
+    }
+
+    /// Local validation failure: nothing was sent and the form must stay open.
+    private func saveError(_ message: String) -> EventFormError {
+        HapticsHelper.play(.error)
+        return EventFormError(message: message)
     }
 
     // MARK: - Step Navigation

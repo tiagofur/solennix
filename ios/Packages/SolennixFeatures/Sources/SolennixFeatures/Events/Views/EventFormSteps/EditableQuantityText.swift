@@ -112,15 +112,13 @@ struct EditableQuantityTextDouble: View {
                 if !focused { text = formatQuantity(newValue) }
             }
             .onChange(of: text) { _, newText in
-                let normalized = newText.replacingOccurrences(of: ",", with: ".")
-                if let parsed = Double(normalized) {
+                if let parsed = DecimalInput.parse(newText) {
                     quantity = parsed
                 }
             }
             .onChange(of: focused) { _, isFocused in
                 if !isFocused {
-                    let normalized = text.replacingOccurrences(of: ",", with: ".")
-                    let parsed = Double(normalized) ?? minValue
+                    let parsed = DecimalInput.parse(text) ?? minValue
                     let clamped = max(minValue, parsed)
                     quantity = clamped
                     text = formatQuantity(clamped)
@@ -132,7 +130,7 @@ struct EditableQuantityTextDouble: View {
     private func formatQuantity(_ value: Double) -> String {
         value.truncatingRemainder(dividingBy: 1) == 0
             ? String(Int(value))
-            : String(format: "%g", value)
+            : DecimalInput.text(value, maxFractionDigits: 3)
     }
 
     private func tr(_ key: String, _ value: String) -> String {

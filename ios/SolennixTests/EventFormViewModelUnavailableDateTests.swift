@@ -166,21 +166,24 @@ final class EventFormViewModelUnavailableDateTests: XCTestCase {
     // MARK: - 4. Save guard (ADR-4)
 
     @MainActor
-    func testSaveGuard_blocksOnBlockedDate_setsError() async throws {
+    func testSaveGuard_blocksOnBlockedDate_throws() async throws {
         let vm = makeVM()
         let dayStr = Date.utcDayFormatter.string(from: vm.eventDate)
         vm.unavailableDates = [
             UnavailableDate(id: "u", userId: "u", startDate: dayStr, endDate: dayStr, reason: "Blocked")
         ]
 
-        // Must short-circuit BEFORE the network: no throw, localized error set.
-        try await vm.save()
-
+        // Must stop BEFORE the network and throw, so the form stays open.
         let expected = FeatureL10n.text(
             "events.form.error.unavailable_date",
             "La fecha seleccionada no está disponible."
         )
-        XCTAssertEqual(vm.errorMessage, expected)
+        do {
+            try await vm.save()
+            XCTFail("save must throw on a blocked date")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, expected)
+        }
     }
 
     @MainActor

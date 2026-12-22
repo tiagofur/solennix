@@ -317,6 +317,37 @@ public final class EventFormViewModel {
     public var isEdit: Bool = false
     public var editId: String?
 
+    /// Server day ("yyyy-MM-dd") the edited event already had. Keeping it is
+    /// always allowed, even when the day was blocked afterwards.
+    var originalEventDay: String?
+
+    /// Totals of an edited event that has a price but no products or extras to
+    /// compute it from. See `keepsStoredTotals`.
+    var storedTotals: StoredTotals?
+
+    struct StoredTotals: Equatable {
+        let total: Double
+        let taxAmount: Double
+    }
+
+    /// True while the event still has no lines: its stored total must be kept,
+    /// because computing it from nothing would overwrite it with zero.
+    var keepsStoredTotals: Bool {
+        storedTotals != nil && selectedProducts.isEmpty && extras.isEmpty
+    }
+
+    /// The event being edited could not be loaded, so saving would overwrite it
+    /// with an incomplete form.
+    var editLoadFailed = false
+
+    /// Line kinds that failed to load. They are left out of the save so the
+    /// server keeps what it has.
+    var unloadedItemKeys: Set<String> = []
+
+    /// Event created by a save whose lines failed and that could not be rolled
+    /// back. The next save updates it instead of creating another one.
+    var createdEventId: String?
+
     // MARK: - Dependencies
 
     public let apiClient: APIClient
@@ -692,9 +723,13 @@ public final class EventFormViewModel {
 
     public var afterDiscount: Double { financialResult.afterDiscount }
 
-    public var taxAmount: Double { financialResult.taxAmount }
+    public var taxAmount: Double {
+        keepsStoredTotals ? (storedTotals?.taxAmount ?? 0) : financialResult.taxAmount
+    }
 
-    public var total: Double { financialResult.total }
+    public var total: Double {
+        keepsStoredTotals ? (storedTotals?.total ?? 0) : financialResult.total
+    }
 
     public var depositAmount: Double {
         total * depositPercent / 100

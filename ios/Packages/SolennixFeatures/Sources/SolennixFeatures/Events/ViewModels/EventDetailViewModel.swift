@@ -389,7 +389,7 @@ public final class EventDetailViewModel {
         // and round to 2 decimals before sending — same policy as tax/total on
         // event save (EventFinancials.round2). Prevents float drift (e.g.
         // "100.005") from being sent raw or rejected by the backend.
-        guard let parsed = Double(paymentAmount.replacingOccurrences(of: ",", with: ".")),
+        guard let parsed = DecimalInput.parse(paymentAmount),
               parsed >= 0.01 else { return }
         let amount = EventFinancials.round2(parsed)
         isSavingPayment = true

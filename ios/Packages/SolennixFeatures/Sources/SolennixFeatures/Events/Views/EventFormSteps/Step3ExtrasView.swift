@@ -202,7 +202,7 @@ private struct ExtraRowView: View {
 
                     currencyField(text: $costText)
                         .onChange(of: costText) { _, newValue in
-                            let d = Double(newValue.replacingOccurrences(of: ",", with: ".")) ?? 0
+                            let d = DecimalInput.parse(newValue) ?? 0
                             onCostChange(d)
                         }
                 }
@@ -222,7 +222,7 @@ private struct ExtraRowView: View {
                             set: { newValue in
                                 guard !extra.excludeUtility else { return }
                                 priceText = newValue
-                                let d = Double(newValue.replacingOccurrences(of: ",", with: ".")) ?? 0
+                                let d = DecimalInput.parse(newValue) ?? 0
                                 onPriceChange(d)
                             }
                         )
@@ -285,8 +285,8 @@ private struct ExtraRowView: View {
     }
 
     private func hydrate(from extra: SelectedExtra) {
-        costText = extra.cost > 0 ? String(format: "%g", extra.cost) : ""
-        priceText = extra.price > 0 ? String(format: "%g", extra.price) : ""
+        costText = extra.cost > 0 ? DecimalInput.text(extra.cost, maxFractionDigits: 3) : ""
+        priceText = extra.price > 0 ? DecimalInput.text(extra.price, maxFractionDigits: 3) : ""
     }
 
     // El fondo/borde lo provee la fila del Form (`.solennixRow()`), por eso

@@ -366,7 +366,7 @@ private struct ProductDiscountField: View {
         .keyboardType(.decimalPad)
         .frame(maxWidth: 140)
         .onChange(of: discountText) { _, newValue in
-            let d = Double(newValue.replacingOccurrences(of: ",", with: ".")) ?? 0
+            let d = DecimalInput.parse(newValue) ?? 0
             viewModel.updateProductDiscount(at: index, discount: d)
         }
         .onAppear { hydrate() }
@@ -376,7 +376,7 @@ private struct ProductDiscountField: View {
     private func hydrate() {
         guard viewModel.selectedProducts.indices.contains(index) else { return }
         let discount = viewModel.selectedProducts[index].discount
-        discountText = discount > 0 ? String(format: "%g", discount) : ""
+        discountText = discount > 0 ? DecimalInput.text(discount, maxFractionDigits: 3) : ""
     }
 
 }
