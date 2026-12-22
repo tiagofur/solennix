@@ -821,20 +821,21 @@ struct InventoryRowContent: View {
     /// Tonal type badge shown in the Todos scope so each row is self-identifying.
     private var typeChip: some View {
         let (icon, color) = typeIconAndColor(item.type)
-        return Label {
-            Text(typeLabel(item.type))
-                .font(.caption2)
-                .fontWeight(.medium)
-        } icon: {
+        // Not a Label: inside a List it reserves an icon column and the text
+        // no longer fits the chip.
+        return HStack(spacing: 4) {
             Image(systemName: icon)
-                .font(.caption2)
-                .accessibilityHidden(true)
+            Text(typeLabel(item.type))
+                .fontWeight(.medium)
+                .lineLimit(1)
         }
+        .font(.caption2)
         .foregroundStyle(color)
         .padding(.horizontal, 6)
         .padding(.vertical, 2)
         .background(color.opacity(0.12))
         .clipShape(Capsule())
+        .fixedSize()
         .accessibilityHidden(true) // type is already in the row's a11y label
     }
 

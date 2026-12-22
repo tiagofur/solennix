@@ -98,6 +98,7 @@ struct Step3ExtrasView: View {
 
                     Spacer()
                 }
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .solennixRow()
@@ -149,7 +150,7 @@ struct Step3ExtrasView: View {
     }
 
     private func formatCurrency(_ value: Double) -> String {
-        "$\(String(format: "%.2f", value))"
+        CommonFormatting.currencyMXN(value)
     }
 }
 

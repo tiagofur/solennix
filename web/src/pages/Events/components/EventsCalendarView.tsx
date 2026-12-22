@@ -312,9 +312,9 @@ export const EventsCalendarView: React.FC<EventsCalendarViewProps> = ({
                       <div className="flex items-center text-xs text-text-secondary">
                         <Clock className="h-3.5 w-3.5 mr-1.5 text-primary opacity-70" aria-hidden="true" />
                         <span className="truncate">
-                          {event.start_time || "—"}
+                          {event.start_time?.slice(0, 5) || "—"}
                           {event.start_time && event.end_time ? " - " : ""}
-                          {event.end_time || ""}
+                          {event.end_time?.slice(0, 5) || ""}
                         </span>
                       </div>
                       <div className="flex items-center text-xs text-text-secondary">

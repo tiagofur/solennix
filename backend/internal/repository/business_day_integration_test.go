@@ -44,6 +44,10 @@ func TestTodayQueriesUseBusinessDay(t *testing.T) {
 	if _, err := pool.Exec(ctx, "UPDATE events SET status = 'confirmed', total_amount = 1000 WHERE user_id = $1", userID); err != nil {
 		t.Fatalf("confirm events: %v", err)
 	}
+	quotedID := seedEvent(t, pool, userID, clientID, today.AddDate(0, 0, 40).Format("2006-01-02"))
+	if _, err := pool.Exec(ctx, "UPDATE events SET status = 'quoted', total_amount = 5000 WHERE id = $1", quotedID); err != nil {
+		t.Fatalf("quote event: %v", err)
+	}
 
 	upcoming, err := NewEventRepo(pool).GetUpcoming(ctx, userID, 10)
 	if err != nil {
@@ -73,8 +77,8 @@ func TestTodayQueriesUseBusinessDay(t *testing.T) {
 	if summary.KPIs.UpcomingEvents != 1 {
 		t.Fatalf("UpcomingEvents = %d, want 1", summary.KPIs.UpcomingEvents)
 	}
-	if len(summary.Forecast) != 1 || summary.Forecast[0].ConfirmedEvents != 1 {
-		t.Fatalf("Forecast = %+v, want one month with one event", summary.Forecast)
+	if len(summary.Forecast) != 1 || summary.Forecast[0].ConfirmedEvents != 1 || summary.Forecast[0].ConfirmedRevenue != 1000 {
+		t.Fatalf("Forecast = %+v, want one month with only the confirmed event", summary.Forecast)
 	}
 }
 

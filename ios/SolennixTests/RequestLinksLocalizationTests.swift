@@ -51,7 +51,7 @@ final class RequestLinksLocalizationTests: XCTestCase {
         )
         XCTAssertEqual(
             RequestsStrings.linkModeAutoQuote,
-            expected(spanish: "Auto cotizacion", english: "Auto quote")
+            expected(spanish: "Auto cotización", english: "Auto quote")
         )
         XCTAssertEqual(
             RequestsStrings.linkModeStandard,
@@ -78,7 +78,7 @@ final class RequestLinksLocalizationTests: XCTestCase {
         )
         XCTAssertEqual(
             RequestsStrings.linkTtlDaysLabel(1),
-            expected(spanish: "1 dia", english: "1 day")
+            expected(spanish: "1 día", english: "1 day")
         )
     }
 }

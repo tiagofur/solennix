@@ -54,7 +54,7 @@ public struct PublicProfilePreviewView: View {
         }
         .navigationTitle(
             viewModel.profile?.displayName
-                ?? FeatureL10n.text("public_profile.preview.title", "Perfil publico")
+                ?? FeatureL10n.text("public_profile.preview.title", "Perfil público")
         )
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -127,7 +127,7 @@ public struct PublicProfilePreviewView: View {
                 }
                 if let loc = profile.location?.formatted, !loc.isEmpty {
                     section(
-                        FeatureL10n.text("public_profile.preview.location", "Ubicacion"),
+                        FeatureL10n.text("public_profile.preview.location", "Ubicación"),
                         content: loc
                     )
                 }

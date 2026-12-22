@@ -53,18 +53,18 @@ public struct QuickClientSheet: View {
                         placeholder: tr("clients.quick.name_placeholder", "Nombre del cliente"),
                         leftIcon: "person",
                         errorMessage: !name.isEmpty && name.trimmingCharacters(in: .whitespacesAndNewlines).count < 2
-                            ? tr("clients.quick.name_error", "Minimo 2 caracteres") : nil,
+                            ? tr("clients.quick.name_error", "Mínimo 2 caracteres") : nil,
                         textContentType: .name,
                         autocapitalization: .words
                     )
 
                     SolennixTextField(
-                        label: tr("clients.quick.phone_label", "Telefono"),
+                        label: tr("clients.quick.phone_label", "Teléfono"),
                         text: $phone,
-                        placeholder: tr("clients.quick.phone_placeholder", "10 digitos"),
+                        placeholder: tr("clients.quick.phone_placeholder", "10 dígitos"),
                         leftIcon: "phone",
                         errorMessage: !phone.isEmpty && phone.filter({ $0.isNumber }).count < 10
-                            ? tr("clients.quick.phone_error", "Minimo 10 digitos") : nil,
+                            ? tr("clients.quick.phone_error", "Mínimo 10 dígitos") : nil,
                         textContentType: .telephoneNumber,
                         keyboardType: .phonePad
                     )

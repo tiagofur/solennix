@@ -300,4 +300,25 @@ final class EventListViewModelTests: XCTestCase {
         //    "Main Hall\nSecond Floor"
         XCTAssertTrue(csv.contains("\"Main Hall\nSecond Floor\""))
     }
+
+    // MARK: - First load
+
+    /// Before the first load finishes, an empty list is unknown rather than empty.
+    func testEmptyListAwaitsFirstLoadUntilEventsArrive() {
+        XCTAssertFalse(viewModel.isLoading)
+        XCTAssertTrue(viewModel.isAwaitingFirstLoad)
+
+        viewModel.events = [makeFirstLoadEvent()]
+        XCTAssertFalse(viewModel.isAwaitingFirstLoad)
+    }
+
+    private func makeFirstLoadEvent() -> Event {
+        Event(
+            id: "1", userId: "u", clientId: "c", eventDate: "2026-07-10",
+            serviceType: "Boda", numPeople: 50, status: .confirmed,
+            discount: 0, discountType: .percent, requiresInvoice: false,
+            taxRate: 0, taxAmount: 0, totalAmount: 1000,
+            createdAt: "2026-07-09T00:00:00Z", updatedAt: "2026-07-09T00:00:00Z"
+        )
+    }
 }

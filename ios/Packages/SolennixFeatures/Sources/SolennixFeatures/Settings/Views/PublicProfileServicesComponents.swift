@@ -19,7 +19,7 @@ struct PublicProfileServicesSection: View {
             } else if viewModel.services.isEmpty {
                 Text(FeatureL10n.text(
                     "settings.public_profile.services_empty",
-                    "Todavía no hay productos activos. Creá productos en tu catálogo primero."
+                    "Todavía no hay productos activos. Crea productos en tu catálogo primero."
                 ))
                 .font(.subheadline)
                 .foregroundStyle(SolennixColors.textSecondary)
@@ -47,7 +47,7 @@ struct PublicProfileServicesSection: View {
         } footer: {
             Text(FeatureL10n.text(
                 "settings.public_profile.services_hint",
-                "Activá los servicios que querés mostrar. Precios e imágenes salen de tus productos."
+                "Activa los servicios que quieres mostrar. Precios e imágenes salen de tus productos."
             ))
         }
     }

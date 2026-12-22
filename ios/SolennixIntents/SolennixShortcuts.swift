@@ -8,11 +8,11 @@ struct SolennixShortcutsProvider: AppShortcutsProvider {
         AppShortcut(
             intent: ShowUpcomingEventsIntent(),
             phrases: [
-                "Mostrar mis proximos eventos en \(.applicationName)",
+                "Mostrar mis próximos eventos en \(.applicationName)",
                 "Que eventos tengo en \(.applicationName)",
-                "Proximos eventos de \(.applicationName)"
+                "Próximos eventos de \(.applicationName)"
             ],
-            shortTitle: "Proximos Eventos",
+            shortTitle: "Próximos Eventos",
             systemImageName: "calendar"
         )
 

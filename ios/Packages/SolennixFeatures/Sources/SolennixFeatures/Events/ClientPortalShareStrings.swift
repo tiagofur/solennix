@@ -8,7 +8,7 @@ enum ClientPortalShareStrings {
     }
     static var loading: String { FeatureL10n.text("events.share.loading", "Cargando…") }
     static var noExpiry: String {
-        FeatureL10n.text("events.share.no_expiry", "Este enlace no tiene vencimiento. Podés deshabilitarlo cuando quieras.")
+        FeatureL10n.text("events.share.no_expiry", "Este enlace no tiene vencimiento. Puedes deshabilitarlo cuando quieras.")
     }
     static var copied: String { FeatureL10n.text("events.share.copied", "Copiado") }
     static var copyLink: String { FeatureL10n.text("events.share.copy_link", "Copiar enlace") }
@@ -23,7 +23,7 @@ enum ClientPortalShareStrings {
     }
     static var generateLink: String { FeatureL10n.text("events.share.generate_link", "Generar enlace para el cliente") }
     static var copyToast: String { FeatureL10n.text("events.share.copy_toast", "Enlace copiado al portapapeles.") }
-    static var generatedToast: String { FeatureL10n.text("events.share.generated_toast", "Enlace generado. Compartilo con tu cliente.") }
+    static var generatedToast: String { FeatureL10n.text("events.share.generated_toast", "Enlace generado. Compártelo con tu cliente.") }
     static var rotatedToast: String { FeatureL10n.text("events.share.rotated_toast", "Enlace rotado. El anterior ya no funciona.") }
     static var disabledToast: String { FeatureL10n.text("events.share.disabled_toast", "Enlace deshabilitado.") }
     static var rotateMessage: String {
@@ -33,7 +33,7 @@ enum ClientPortalShareStrings {
         FeatureL10n.text("events.share.disable_message", "Se va a deshabilitar el enlace para el cliente. ¿Estás seguro?")
     }
     static func shareMessage(_ url: String) -> String {
-        FeatureL10n.format("events.share.share_message", "Hola! Acá podés ver los detalles de tu evento: %@", url)
+        FeatureL10n.format("events.share.share_message", "¡Hola! Aquí puedes ver los detalles de tu evento: %@", url)
     }
     static var loadError: String { FeatureL10n.text("events.share.load_error", "No pudimos cargar el enlace del cliente.") }
     static var generateError: String { FeatureL10n.text("events.share.generate_error", "No pudimos generar el enlace. Intenta de nuevo.") }

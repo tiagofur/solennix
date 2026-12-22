@@ -265,6 +265,8 @@ public struct EventContractPreviewView: View {
         let eventDateFormatted = Self.formatDate(event.eventDate)
         let todayFormatted = Self.formatDate(Date())
 
+        let startTime = event.startTime.map(CommonFormatting.shortTime)
+        let endTime = event.endTime.map(CommonFormatting.shortTime)
         let tokenMap: [(token: String, value: String?)] = [
             ("[Nombre del cliente]", client?.name),
             ("[Teléfono del cliente]", client?.phone),
@@ -272,11 +274,11 @@ public struct EventContractPreviewView: View {
             ("[Dirección del cliente]", client?.address),
             ("[Ciudad del cliente]", client?.city),
             ("[Fecha del evento]", eventDateFormatted),
-            ("[Hora de inicio]", event.startTime),
-            ("[Hora de fin]", event.endTime),
+            ("[Hora de inicio]", startTime),
+            ("[Hora de fin]", endTime),
             ("[Horario del evento]", {
-                if let s = event.startTime, let e = event.endTime { return "\(s) - \(e)" }
-                return event.startTime ?? event.endTime
+                if let s = startTime, let e = endTime { return "\(s) - \(e)" }
+                return startTime ?? endTime
             }()),
             ("[Tipo de servicio]", event.serviceType),
             ("[Número de personas]", "\(event.numPeople)"),

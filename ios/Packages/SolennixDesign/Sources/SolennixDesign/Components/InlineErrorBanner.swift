@@ -79,13 +79,13 @@ public struct InlineErrorBanner: View {
 
 #if DEBUG
 #Preview("Light") {
-    InlineErrorBanner(message: "Revisá tu conexión a internet e intentá de nuevo.") {}
+    InlineErrorBanner(message: "Revisa tu conexión a internet e intenta de nuevo.") {}
         .padding()
         .background(SolennixColors.surfaceGrouped)
 }
 
 #Preview("Dark") {
-    InlineErrorBanner(message: "Revisá tu conexión a internet e intentá de nuevo.") {}
+    InlineErrorBanner(message: "Revisa tu conexión a internet e intenta de nuevo.") {}
         .padding()
         .background(SolennixColors.surfaceGrouped)
         .preferredColorScheme(.dark)

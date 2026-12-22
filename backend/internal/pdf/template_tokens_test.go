@@ -328,6 +328,16 @@ func TestResolveTokens_DepositPercent_FromProfile(t *testing.T) {
 	assert.Contains(t, result, "30%")
 }
 
+func TestResolveTokens_TimesOmitSeconds(t *testing.T) {
+	data := TokenData{
+		Event:   models.Event{StartTime: strPtr("17:00:00"), EndTime: strPtr("23:30:00")},
+		Profile: &models.User{Name: "Test"},
+	}
+	result := ResolveTokens("[Hora de inicio] | [Hora de fin] | [Horario del evento]", data)
+
+	assert.Contains(t, result, "17:00 | 23:30 | 17:00 - 23:30")
+}
+
 func TestResolveTokens_TimeRange_OnlyStart(t *testing.T) {
 	data := TokenData{
 		Event: models.Event{

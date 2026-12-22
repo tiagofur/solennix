@@ -208,7 +208,7 @@ extension View {
 struct KeyboardShortcutsHelpView: View {
     var body: some View {
         List {
-            Section("Navegacion") {
+            Section("Navegación") {
                 shortcutRow(key: "⌘1", description: "Dashboard")
                 shortcutRow(key: "⌘2", description: "Calendario")
                 shortcutRow(key: "⌘3", description: "Clientes")

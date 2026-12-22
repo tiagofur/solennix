@@ -551,7 +551,7 @@ public struct EventListView: View {
     private var iPhoneEventList: some View {
         let filtered = viewModel.filteredEvents
 
-        if viewModel.isLoading && viewModel.events.isEmpty {
+        if viewModel.isAwaitingFirstLoad {
             List {
                 skeletonRows
             }
@@ -679,7 +679,7 @@ public struct EventListView: View {
     private var eventListContent: some View {
         let filtered = viewModel.filteredEvents
 
-        if viewModel.isLoading && viewModel.events.isEmpty {
+        if viewModel.isAwaitingFirstLoad {
             skeletonCards
         } else if let error = viewModel.errorMessage, filtered.isEmpty, !viewModel.isLoading {
             ContentUnavailableView {
@@ -1054,7 +1054,7 @@ public struct EventListView: View {
     /// no start_time is set (all-day events omit time from the anchor).
     private func formattedTimeComponent(_ event: Event) -> String {
         guard let start = event.startTime, !start.isEmpty else { return "" }
-        return String(start.prefix(5))
+        return CommonFormatting.shortTime(start)
     }
 
     /// Legacy helper kept for CSV and any future callers that need the old

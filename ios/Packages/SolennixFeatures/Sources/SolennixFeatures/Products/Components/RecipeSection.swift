@@ -334,7 +334,7 @@ private struct InventoryPickerSheet: View {
 
 #Preview("Recipe Section") {
     RecipeSection(
-        title: "Composicion / Insumos",
+        title: "Composición / Insumos",
         description: "Solo insumos generan costo al producto.",
         items: [
             RecipeItem(inventoryId: "1", quantityRequired: 2, inventoryName: "Harina", unit: "kg", type: .ingredient),

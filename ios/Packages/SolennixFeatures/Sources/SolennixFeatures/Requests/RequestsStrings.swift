@@ -13,7 +13,7 @@ enum RequestsStrings {
     static var emptyMessage: String {
         FeatureL10n.text(
             "requests.empty.message",
-            "Cuando un visitante pida cotizacion desde tu perfil publico, la veras aca."
+            "Cuando un visitante pida cotización desde tu perfil público, la verás aquí."
         )
     }
 
@@ -45,13 +45,13 @@ enum RequestsStrings {
     static var sectionActions: String { FeatureL10n.text("requests.detail.actions", "Acciones") }
 
     static var fieldEmail: String { FeatureL10n.text("requests.field.email", "Email") }
-    static var fieldName: String { FeatureL10n.text("requests.field.name", "Name") }
-    static var fieldType: String { FeatureL10n.text("requests.field.type", "Type") }
-    static var fieldDate: String { FeatureL10n.text("requests.field.date", "Date") }
-    static var fieldLocation: String { FeatureL10n.text("requests.field.location", "Location") }
-    static var fieldGuests: String { FeatureL10n.text("requests.field.guests", "Guests") }
-    static var fieldBudget: String { FeatureL10n.text("requests.field.budget", "Budget") }
-    static var fieldStatus: String { FeatureL10n.text("requests.field.status", "Status") }
+    static var fieldName: String { FeatureL10n.text("requests.field.name", "Nombre") }
+    static var fieldType: String { FeatureL10n.text("requests.field.type", "Tipo") }
+    static var fieldDate: String { FeatureL10n.text("requests.field.date", "Fecha") }
+    static var fieldLocation: String { FeatureL10n.text("requests.field.location", "Lugar") }
+    static var fieldGuests: String { FeatureL10n.text("requests.field.guests", "Invitados") }
+    static var fieldBudget: String { FeatureL10n.text("requests.field.budget", "Presupuesto") }
+    static var fieldStatus: String { FeatureL10n.text("requests.field.status", "Estado") }
 
     static var actionRespond: String { FeatureL10n.text("requests.action.respond", "Responder") }
     static var actionRequestInfo: String { FeatureL10n.text("requests.action.request_info", "Pedir info") }
@@ -61,27 +61,27 @@ enum RequestsStrings {
     static var actionSend: String { FeatureL10n.text("requests.action.send", "Enviar") }
     static var actionCancel: String { FeatureL10n.text("requests.action.cancel", "Cancelar") }
 
-    static var respondTitle: String { FeatureL10n.text("requests.respond.title", "Enviar cotizacion") }
+    static var respondTitle: String { FeatureL10n.text("requests.respond.title", "Enviar cotización") }
     static var respondAmount: String { FeatureL10n.text("requests.respond.amount", "Monto") }
     static var respondCurrency: String { FeatureL10n.text("requests.respond.currency", "Moneda") }
-    static var respondValidUntil: String { FeatureL10n.text("requests.respond.valid_until", "Valida hasta") }
-    static var respondInclusions: String { FeatureL10n.text("requests.respond.inclusions", "Incluye (una por linea)") }
+    static var respondValidUntil: String { FeatureL10n.text("requests.respond.valid_until", "Válida hasta") }
+    static var respondInclusions: String { FeatureL10n.text("requests.respond.inclusions", "Incluye (una por línea)") }
     static var respondMessage: String { FeatureL10n.text("requests.respond.message", "Mensaje (opcional)") }
     static var declineTitle: String { FeatureL10n.text("requests.decline.title", "Declinar solicitud") }
     static var declineReason: String { FeatureL10n.text("requests.decline.reason", "Motivo (opcional)") }
     static var viewEvent: String { FeatureL10n.text("requests.action.view_event", "Ver evento") }
 
-    static var toastResponded: String { FeatureL10n.text("requests.toast.responded", "Cotizacion enviada") }
+    static var toastResponded: String { FeatureL10n.text("requests.toast.responded", "Cotización enviada") }
     static var toastDeclined: String { FeatureL10n.text("requests.toast.declined", "Solicitud declinada") }
-    static var toastInfoRequested: String { FeatureL10n.text("requests.toast.info_requested", "Se pidio mas informacion") }
+    static var toastInfoRequested: String { FeatureL10n.text("requests.toast.info_requested", "Se pidió más información") }
     static var toastConverted: String { FeatureL10n.text("requests.toast.converted", "Evento creado") }
 
-    static var unreadBadgeA11y: String { FeatureL10n.text("requests.a11y.unread", "No leida") }
+    static var unreadBadgeA11y: String { FeatureL10n.text("requests.a11y.unread", "No leída") }
     static var noEventType: String { FeatureL10n.text("requests.fallback.event_type", "Evento") }
-    static var noLocation: String { FeatureL10n.text("requests.fallback.location", "Sin ubicacion") }
+    static var noLocation: String { FeatureL10n.text("requests.fallback.location", "Sin ubicación") }
 
     static var decodingError: String { FeatureL10n.text("requests.error.decoding", "Error procesando respuesta") }
-    static var unauthorizedError: String { FeatureL10n.text("requests.error.unauthorized", "Sesion expirada") }
+    static var unauthorizedError: String { FeatureL10n.text("requests.error.unauthorized", "Sesión expirada") }
     static var unknownError: String { FeatureL10n.text("requests.error.unknown", "Error desconocido") }
 
     static func statusLabel(_ status: PublicRequestStatus) -> String {
@@ -124,7 +124,7 @@ enum RequestsStrings {
     static var linkEmptyMessage: String {
         FeatureL10n.text(
             "requests.links.empty.message",
-            "Genera un link para que tus clientes envien una solicitud de evento."
+            "Genera un link para que tus clientes envíen una solicitud de evento."
         )
     }
     static var linkEmptyAction: String {
@@ -151,7 +151,7 @@ enum RequestsStrings {
         FeatureL10n.text("requests.links.mode.standard", "Solo solicitud")
     }
     static var linkModeAutoQuote: String {
-        FeatureL10n.text("requests.links.mode.auto_quote", "Auto cotizacion")
+        FeatureL10n.text("requests.links.mode.auto_quote", "Auto cotización")
     }
     static var linkModeAutoEvent: String {
         FeatureL10n.text("requests.links.mode.auto_event", "Auto evento")
@@ -170,7 +170,7 @@ enum RequestsStrings {
         FeatureL10n.text("requests.links.sheet.ttl_section", "Vigencia del link")
     }
     static var linkSheetTtlLabel: String {
-        FeatureL10n.text("requests.links.sheet.ttl_label", "Dias de vigencia")
+        FeatureL10n.text("requests.links.sheet.ttl_label", "Días de vigencia")
     }
     static var linkSheetMaxUsesSection: String {
         FeatureL10n.text("requests.links.sheet.max_uses_section", "Usos maximos")
@@ -219,7 +219,7 @@ enum RequestsStrings {
     static func linkDeleteConfirmMessage(label: String) -> String {
         FeatureL10n.format(
             "requests.links.delete.confirm_message",
-            "Se eliminara el link \"%@\". Esta accion no se puede deshacer.",
+            "Se eliminará el link \"%@\". Esta acción no se puede deshacer.",
             label
         )
     }
@@ -234,14 +234,14 @@ enum RequestsStrings {
 
     static func linkTtlDaysLabel(_ count: Int) -> String {
         if count == 1 {
-            return FeatureL10n.text("requests.links.sheet.ttl_day_single", "1 dia")
+            return FeatureL10n.text("requests.links.sheet.ttl_day_single", "1 día")
         }
-        return FeatureL10n.plural("requests.links.sheet.ttl_days_plural", "%lld dias", count: count)
+        return FeatureL10n.plural("requests.links.sheet.ttl_days_plural", "%lld días", count: count)
     }
 
     // MARK: - Product improvements (phone, quick reply, date conflict, presets)
 
-    static var fieldPhone: String { FeatureL10n.text("requests.field.phone", "Telefono") }
+    static var fieldPhone: String { FeatureL10n.text("requests.field.phone", "Teléfono") }
     static var actionWhatsapp: String { FeatureL10n.text("requests.action.whatsapp", "WhatsApp") }
     static var actionEmail: String { FeatureL10n.text("requests.action.email", "Correo") }
     static var conflictBadge: String { FeatureL10n.text("requests.conflict.badge", "Conflicto") }
@@ -251,7 +251,7 @@ enum RequestsStrings {
     }
 
     static var conflictUnavailable: String {
-        FeatureL10n.text("requests.conflict.unavailable", "Esta fecha esta marcada como no disponible.")
+        FeatureL10n.text("requests.conflict.unavailable", "Esta fecha está marcada como no disponible.")
     }
 
     static func conflictUnavailableReason(_ reason: String) -> String {
@@ -259,29 +259,29 @@ enum RequestsStrings {
     }
 
     static func quickReplySubject(_ eventType: String) -> String {
-        FeatureL10n.format("requests.quick_reply.subject", "Solicitud de cotizacion — %@", eventType)
+        FeatureL10n.format("requests.quick_reply.subject", "Solicitud de cotización — %@", eventType)
     }
 
     static func quickReplyBody(name: String, summary: String) -> String {
         FeatureL10n.format(
             "requests.quick_reply.body",
-            "Hola %@, recibimos tu solicitud en Solennix.%@\n\nPodemos revisar los detalles para preparar tu cotizacion?",
+            "Hola %@, recibimos tu solicitud en Solennix.%@\n\n¿Podemos revisar los detalles para preparar tu cotización?",
             name,
             summary
         )
     }
 
     static var linkSheetPresetsSection: String {
-        FeatureL10n.text("requests.links.sheet.presets_section", "Plantilla rapida")
+        FeatureL10n.text("requests.links.sheet.presets_section", "Plantilla rápida")
     }
 
     static func presetLabel(_ eventType: String) -> String {
         switch eventType {
         case "wedding": return FeatureL10n.text("requests.links.preset.wedding", "Boda")
-        case "xv_years": return FeatureL10n.text("requests.links.preset.xv_years", "XV Anos")
+        case "xv_years": return FeatureL10n.text("requests.links.preset.xv_years", "XV Años")
         case "corporate": return FeatureL10n.text("requests.links.preset.corporate", "Corporativo")
-        case "birthday": return FeatureL10n.text("requests.links.preset.birthday", "Cumpleanos")
-        case "graduation": return FeatureL10n.text("requests.links.preset.graduation", "Graduacion")
+        case "birthday": return FeatureL10n.text("requests.links.preset.birthday", "Cumpleaños")
+        case "graduation": return FeatureL10n.text("requests.links.preset.graduation", "Graduación")
         default: return eventType
         }
     }

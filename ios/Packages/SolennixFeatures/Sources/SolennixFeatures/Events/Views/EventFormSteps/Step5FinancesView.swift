@@ -334,8 +334,7 @@ struct Step5FinancesView: View {
     // MARK: - Helpers
 
     private func formatCurrency(_ value: Double) -> String {
-        let prefix = value < 0 ? "-$" : "$"
-        return "\(prefix)\(String(format: "%.2f", abs(value)))"
+        CommonFormatting.currencyMXN(value)
     }
 
     private func tr(_ key: String, _ value: String) -> String {

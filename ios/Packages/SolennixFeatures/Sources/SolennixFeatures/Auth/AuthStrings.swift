@@ -17,10 +17,10 @@ enum AuthStrings {
     static var loginPasswordPlaceholder: String { FeatureL10n.text("auth.login.password_placeholder", "Tu contraseña") }
     static var loginSubmit: String { FeatureL10n.text("auth.login.submit", "Ingresar") }
     static var loginForgotPassword: String { FeatureL10n.text("auth.login.forgot_password", "¿Olvidaste tu contraseña?") }
-    static var loginOrSeparator: String { FeatureL10n.text("auth.login.or_separator", "o continuá con") }
+    static var loginOrSeparator: String { FeatureL10n.text("auth.login.or_separator", "o continúa con") }
     static var loginNoAccount: String { FeatureL10n.text("auth.login.no_account", "¿No tienes cuenta?") }
     static var loginCreateAccount: String { FeatureL10n.text("auth.login.create_account", "Crear cuenta") }
-    static var loginVerificationRequiredNotice: String { FeatureL10n.text("auth.login.verification_required_notice", "Verificá tu correo antes de iniciar sesión") }
+    static var loginVerificationRequiredNotice: String { FeatureL10n.text("auth.login.verification_required_notice", "Verifica tu correo antes de iniciar sesión") }
     static var loginVerificationResent: String { FeatureL10n.text("auth.login.verification_resent", "Te enviamos un nuevo enlace de verificación.") }
 
     // MARK: - Forgot Password
@@ -75,10 +75,10 @@ enum AuthStrings {
     static var registerAnd: String { FeatureL10n.text("auth.register.and", "y") }
     static var registerPrivacyLink: String { FeatureL10n.text("auth.register.privacy_link", "Privacidad") }
     static var registerPrivacyHint: String { FeatureL10n.text("auth.register.privacy_hint", "Abre la política de privacidad en Safari") }
-    static var registerOrSeparator: String { FeatureL10n.text("auth.register.or_separator", "o continuá con") }
+    static var registerOrSeparator: String { FeatureL10n.text("auth.register.or_separator", "o continúa con") }
     static var registerHasAccount: String { FeatureL10n.text("auth.register.has_account", "¿Ya tienes cuenta?") }
     static var registerSignIn: String { FeatureL10n.text("auth.register.sign_in", "Iniciar sesión") }
-    static var registerVerificationSent: String { FeatureL10n.text("auth.register.verification_sent", "Te enviamos un enlace para verificar tu correo. Revisá tu bandeja antes de iniciar sesión.") }
+    static var registerVerificationSent: String { FeatureL10n.text("auth.register.verification_sent", "Te enviamos un enlace para verificar tu correo. Revisa tu bandeja antes de iniciar sesión.") }
 
     // MARK: - Team Invite
     static var teamInviteTitle: String { FeatureL10n.text("auth.team_invite.title", "Activar acceso") }

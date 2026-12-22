@@ -1205,7 +1205,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Limite alcanzado"
+            "value" : "Límite alcanzado"
           }
         }
       }
@@ -1222,7 +1222,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Obten eventos ilimitados, mas clientes y todas las funcionalidades."
+            "value" : "Obtén eventos ilimitados, más clientes y todas las funcionalidades."
           }
         }
       }
@@ -1239,7 +1239,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desbloquea mas con Pro"
+            "value" : "Desbloquea más con Pro"
           }
         }
       }

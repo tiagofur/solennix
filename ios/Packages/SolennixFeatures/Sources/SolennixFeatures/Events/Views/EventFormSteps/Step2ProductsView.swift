@@ -39,6 +39,7 @@ struct Step2ProductsView: View {
 
                         Spacer()
                     }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .solennixRow()
@@ -296,6 +297,7 @@ struct Step2ProductsView: View {
                                     .accessibilityHidden(true)
                             }
                         }
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .solennixRow()
@@ -330,7 +332,7 @@ struct Step2ProductsView: View {
     // MARK: - Helpers
 
     private func formatCurrency(_ value: Double) -> String {
-        "$\(String(format: "%.2f", value))"
+        CommonFormatting.currencyMXN(value)
     }
 
     private func quantityText(_ value: Double) -> String {

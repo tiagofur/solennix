@@ -191,8 +191,8 @@ const buildTokenValues = (
 ): Record<ContractToken, string | undefined> => {
   const providerName = asText(profile?.name);
   const providerBusinessName = asText(profile?.business_name) || providerName;
-  const eventStart = asText(event.start_time);
-  const eventEnd = asText(event.end_time);
+  const eventStart = asText(event.start_time)?.slice(0, 5);
+  const eventEnd = asText(event.end_time)?.slice(0, 5);
   const totalPaid = payments?.reduce((sum, p) => sum + p.amount, 0) || 0;
 
   return {

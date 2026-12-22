@@ -371,7 +371,7 @@ enum ReminderType: String, CaseIterable {
     var title: String {
         switch self {
         case .oneDay:
-            return "Evento manana"
+            return "Evento mañana"
         case .oneHour:
             return "Evento en 1 hora"
         case .thirtyMinutes:

@@ -110,7 +110,7 @@ public struct PremiumButton: View {
 
 #Preview("Premium Button States") {
     VStack(spacing: Spacing.md) {
-        PremiumButton(title: "Iniciar Sesion") {}
+        PremiumButton(title: "Iniciar Sesión") {}
 
         PremiumButton(title: "Cargando...", isLoading: true) {}
 

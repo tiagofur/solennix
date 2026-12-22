@@ -40,6 +40,7 @@ struct Step4AddButton: View {
                 Spacer()
             }
             .padding(Spacing.md)
+            .contentShape(Rectangle())
 
             // En modo `embeddedInForm` la fila del Form provee el fondo —
             // omitimos el chrome (background/clipShape/border) del botón.
@@ -292,7 +293,7 @@ struct Step4EquipmentPickerRow: View {
 }
 
 private func formatCurrency(_ value: Double) -> String {
-    "$\(String(format: "%.2f", value))"
+    CommonFormatting.currencyMXN(value)
 }
 
 // MARK: - Supply Row
@@ -484,7 +485,7 @@ struct SupplyRowView: View {
     }
 
     private func formatCurrency(_ value: Double) -> String {
-        "$\(String(format: "%.2f", value))"
+        CommonFormatting.currencyMXN(value)
     }
 }
 

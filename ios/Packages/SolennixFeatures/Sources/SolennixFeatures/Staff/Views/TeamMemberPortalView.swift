@@ -54,7 +54,7 @@ public struct TeamMemberPortalView: View {
                         } label: {
                             Image(systemName: "rectangle.portrait.and.arrow.right")
                         }
-                        .accessibilityLabel(teamPortalTr("team_portal.close_session_a11y", "Cerrar sesion"))
+                        .accessibilityLabel(teamPortalTr("team_portal.close_session_a11y", "Cerrar sesión"))
                     }
 
                     ToolbarItem(placement: .topBarTrailing) {
@@ -96,9 +96,9 @@ public struct TeamMemberPortalView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if viewModel.assignments.isEmpty {
             ContentUnavailableView {
-                Label(teamPortalTr("team_portal.empty_title", "Todavia no tenes asignaciones"), systemImage: "calendar.badge.clock")
+                Label(teamPortalTr("team_portal.empty_title", "Todavía no tienes asignaciones"), systemImage: "calendar.badge.clock")
             } description: {
-                Text(teamPortalTr("team_portal.empty_message", "Cuando te asignen a un evento, va a aparecer aca con respuesta rapida."))
+                Text(teamPortalTr("team_portal.empty_message", "Cuando te asignen a un evento, va a aparecer aquí con respuesta rápida."))
             }
         } else {
             ScrollView {
@@ -110,7 +110,7 @@ public struct TeamMemberPortalView: View {
                         }
                     }
 
-                    Picker(teamPortalTr("team_portal.section_label", "Seccion"), selection: $section) {
+                    Picker(teamPortalTr("team_portal.section_label", "Sección"), selection: $section) {
                         Text(teamPortalTr("team_portal.my_day", "Mi jornada")).tag(TeamMemberSection.work)
                         Text(teamPortalTr("calendar.title", "Calendario")).tag(TeamMemberSection.calendar)
                     }
@@ -275,15 +275,15 @@ public struct TeamMemberPortalView: View {
         switch kind {
         case .pending:
             title = teamPortalTr("team_portal.pending_response", "Pendientes por responder")
-            emptyText = teamPortalTr("team_portal.no_invitations", "No tenes invitaciones pendientes.")
+            emptyText = teamPortalTr("team_portal.no_invitations", "No tienes invitaciones pendientes.")
             assignments = lists.pending
         case .today:
             title = teamPortalTr("calendar.today", "Hoy")
-            emptyText = teamPortalTr("team_portal.no_today", "No tenes asignaciones para hoy.")
+            emptyText = teamPortalTr("team_portal.no_today", "No tienes asignaciones para hoy.")
             assignments = lists.today
         case .next7Days:
-            title = teamPortalTr("team_portal.next_7_days", "Proximos 7 dias")
-            emptyText = teamPortalTr("team_portal.no_next_7", "No hay asignaciones en los proximos 7 dias.")
+            title = teamPortalTr("team_portal.next_7_days", "Próximos 7 días")
+            emptyText = teamPortalTr("team_portal.no_next_7", "No hay asignaciones en los próximos 7 días.")
             assignments = lists.next7Days
         }
 
@@ -362,7 +362,7 @@ public struct TeamMemberPortalView: View {
             }
 
             TeamPortalAssignmentList(
-                title: teamPortalTr("team_portal.events_of_day", "Eventos del dia"),
+                title: teamPortalTr("team_portal.events_of_day", "Eventos del día"),
                 emptyText: teamPortalTr("team_portal.no_assignments_date", "No hay asignaciones para esta fecha."),
                 assignments: selectedDayAssignments,
                 isResponding: viewModel.isResponding,

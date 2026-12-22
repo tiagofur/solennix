@@ -26,9 +26,9 @@ public enum GoogleSignInError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .missingIDToken:
-            return "No se recibio el token de identidad de Google."
+            return "No se recibió el token de identidad de Google."
         case .cancelled:
-            return "Inicio de sesion con Google cancelado."
+            return "Inicio de sesión con Google cancelado."
         case .failed(let error):
             return "Error en Google Sign In: \(error.localizedDescription)"
         }

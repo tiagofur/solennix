@@ -135,23 +135,19 @@ public struct EventFormView: View {
                 .foregroundStyle(SolennixColors.border)
 
             // Step content
-            TabView(selection: $viewModel.currentStep) {
-                Step1GeneralView(viewModel: viewModel)
-                    .tag(1)
-
-                Step2ProductsView(viewModel: viewModel)
-                    .tag(2)
-
-                Step3ExtrasView(viewModel: viewModel)
-                    .tag(3)
-
-                Step4SuppliesEquipmentView(viewModel: viewModel)
-                    .tag(4)
-
-                Step5FinancesView(viewModel: viewModel)
-                    .tag(5)
+            // Not a paged TabView: its scroll offset could stop between pages
+            // and leave the cards shifted sideways.
+            Group {
+                switch viewModel.currentStep {
+                case 1: Step1GeneralView(viewModel: viewModel)
+                case 2: Step2ProductsView(viewModel: viewModel)
+                case 3: Step3ExtrasView(viewModel: viewModel)
+                case 4: Step4SuppliesEquipmentView(viewModel: viewModel)
+                default: Step5FinancesView(viewModel: viewModel)
+                }
             }
-            .tabViewStyle(.page(indexDisplayMode: .never))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .transition(.opacity)
             .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: viewModel.currentStep)
 
             Divider()

@@ -25,7 +25,7 @@ final class StaffLocalizationTests: XCTestCase {
         XCTAssertEqual(StaffStrings.errorLoadingTitle, expected(spanish: "Error al cargar", english: "Loading error"))
         XCTAssertEqual(StaffStrings.filteredEmptyTitle, expected(spanish: "Sin resultados", english: "No results"))
         XCTAssertEqual(StaffStrings.unexpectedError, expected(spanish: "Ocurrió un error inesperado.", english: "An unexpected error occurred."))
-        XCTAssertEqual(StaffStrings.unexpectedErrorRetry, expected(spanish: "Ocurrió un error inesperado. Intentá de nuevo.", english: "An unexpected error occurred. Try again."))
+        XCTAssertEqual(StaffStrings.unexpectedErrorRetry, expected(spanish: "Ocurrió un error inesperado. Intenta de nuevo.", english: "An unexpected error occurred. Try again."))
         XCTAssertEqual(StaffStrings.notesTitle, expected(spanish: "Notas", english: "Notes"))
         XCTAssertEqual(StaffStrings.membersTitle, expected(spanish: "Miembros", english: "Members"))
         XCTAssertEqual(StaffStrings.deleteAction, expected(spanish: "Eliminar", english: "Delete"))
@@ -49,11 +49,11 @@ final class StaffLocalizationTests: XCTestCase {
         XCTAssertEqual(StaffStrings.searchPrompt, expected(spanish: "Buscar personal", english: "Search staff"))
         XCTAssertEqual(StaffStrings.addAccessibility, expected(spanish: "Agregar personal", english: "Add staff member"))
         XCTAssertEqual(StaffStrings.emptyTitle, expected(spanish: "Sin personal", english: "No staff yet"))
-        XCTAssertEqual(StaffStrings.emptyMessage, expected(spanish: "Agregá a tu primer colaborador para asignarlo a eventos", english: "Add your first staff member to assign them to events"))
+        XCTAssertEqual(StaffStrings.emptyMessage, expected(spanish: "Agrega a tu primer colaborador para asignarlo a eventos", english: "Add your first staff member to assign them to events"))
         XCTAssertEqual(StaffStrings.emptyAction, expected(spanish: "Agregar Personal", english: "Add Staff"))
         XCTAssertEqual(StaffStrings.filteredEmptyMessage, expected(spanish: "No se encontró personal que coincida con tu búsqueda", english: "No staff members matched your search"))
         XCTAssertEqual(StaffStrings.teamsLinkTitle, expected(spanish: "Equipos", english: "Teams"))
-        XCTAssertEqual(StaffStrings.teamsLinkSubtitle, expected(spanish: "Armá cuadrillas para asignarlas de un toque", english: "Group your crew to assign them with a single tap"))
+        XCTAssertEqual(StaffStrings.teamsLinkSubtitle, expected(spanish: "Arma cuadrillas para asignarlas de un toque", english: "Group your crew to assign them with a single tap"))
     }
 
     func testStaffDeleteStringsResolve() {
@@ -61,7 +61,7 @@ final class StaffLocalizationTests: XCTestCase {
         XCTAssertEqual(StaffStrings.deleteTitle, expected(spanish: "Eliminar personal", english: "Delete staff member"))
         XCTAssertEqual(StaffStrings.deletedToast("Juan"), expected(spanish: "Juan eliminado", english: "Juan deleted"))
         XCTAssertEqual(StaffStrings.deleteMessage("Juan"), expected(spanish: "Se eliminará a Juan. Podrás deshacer durante unos segundos.", english: "Remove Juan? You can undo this for a few seconds."))
-        XCTAssertEqual(StaffStrings.deleteConfirmMessage("Juan"), expected(spanish: "¿Estás seguro de que querés eliminar a Juan? Se eliminará del catálogo y de los eventos donde esté asignado. Esta acción no se puede deshacer.", english: "Are you sure you want to delete Juan? They will be removed from the catalog and any assigned events. This action cannot be undone."))
+        XCTAssertEqual(StaffStrings.deleteConfirmMessage("Juan"), expected(spanish: "¿Estás seguro de que quieres eliminar a Juan? Se eliminará del catálogo y de los eventos donde esté asignado. Esta acción no se puede deshacer.", english: "Are you sure you want to delete Juan? They will be removed from the catalog and any assigned events. This action cannot be undone."))
     }
 
     func testStaffDetailStringsResolve() {
@@ -99,9 +99,9 @@ final class StaffLocalizationTests: XCTestCase {
         XCTAssertEqual(StaffStrings.fieldNamePlaceholder, expected(spanish: "Nombre completo", english: "Full name"))
         XCTAssertEqual(StaffStrings.nameMinError, expected(spanish: "Mínimo 2 caracteres", english: "Minimum 2 characters"))
         XCTAssertEqual(StaffStrings.fieldRole, expected(spanish: "Rol", english: "Role"))
-        XCTAssertEqual(StaffStrings.fieldRolePlaceholder, expected(spanish: "Elegí un rol…", english: "Choose a role…"))
+        XCTAssertEqual(StaffStrings.fieldRolePlaceholder, expected(spanish: "Elige un rol…", english: "Choose a role…"))
         XCTAssertEqual(StaffStrings.fieldRoleOther, expected(spanish: "Otro (texto libre)", english: "Other (free text)"))
-        XCTAssertEqual(StaffStrings.fieldRoleCustomPlaceholder, expected(spanish: "Escribí el rol libre", english: "Type the custom role"))
+        XCTAssertEqual(StaffStrings.fieldRoleCustomPlaceholder, expected(spanish: "Escribe el rol libre", english: "Type the custom role"))
         XCTAssertEqual(StaffStrings.fieldRoleHint, expected(spanish: "Rol de trabajo: lo que verá el colaborador en sus asignaciones. El acceso con login se invita aparte.", english: "Work role: what the collaborator will see on their assignments. Login access is invited separately."))
         XCTAssertEqual(StaffStrings.sectionContact, expected(spanish: "Contacto", english: "Contact"))
         XCTAssertEqual(StaffStrings.fieldPhone, expected(spanish: "Teléfono", english: "Phone"))
@@ -112,7 +112,7 @@ final class StaffLocalizationTests: XCTestCase {
         XCTAssertEqual(StaffStrings.sectionNotif, expected(spanish: "Avisos", english: "Notifications"))
         XCTAssertEqual(StaffStrings.notifToggleLabel, expected(spanish: "Avisarle por email al asignarlo a un evento", english: "Notify them by email when assigned to an event"))
         XCTAssertEqual(StaffStrings.notifToggleSubtitle, expected(spanish: "Disponible en planes Pro y Business — envía un aviso con fecha, lugar y rol.", english: "Available in Pro and Business plans — sends an alert with date, location, and role."))
-        XCTAssertEqual(StaffStrings.notifEmailRequired, expected(spanish: "Para activar el aviso necesitás un email válido", english: "A valid email is required to enable notifications"))
+        XCTAssertEqual(StaffStrings.notifEmailRequired, expected(spanish: "Para activar el aviso necesitas un email válido", english: "A valid email is required to enable notifications"))
         XCTAssertEqual(StaffStrings.sectionNotes, expected(spanish: "Notas", english: "Notes"))
     }
 
@@ -124,7 +124,7 @@ final class StaffLocalizationTests: XCTestCase {
         XCTAssertEqual(StaffStrings.teamDeleteTitle, expected(spanish: "Eliminar equipo", english: "Delete team"))
         XCTAssertEqual(StaffStrings.teamsLoading, expected(spanish: "Cargando equipos...", english: "Loading teams..."))
         XCTAssertEqual(StaffStrings.teamsEmptyTitle, expected(spanish: "Sin equipos todavía", english: "No teams yet"))
-        XCTAssertEqual(StaffStrings.teamsEmptyMessage, expected(spanish: "Agrupá a tu equipo de meseros o fotógrafos para asignarlos a un evento con un solo toque.", english: "Group your waiters or photographers to assign them to an event with a single tap."))
+        XCTAssertEqual(StaffStrings.teamsEmptyMessage, expected(spanish: "Agrupa a tu equipo de meseros o fotógrafos para asignarlos a un evento con un solo toque.", english: "Group your waiters or photographers to assign them to an event with a single tap."))
         XCTAssertEqual(StaffStrings.teamsEmptyAction, expected(spanish: "Crear equipo", english: "Create team"))
         XCTAssertEqual(StaffStrings.teamsFilteredEmptyMessage, expected(spanish: "No encontramos equipos que coincidan con tu búsqueda", english: "No teams matched your search"))
         XCTAssertEqual(StaffStrings.teamDeleteMessage("Meseros"), expected(spanish: "Se eliminará el equipo Meseros. Los colaboradores individuales no se borran.", english: "The team Meseros will be deleted. Individual members will not be removed."))
@@ -136,7 +136,7 @@ final class StaffLocalizationTests: XCTestCase {
         XCTAssertEqual(StaffStrings.teamNotFoundMessage, expected(spanish: "No se pudo cargar el equipo", english: "Could not load team"))
         XCTAssertEqual(StaffStrings.teamNavFallback, expected(spanish: "Equipo", english: "Team"))
         XCTAssertEqual(StaffStrings.teamDeleteError, expected(spanish: "Error al eliminar el equipo", english: "Failed to delete team"))
-        XCTAssertEqual(StaffStrings.teamEmptyMembers, expected(spanish: "Este equipo todavía no tiene miembros. Editalo para agregarlos.", english: "This team has no members yet. Edit it to add some."))
+        XCTAssertEqual(StaffStrings.teamEmptyMembers, expected(spanish: "Este equipo todavía no tiene miembros. Edítalo para agregarlos.", english: "This team has no members yet. Edit it to add some."))
         XCTAssertEqual(StaffStrings.memberNoName, expected(spanish: "(sin nombre)", english: "(no name)"))
         XCTAssertEqual(StaffStrings.memberLeadAccessibility, expected(spanish: "Lidera el equipo", english: "Team lead"))
         XCTAssertEqual(StaffStrings.memberCount(1), expected(spanish: "1 miembro", english: "1 member"))
@@ -161,7 +161,7 @@ final class StaffLocalizationTests: XCTestCase {
         XCTAssertEqual(StaffStrings.assistantLoadError, expected(spanish: "No pudimos cargar el panel", english: "Could not load the panel"))
         XCTAssertEqual(StaffStrings.assistantLoadErrorMessage, expected(spanish: "No pudimos cargar el panel del secretario.", english: "We couldn't load the secretary panel."))
         XCTAssertEqual(StaffStrings.assistantEmptyEvents, expected(spanish: "No hay eventos próximos", english: "No upcoming events"))
-        XCTAssertEqual(StaffStrings.assistantEmptyEventsMessage, expected(spanish: "Cuando haya eventos próximos, aparecerán acá con su dotación.", english: "Upcoming events will appear here with their staffing."))
+        XCTAssertEqual(StaffStrings.assistantEmptyEventsMessage, expected(spanish: "Cuando haya eventos próximos, aparecerán aquí con su dotación.", english: "Upcoming events will appear here with their staffing."))
         XCTAssertEqual(StaffStrings.assistantEmptyDirectory, expected(spanish: "Sin personal registrado", english: "No staff registered"))
         XCTAssertEqual(StaffStrings.assistantStaffingTitle, expected(spanish: "Dotación", english: "Staffing"))
         XCTAssertEqual(StaffStrings.assistantNoStaff, expected(spanish: "Sin personal asignado", english: "No staff assigned"))
@@ -189,7 +189,7 @@ final class StaffLocalizationTests: XCTestCase {
         XCTAssertEqual(StaffStrings.addMember, expected(spanish: "Agregar miembro", english: "Add member"))
         XCTAssertEqual(StaffStrings.removeLead, expected(spanish: "Quitar liderazgo", english: "Remove as lead"))
         XCTAssertEqual(StaffStrings.setLead, expected(spanish: "Marcar como líder", english: "Mark as lead"))
-        XCTAssertEqual(StaffStrings.membersFooter, expected(spanish: "Ordenalos como deberían aparecer al asignar el equipo a un evento. El líder se marca con la corona.", english: "Order them as they should appear when assigning the team to an event. The lead is marked with the crown."))
+        XCTAssertEqual(StaffStrings.membersFooter, expected(spanish: "Ordénalos como deberían aparecer al asignar el equipo a un evento. El líder se marca con la corona.", english: "Order them as they should appear when assigning the team to an event. The lead is marked with the crown."))
         XCTAssertEqual(StaffStrings.pickerEmptyMessage, expected(spanish: "Agrega colaboradores en la sección Personal antes de armar equipos", english: "Add staff members in the Staff section before building teams"))
         XCTAssertEqual(StaffStrings.pickerTitle, expected(spanish: "Agregar miembro", english: "Add member"))
     }

@@ -67,6 +67,7 @@ struct Step1GeneralView: View {
                         .foregroundStyle(.tertiary)
                         .accessibilityHidden(true)
                 }
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .solennixRow()
@@ -118,6 +119,7 @@ struct Step1GeneralView: View {
                                     .foregroundStyle(SolennixColors.primary)
                             }
                         }
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .solennixRow()
@@ -184,6 +186,7 @@ struct Step1GeneralView: View {
                         .foregroundStyle(.tertiary)
                         .accessibilityHidden(true)
                 }
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .solennixRow()
@@ -430,6 +433,7 @@ private struct OptionalTimePicker: View {
         } label: {
             if embeddedInForm {
                 rowLabel
+                    .contentShape(Rectangle())
             } else {
                 rowLabel
                     .padding(.horizontal, Spacing.md)

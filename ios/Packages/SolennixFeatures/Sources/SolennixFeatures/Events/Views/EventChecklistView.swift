@@ -69,7 +69,7 @@ public struct EventChecklistView: View {
                         VStack(spacing: Spacing.lg) {
                             if !viewModel.stockItems.isEmpty {
                                 checklistSection(
-                                    title: tr("events.checklist.storage_header", "INSUMOS DE ALMACEN"),
+                                    title: tr("events.checklist.storage_header", "INSUMOS DE ALMACÉN"),
                                     icon: "archivebox",
                                     items: viewModel.stockItems
                                 )
@@ -97,7 +97,7 @@ public struct EventChecklistView: View {
 
                     if !viewModel.stockItems.isEmpty {
                         checklistSection(
-                            title: tr("events.checklist.storage_header", "INSUMOS DE ALMACEN"),
+                            title: tr("events.checklist.storage_header", "INSUMOS DE ALMACÉN"),
                             icon: "archivebox",
                             items: viewModel.stockItems
                         )

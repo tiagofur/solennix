@@ -56,7 +56,7 @@ struct PublicProfilePackagesSection: View {
             }
 
             if viewModel.isPaid, atMax {
-                Text(FeatureL10n.text("settings.public_profile.packages_max", "Ya tenés 6 paquetes."))
+                Text(FeatureL10n.text("settings.public_profile.packages_max", "Ya tienes 6 paquetes."))
                     .font(.caption)
                     .foregroundStyle(SolennixColors.textSecondary)
                     .solennixRow()
@@ -81,7 +81,7 @@ struct PublicProfilePackagesSection: View {
             if viewModel.isPaid {
                 Text(FeatureL10n.text(
                     "settings.public_profile.packages_description",
-                    "Mostrá hasta 6 paquetes o combos en tu página pública."
+                    "Muestra hasta 6 paquetes o combos en tu página pública."
                 ))
             }
         }

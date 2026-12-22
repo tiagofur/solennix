@@ -28,11 +28,11 @@ public enum SubscriptionProvider: String, Codable, Sendable {
     public var fallbackCancelInstructions: String {
         switch self {
         case .stripe:
-            return "Tu suscripción fue realizada desde la web. Para cancelarla, ingresá a solennix.com > Configuración > Suscripción."
+            return "Tu suscripción fue realizada desde la web. Para cancelarla, ingresa a solennix.com > Configuración > Suscripción."
         case .apple:
-            return "Para cancelar, abrí Configuración > tu Apple ID > Suscripciones en tu iPhone o iPad."
+            return "Para cancelar, abre Configuración > tu Apple ID > Suscripciones en tu iPhone o iPad."
         case .google:
-            return "Tu suscripción fue realizada desde Android. Para cancelarla, abrí Google Play Store > Pagos y suscripciones."
+            return "Tu suscripción fue realizada desde Android. Para cancelarla, abre Google Play Store > Pagos y suscripciones."
         }
     }
 
