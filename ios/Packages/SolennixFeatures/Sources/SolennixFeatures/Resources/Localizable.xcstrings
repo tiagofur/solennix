@@ -10582,6 +10582,38 @@
         }
       }
     },
+    "events.form.error.edit_load_failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The full event could not be loaded. Close it and open it again before saving."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo cargar el evento completo. Ciérralo y vuelve a abrirlo antes de guardar."
+          }
+        }
+      }
+    },
+    "events.form.error.extra_description" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write a description for each extra."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe la descripción de cada extra."
+          }
+        }
+      }
+    },
     "events.form.error.retry" : {
       "localizations" : {
         "en" : {

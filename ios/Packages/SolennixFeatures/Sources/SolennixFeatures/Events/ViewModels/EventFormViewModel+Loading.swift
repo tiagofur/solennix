@@ -111,8 +111,20 @@ extension EventFormViewModel {
         isLoading = true
         errorMessage = nil
 
+        editLoadFailed = false
+
         do {
             let event: Event = try await apiClient.get(Endpoint.event(id))
+
+            // Products and extras are required: saving replaces them and
+            // recomputes the total, so a failed load must not read as "none".
+            async let fetchProducts: [EventProduct] = apiClient.get(Endpoint.eventProducts(id))
+            async let fetchExtras: [EventExtra] = apiClient.get(Endpoint.eventExtras(id))
+            let (eventProducts, eventExtras) = try await (fetchProducts, fetchExtras)
+
+            storedTotals = eventProducts.isEmpty && eventExtras.isEmpty && event.totalAmount > 0
+                ? StoredTotals(total: event.totalAmount, taxAmount: event.taxAmount)
+                : nil
 
             clientId = event.clientId
             if let client = clients.first(where: { $0.id == event.clientId }) {
@@ -123,6 +135,7 @@ extension EventFormViewModel {
             // across device timezones when pre-populating the date picker.
             if let date = Date.fromServerDay(event.eventDate) {
                 eventDate = date
+                originalEventDay = Date.utcDayFormatter.string(from: date)
                 // Open the picker on the edited event's month so the blocked
                 // status of that month is immediately visible. (currentMonth is
                 // otherwise anchored to today; nav mutates ONLY currentMonth.)
@@ -147,18 +160,24 @@ extension EventFormViewModel {
 
             // Fault-isolated sub-resource loads: a transient failure on one
             // sub-resource (e.g. staff) does not block the rest of the edit
-            // form. Each defaults to empty on error.
-            async let fetchProducts: [EventProduct] = apiClient.get(Endpoint.eventProducts(id))
-            async let fetchExtras: [EventExtra] = apiClient.get(Endpoint.eventExtras(id))
+            // form. Each defaults to empty on error and is then left out of the
+            // save (`unloadedItemKeys`), so the server keeps it.
             async let fetchEquipment: [EventEquipment] = apiClient.get(Endpoint.eventEquipment(id))
             async let fetchSupplies: [EventSupply] = apiClient.get(Endpoint.eventSupplies(id))
             async let fetchStaff: [EventStaff] = apiClient.get(Endpoint.eventStaff(id))
 
-            let eventProducts = (try? await fetchProducts) ?? []
-            let eventExtras = (try? await fetchExtras) ?? []
-            let eventEquipment = (try? await fetchEquipment) ?? []
-            let eventSupplies = (try? await fetchSupplies) ?? []
-            let eventStaff = (try? await fetchStaff) ?? []
+            let loadedEquipment = try? await fetchEquipment
+            let loadedSupplies = try? await fetchSupplies
+            let loadedStaff = try? await fetchStaff
+
+            unloadedItemKeys = []
+            if loadedEquipment == nil { unloadedItemKeys.insert("equipment") }
+            if loadedSupplies == nil { unloadedItemKeys.insert("supplies") }
+            if loadedStaff == nil { unloadedItemKeys.insert("staff") }
+
+            let eventEquipment = loadedEquipment ?? []
+            let eventSupplies = loadedSupplies ?? []
+            let eventStaff = loadedStaff ?? []
 
             selectedProducts = eventProducts.map { ep in
                 SelectedProduct(
@@ -226,6 +245,7 @@ extension EventFormViewModel {
             isEdit = true
             editId = id
         } catch {
+            editLoadFailed = true
             errorMessage = mapError(error)
         }
 

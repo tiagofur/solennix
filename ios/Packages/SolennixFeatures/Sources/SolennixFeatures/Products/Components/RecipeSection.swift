@@ -216,7 +216,7 @@ struct RecipeItemRow: View {
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 60)
                             .onChange(of: quantityText) { _, newValue in
-                                if let value = Double(newValue) {
+                                if let value = DecimalInput.parse(newValue) {
                                     onUpdateQuantity(value)
                                 }
                             }

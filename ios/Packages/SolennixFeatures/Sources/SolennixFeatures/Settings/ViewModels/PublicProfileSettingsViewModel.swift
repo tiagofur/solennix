@@ -552,7 +552,7 @@ public final class PublicProfileSettingsViewModel {
         defer { isAddingPackage = false }
 
         let inclusions = Self.splitList(newPackageInclusions)
-        let price = Double(newPackagePrice.trimmingCharacters(in: .whitespacesAndNewlines))
+        let price = DecimalInput.parse(newPackagePrice)
         let body = PackageCreateRequest(
             title: title,
             description: newPackageDescription.isEmpty ? nil : newPackageDescription,

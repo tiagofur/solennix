@@ -143,8 +143,7 @@ public struct QuickQuoteView: View {
                             HStack {
                                 Text(QuickQuoteStrings.discount)
                                 Spacer()
-                                TextField("0", value: $viewModel.discountValue, format: .number)
-                                    .keyboardType(.decimalPad)
+                                DecimalField("0", value: $viewModel.discountValue)
                                     .multilineTextAlignment(.trailing)
                                     .frame(maxWidth: 100)
                             }
@@ -325,12 +324,10 @@ public struct QuickQuoteView: View {
             TextField(QuickQuoteStrings.description, text: extra.description)
             
             HStack {
-                TextField(QuickQuoteStrings.cost, value: extra.cost, format: .number)
-                    .keyboardType(.decimalPad)
+                DecimalField(QuickQuoteStrings.cost, value: extra.cost)
                     .textFieldStyle(.roundedBorder)
                 
-                TextField(QuickQuoteStrings.price, value: extra.price, format: .number)
-                    .keyboardType(.decimalPad)
+                DecimalField(QuickQuoteStrings.price, value: extra.price)
                     .textFieldStyle(.roundedBorder)
             }
             

@@ -73,7 +73,7 @@ final class EventFormViewModelRepositoryTests: XCTestCase {
         XCTAssertEqual(stored, SyncedItem(eventID: "new-1", calendarItemIdentifier: "ek-created"))
     }
 
-    // MARK: - Edit path (PUT /events/{id} → PUT /events/{id}/items)
+    // MARK: - Edit path (PUT /events/{id} → PUT /events/{id}/items → PUT totals)
 
     @MainActor
     func testSaveEditRoutesThroughRepositoryUpdate() async throws {
@@ -88,10 +88,10 @@ final class EventFormViewModelRepositoryTests: XCTestCase {
 
         try await vm.save()
 
-        // Edit path: PUT /events/{editId} then PUT /events/{editId}/items.
+        // Edit path: the event, its items, and then the totals.
         let apiCalls = await api.recordedCalls
-        XCTAssertEqual(apiCalls.map(\.verb), ["PUT", "PUT"])
-        XCTAssertEqual(apiCalls.map(\.endpoint), [Endpoint.event("edit-1"), Endpoint.eventItems("edit-1")])
+        XCTAssertEqual(apiCalls.map(\.verb), ["PUT", "PUT", "PUT"])
+        XCTAssertEqual(apiCalls.map(\.endpoint), [Endpoint.event("edit-1"), Endpoint.eventItems("edit-1"), Endpoint.event("edit-1")])
 
         // Update fans out to a system mirror UPDATE (or CREATE if no prior identity).
         let syncCalls = await sync.recordedCalls

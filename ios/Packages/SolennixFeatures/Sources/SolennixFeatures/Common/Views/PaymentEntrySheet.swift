@@ -45,7 +45,7 @@ public struct PaymentEntrySheet: View {
     /// Parsed amount from the text field, handling comma decimal separators.
     /// Returns 0 when the field is empty or cannot be parsed.
     private var parsedAmount: Double {
-        Double(amount.replacingOccurrences(of: ",", with: ".")) ?? 0
+        DecimalInput.parse(amount) ?? 0
     }
 
     public var body: some View {

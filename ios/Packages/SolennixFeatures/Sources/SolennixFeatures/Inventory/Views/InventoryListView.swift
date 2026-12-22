@@ -666,8 +666,7 @@ public struct InventoryListView: View {
                     HStack {
                         Text(InventoryStrings.newStock)
 
-                        TextField("0", value: $viewModel.adjustmentQuantity, format: .number)
-                            .keyboardType(.decimalPad)
+                        DecimalField("0", value: $viewModel.adjustmentQuantity, maxFractionDigits: 3)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 100)
 

@@ -548,8 +548,7 @@ private struct StaffRowView: View {
                     .font(.body)
                     .foregroundStyle(SolennixColors.text)
                     .onChange(of: feeText) { _, newValue in
-                        let normalized = newValue.replacingOccurrences(of: ",", with: ".")
-                        if let d = Double(normalized) {
+                        if let d = DecimalInput.parse(newValue) {
                             onFeeChange(d)
                         }
                     }
@@ -705,7 +704,7 @@ private struct StaffRowView: View {
     }
 
     private func hydrate() {
-        feeText = assignment.feeAmount > 0 ? String(format: "%g", assignment.feeAmount) : ""
+        feeText = assignment.feeAmount > 0 ? DecimalInput.text(assignment.feeAmount, maxFractionDigits: 3) : ""
     }
 }
 

@@ -112,8 +112,7 @@ public struct InventoryFormView: View {
                 HStack {
                     Text(InventoryStrings.currentStockTitle)
                     Spacer()
-                    TextField("0", value: $viewModel.currentStock, format: .number)
-                        .keyboardType(.decimalPad)
+                    DecimalField("0", value: $viewModel.currentStock, maxFractionDigits: 3)
                         .multilineTextAlignment(.trailing)
                         .frame(width: 80)
                 }
@@ -122,8 +121,7 @@ public struct InventoryFormView: View {
                 HStack {
                     Text(InventoryStrings.minimumStockTitle)
                     Spacer()
-                    TextField("0", value: $viewModel.minimumStock, format: .number)
-                        .keyboardType(.decimalPad)
+                    DecimalField("0", value: $viewModel.minimumStock, maxFractionDigits: 3)
                         .multilineTextAlignment(.trailing)
                         .frame(width: 80)
                 }

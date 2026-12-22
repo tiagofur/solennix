@@ -353,8 +353,7 @@ public struct ProductFormView: View {
                 Spacer()
                 Text("$")
                     .foregroundStyle(SolennixColors.textSecondary)
-                TextField("0.00", value: $viewModel.basePrice, format: .number.precision(.fractionLength(0...2)))
-                    .keyboardType(.decimalPad)
+                DecimalField("0.00", value: $viewModel.basePrice)
                     .multilineTextAlignment(.trailing)
                     .frame(width: 80)
             }

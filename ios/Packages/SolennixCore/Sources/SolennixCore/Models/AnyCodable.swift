@@ -9,6 +9,10 @@ public struct AnyCodable: Codable, Sendable, Hashable {
         self.value = AnyCodableValue(value)
     }
 
+    public init(object: [String: AnyCodableValue]) {
+        self.value = .object(object)
+    }
+
     public init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
 
