@@ -102,7 +102,11 @@ class ApiService @Inject constructor(
                 }
                 e.response.status == HttpStatusCode.TooManyRequests -> {
                     val retryAfter = e.response.headers["Retry-After"]?.toIntOrNull()
-                    throw SolennixException.RateLimited(retryAfter, message)
+                    // Android sends no Accept-Language, so the backend text would be English.
+                    throw SolennixException.RateLimited(
+                        retryAfter,
+                        context.getString(R.string.core_network_error_rate_limited)
+                    )
                 }
                 e.response.status == HttpStatusCode.Forbidden -> when (errorBody?.code) {
                     "auth.account_blocked", "account_blocked" ->

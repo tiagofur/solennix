@@ -92,6 +92,11 @@ graph TD
 | `/api/uploads/image` | 5 req/min | 1 minuto |
 | `/api/search` | 30 req/min | 1 minuto |
 | `/api/admin/*` | 30 req/min | 1 minuto |
+| Rutas autenticadas, por usuario (Basic y Pro) | 300 req/min | 1 minuto |
+| Rutas autenticadas, por usuario (Business y Premium) | 500 req/min | 1 minuto |
+
+> [!note] El límite por usuario es anti-abuso
+> No es un límite comercial del plan. Se configura con `USER_RATE_LIMIT_*` y, al superarse, responde `429` con `Retry-After` y un mensaje traducido que no menciona el plan.
 
 > [!note] Algoritmo: Fixed Window Counter
 > Simple pero funcional. No so sofisticado como sliding window o token bucket, pero suficiente para el caso de uso actual. Futuro: migrar a Redis con sliding window.

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="core_network_error_connection">Connection error. Check your internet.</string>
+    <string name="core_network_error_rate_limited">Too many requests in a short time. Please wait a moment and try again.</string>
     <string name="core_network_error_server">Server error (%1$d)</string>
     <string name="core_network_error_unknown">An unexpected error occurred</string>
     <string name="event_day_notification_channel_name">Event day</string>

@@ -281,7 +281,7 @@
         "blocked": "Cuenta bloqueada",
         "account_blocked": "Cuenta bloqueada",
         "account_deleted": "Cuenta eliminada",
-        "user_plan_limit_exceeded": "Límite del plan del usuario alcanzado",
+        "user_plan_limit_exceeded": "Demasiadas peticiones en un minuto (no es un límite de eventos, clientes ni productos)",
         "refresh_user_not_found": "Usuario no encontrado al refrescar token",
         "refresh_user_lookup_failed": "Refresh: error al consultar usuario (transitorio)",
         "refresh_account_blocked": "Cuenta bloqueada durante refresco",

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/tiagofur/solennix-backend/internal/i18n"
 )
 
 type userVisitor struct {
@@ -18,9 +19,11 @@ type userVisitor struct {
 }
 
 // PlanLimits defines rate limits per subscription plan (requests per window).
+// This is an anti-abuse guard, not a product limit: every plan must have enough
+// headroom for normal use of the apps, which issue several requests per screen.
 var PlanLimits = map[string]int{
-	"basic":    60,  // 60 requests per minute
-	"pro":      200, // 200 requests per minute
+	"basic":    300, // 300 requests per minute
+	"pro":      300, // 300 requests per minute
 	"business": 500, // 500 requests per minute
 	"premium":  500, // legacy — kept so pre-existing premium rows keep their limits
 }
@@ -113,7 +116,7 @@ func UserRateLimit(resolver PlanResolver, window time.Duration) func(http.Handle
 				w.Header().Set("Retry-After", strconv.Itoa(secs))
 				w.Header().Set("X-RateLimit-Limit", fmt.Sprintf("%d", maxRequests))
 				w.Header().Set("X-RateLimit-Remaining", "0")
-				writeAuthError(w, http.StatusTooManyRequests, "Rate limit exceeded for your plan. Upgrade for higher limits.")
+				writeAuthError(w, http.StatusTooManyRequests, i18n.Message(r.Context(), "rate_limit.too_many_requests"))
 				return
 			}
 			mu.Unlock()
