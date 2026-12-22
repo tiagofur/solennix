@@ -12,6 +12,7 @@ import { eventService } from "@/services/eventService";
 import { productService } from "@/services/productService";
 import { useAuth } from "@/hooks/useAuth";
 import { ArrowLeft, Info, Package, Sparkles, ShoppingCart, DollarSign } from "lucide-react";
+import { ApiHttpError } from "@/lib/api";
 import { logError } from "@/lib/errorHandler";
 import { productUnitCostFromIngredients } from "@/lib/EventFinancials";
 import { isoToLocalHHmm, serializeShift, isValidUuid } from "@/lib/eventShifts";
@@ -180,6 +181,8 @@ export const EventForm: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isStepLoading, setIsStepLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Event created by a failed save that could not be removed: a retry reuses it.
+  const [createdEventId, setCreatedEventId] = useState<string | null>(null);
 
   // Dropdown data via React Query (cached, shared)
   const { data: clientsRaw = [] } = useClients();
@@ -988,41 +991,50 @@ export const EventForm: React.FC = () => {
       // confirming deducts the new supplies.
       const { status, tax_amount, total_amount, ...details } = payload;
 
-      let eventId = id;
+      const staffPayload = selectedStaff
+        .filter((s) => s.staff_id)
+        .map((s, index) => {
+          const trimmedId = s.staff_id.trim();
+          if (!isValidUuid(trimmedId)) {
+            throw new Error(`Personal #${index + 1}: ID inválido`);
+          }
+          if (s.fee_amount != null && s.fee_amount < 0) {
+            throw new Error(`Personal #${index + 1}: El pago no puede ser negativo`);
+          }
 
-      if (id) {
-        await eventService.update(id, details);
-      } else {
+          const shift = serializeShift(eventDateValue, s.shift_start, s.shift_end);
+          return {
+            staffId: trimmedId,
+            feeAmount: s.fee_amount,
+            roleOverride: s.role_override || null,
+            notes: s.notes || null,
+            shiftStart: shift.shiftStart,
+            shiftEnd: shift.shiftEnd,
+            status: s.status, // null = preserve current value on upsert
+          };
+        });
+
+      let savedId = id ?? createdEventId;
+      if (savedId) {
+        try {
+          await eventService.update(savedId, details);
+        } catch (err) {
+          // The earlier removal did reach the server: create it again.
+          if (id || !(err instanceof ApiHttpError) || err.statusCode !== 404) throw err;
+          setCreatedEventId(null);
+          savedId = null;
+        }
+      }
+
+      let eventId = savedId;
+      if (!eventId) {
         const newEvent = await eventService.create(payload);
         if (!newEvent || !newEvent.id)
           throw new Error(t("events:form.error_create"));
         eventId = newEvent.id;
       }
 
-      if (eventId) {
-        const staffPayload = selectedStaff
-          .filter((s) => s.staff_id)
-          .map((s, index) => {
-            const trimmedId = s.staff_id.trim();
-            if (!isValidUuid(trimmedId)) {
-              throw new Error(`Personal #${index + 1}: ID inválido`);
-            }
-            if (s.fee_amount != null && s.fee_amount < 0) {
-              throw new Error(`Personal #${index + 1}: El pago no puede ser negativo`);
-            }
-
-            const shift = serializeShift(eventDateValue, s.shift_start, s.shift_end);
-            return {
-              staffId: trimmedId,
-              feeAmount: s.fee_amount,
-              roleOverride: s.role_override || null,
-              notes: s.notes || null,
-              shiftStart: shift.shiftStart,
-              shiftEnd: shift.shiftEnd,
-              status: s.status, // null = preserve current value on upsert
-            };
-          });
-
+      try {
         await eventService.updateItems(
           eventId,
           selectedProducts.map((p) => ({
@@ -1054,17 +1066,29 @@ export const EventForm: React.FC = () => {
             : undefined,
           staffLoaded ? staffPayload : undefined,
         );
+      } catch (err) {
+        if (!savedId) {
+          // Without its items the new event is an empty one, and every retry
+          // would add another. Remove it, or keep it for the retry.
+          try {
+            await eventService.delete(eventId);
+          } catch (deleteErr) {
+            logError("Error removing the unsaved event", deleteErr);
+            setCreatedEventId(eventId);
+          }
+        }
+        throw err;
       }
 
-      if (id) {
+      if (savedId) {
         try {
-          await eventService.update(id, { status, tax_amount, total_amount });
+          await eventService.update(savedId, { status, tax_amount, total_amount });
         } catch (err) {
           // The status can be refused (completing with a pending balance, say)
           // when the new lines are already stored. Save the totals without it:
           // with the old total the event could later be completed as fully paid.
           await eventService
-            .update(id, { tax_amount, total_amount })
+            .update(savedId, { tax_amount, total_amount })
             .catch((totalsErr) => logError("Error saving event totals", totalsErr));
           const { queryClient } = await import("@/lib/queryClient");
           queryClient.invalidateQueries({ queryKey: ["events"] });

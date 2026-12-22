@@ -6,6 +6,7 @@ import { eventService } from '../../services/eventService';
 import { clientService } from '../../services/clientService';
 import { productService } from '../../services/productService';
 import { inventoryService } from '../../services/inventoryService';
+import { ApiHttpError } from '../../lib/api';
 import { logError } from '../../lib/errorHandler';
 import { addDays, format } from 'date-fns';
 import { localToday, parseLocalDate } from '../../lib/dateUtils';
@@ -201,6 +202,7 @@ vi.mock('../../services/eventService', () => ({
     getEquipment: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
+    delete: vi.fn(),
     updateItems: vi.fn(),
     checkEquipmentConflicts: vi.fn(),
     getEquipmentSuggestions: vi.fn(),
@@ -1073,6 +1075,79 @@ describe('EventForm', () => {
       expect(screen.getByText('Save failed')).toBeInTheDocument();
     });
     expect(logError).toHaveBeenCalledWith('Error saving event', expect.any(Error));
+  });
+
+  describe('when the items of a new event cannot be saved', () => {
+    let stored: string[];
+
+    beforeEach(() => {
+      stored = [];
+      let created = 0;
+      (eventService.create as any).mockReset().mockImplementation(async () => {
+        const id = `event-${++created}`;
+        stored.push(id);
+        return { id };
+      });
+      (eventService.update as any).mockReset().mockImplementation(async (id: string) => {
+        if (!stored.includes(id)) throw new ApiHttpError('Event not found', 404, `/events/${id}`);
+        return { id };
+      });
+      (eventService.delete as any).mockReset().mockImplementation(async (id: string) => {
+        stored = stored.filter((other) => other !== id);
+      });
+      (eventService.updateItems as any).mockReset().mockResolvedValue({});
+      (eventService.updateItems as any).mockRejectedValueOnce(new Error('Items failed'));
+    });
+
+    const saveOnce = async () => {
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /Guardar Evento/i }));
+      });
+    };
+
+    const failFirstSave = async () => {
+      render(<EventForm />);
+      for (const step of ['EVENT_PRODUCTS', 'EVENT_EXTRAS', 'EVENT_EQUIPMENT', 'EVENT_FINANCIALS']) {
+        const next = screen.getByRole('button', { name: /Siguiente/i });
+        await waitFor(() => expect(next).not.toBeDisabled());
+        await act(async () => { fireEvent.click(next); });
+        await screen.findByText(step);
+      }
+      await saveOnce();
+      expect(await screen.findByText('Items failed')).toBeInTheDocument();
+    };
+
+    it('removes the new event, so retrying does not leave a duplicate', async () => {
+      await failFirstSave();
+      expect(stored).toEqual([]);
+
+      await saveOnce();
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/events/event-2/summary'));
+      expect(stored).toEqual(['event-2']);
+    });
+
+    it('reuses the new event on retry when it could not be removed', async () => {
+      (eventService.delete as any).mockRejectedValue(new Error('offline'));
+      await failFirstSave();
+
+      await saveOnce();
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/events/event-1/summary'));
+      expect(stored).toEqual(['event-1']);
+      expect((eventService.update as any).mock.calls.at(-1)[1]).toHaveProperty('total_amount');
+    });
+
+    it('creates it again when it was removed after all', async () => {
+      // The server deleted it, but the answer was lost.
+      (eventService.delete as any).mockImplementation(async (id: string) => {
+        stored = stored.filter((other) => other !== id);
+        throw new Error('offline');
+      });
+      await failFirstSave();
+
+      await saveOnce();
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/events/event-2/summary'));
+      expect(stored).toEqual(['event-2']);
+    });
   });
 
   it('handles the handleClientCreated callback (line 350-356)', async () => {
