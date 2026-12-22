@@ -1,3 +1,4 @@
+import { useFormContext } from 'react-hook-form';
 import { render, screen, fireEvent, waitFor } from '@tests/customRender';
 import { EventForm } from './EventForm';
 import { eventService } from '../../services/eventService';
@@ -14,6 +15,7 @@ const server = vi.hoisted(() => ({
   products: [] as any[],
   extras: [] as any[],
   calls: [] as { name: string; body?: Record<string, any> }[],
+  paid: 0,
 }));
 
 const lineTotal = () => {
@@ -47,6 +49,10 @@ vi.mock('../../services/eventService', () => ({
           `total_amount mismatch: client sent ${body.total_amount} but server computed ${computed} from line items`,
         );
       }
+      if (body.status === 'completed' && server.paid < server.event.total_amount) {
+        server.event = previous;
+        throw new Error('No se puede completar');
+      }
       return server.event;
     }),
     updateItems: vi.fn(async (_id: string, products: any[], extras: any[]) => {
@@ -77,7 +83,18 @@ vi.mock('../../hooks/usePlanLimits', () => ({
 }));
 vi.mock('../../components/Breadcrumb', () => ({ Breadcrumb: () => null }));
 
-vi.mock('./components/EventGeneralInfo', () => ({ EventGeneralInfo: () => <div>GENERAL</div> }));
+vi.mock('./components/EventGeneralInfo', () => ({
+  EventGeneralInfo: () => {
+    const { setValue, watch } = useFormContext();
+    return (
+      <div>
+        <span>GENERAL</span>
+        <span>STATUS {watch('status')}</span>
+        <button type="button" onClick={() => setValue('status', 'completed')}>complete</button>
+      </div>
+    );
+  },
+}));
 vi.mock('./components/EventEquipment', () => ({ EventEquipment: () => <div>EQUIPMENT</div> }));
 vi.mock('./components/EventSupplies', () => ({ EventSupplies: () => null }));
 vi.mock('./components/EventProducts', () => ({
@@ -138,6 +155,7 @@ describe('EventForm totals when editing', () => {
     vi.mocked(eventService.getEquipment).mockResolvedValue([]);
     vi.mocked(staffService.getByEvent).mockResolvedValue([]);
     server.calls = [];
+    server.paid = 0;
     server.extras = [];
     server.products = [{ productId: 'p1', quantity: 1, unitPrice: 1000, discount: 0 }];
     server.event = {
@@ -176,6 +194,27 @@ describe('EventForm totals when editing', () => {
       expect(server.calls[0].body).not.toHaveProperty(field);
       expect(server.calls[2].body).toHaveProperty(field);
     }
+  });
+
+  it('keeps the new total when the server refuses to complete the event', async () => {
+    server.paid = 1000;
+    server.event = { ...server.event, status: 'confirmed' };
+    render(<EventForm />);
+    await screen.findByText('STATUS confirmed');
+    fireEvent.click(screen.getByText('complete'));
+    await screen.findByText('STATUS completed');
+    await goTo(/PRODUCTS 1/);
+    fireEvent.click(screen.getByText('double'));
+    await goTo(/EXTRAS 0/);
+    await goTo(/EQUIPMENT/);
+    fireEvent.click(await screen.findByRole('button', { name: /Siguiente/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Guardar Evento/i }));
+
+    expect(await screen.findByText(/No se puede completar/)).toBeInTheDocument();
+    // The lines are already stored: with the old total the event would look paid.
+    expect(server.event.total_amount).toBe(2000);
+    expect(server.event.status).toBe('confirmed');
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('saves an added extra', async () => {

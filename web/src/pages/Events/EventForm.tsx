@@ -1057,7 +1057,19 @@ export const EventForm: React.FC = () => {
       }
 
       if (id) {
-        await eventService.update(id, { status, tax_amount, total_amount });
+        try {
+          await eventService.update(id, { status, tax_amount, total_amount });
+        } catch (err) {
+          // The status can be refused (completing with a pending balance, say)
+          // when the new lines are already stored. Save the totals without it:
+          // with the old total the event could later be completed as fully paid.
+          await eventService
+            .update(id, { tax_amount, total_amount })
+            .catch((totalsErr) => logError("Error saving event totals", totalsErr));
+          const { queryClient } = await import("@/lib/queryClient");
+          queryClient.invalidateQueries({ queryKey: ["events"] });
+          throw err;
+        }
       }
 
       const { queryClient } = await import("@/lib/queryClient");

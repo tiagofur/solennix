@@ -160,6 +160,26 @@ final class EventDataLossTests: XCTestCase {
     }
 
     @MainActor
+    func testRefusedStatusStillSavesTheNewTotal() async throws {
+        let api = ScriptedEventAPI(
+            event: Self.event(),
+            error: APIError.eventCompletionBlocked(message: "pendiente", remaining: 1000, currency: "MXN"),
+            refusingStatus: true
+        )
+        let vm = makeForm(api)
+        vm.isEdit = true
+        vm.editId = "e1"
+        vm.status = .completed
+        vm.selectedProducts = [SelectedProduct(productId: "p1", quantity: 2, unitPrice: 1000)]
+
+        await assertThrows { try await vm.save() }
+
+        let last = await api.body(of: "PUT /events/e1")
+        XCTAssertEqual(last?["total_amount"] as? Double, 2000, "the new lines are stored: the total must match them")
+        XCTAssertNil(last?["status"])
+    }
+
+    @MainActor
     func testOfflineEditQueuesTheItemsAndThenTheWholeEvent() async throws {
         let api = ScriptedEventAPI(
             event: Self.event(),
@@ -293,11 +313,13 @@ private actor ScriptedEventAPI: EventAPI {
 
     private let event: Event
     private let error: any Error
+    private let refusingStatus: Bool
     private var failing: Set<String>
     private var recorded: [(call: String, body: Data?)] = []
 
-    init(event: Event, failing: Set<String> = [], error: (any Error)? = nil) {
+    init(event: Event, failing: Set<String> = [], error: (any Error)? = nil, refusingStatus: Bool = false) {
         self.event = event
+        self.refusingStatus = refusingStatus
         self.error = error ?? Failure()
         self.failing = failing
     }
@@ -317,6 +339,7 @@ private actor ScriptedEventAPI: EventAPI {
     private func record(_ call: String, _ body: Data? = nil) throws {
         recorded.append((call, body))
         if failing.contains(call) { throw error }
+        if refusingStatus, self.body(of: call)?["status"] != nil { throw error }
     }
 
     func get<T: Decodable>(_ endpoint: String, params: [String: String]?) async throws -> T {

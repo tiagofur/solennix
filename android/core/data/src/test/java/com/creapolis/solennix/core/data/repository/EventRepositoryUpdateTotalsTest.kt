@@ -58,6 +58,7 @@ class EventRepositoryUpdateTotalsTest {
     private val calls = mutableListOf<String>()
     private var itemsBody: JsonObject? = null
     private var offlineAfterItems = false
+    private var paid = Double.MAX_VALUE
     private val eventDao = mockk<EventDao>(relaxed = true)
 
     private val engine = MockEngine { request ->
@@ -85,6 +86,9 @@ class EventRepositoryUpdateTotalsTest {
                 """{"error":"total_amount mismatch: client sent $sentTotal but server computed $linesTotal from line items"}""",
                 HttpStatusCode.BadRequest, jsonHeaders
             )
+        }
+        if (body["status"]?.jsonPrimitive?.content == "completed" && paid < merged.number("total_amount")) {
+            return@MockEngine respond("{\"error\":\"pending balance\"}", HttpStatusCode.BadRequest, jsonHeaders)
         }
         storedEvent = merged
         respond(merged.toString(), HttpStatusCode.OK, jsonHeaders)
@@ -123,6 +127,24 @@ class EventRepositoryUpdateTotalsTest {
         assertEquals("2027-03-10", eventBodies.first().getValue("event_date").jsonPrimitive.content)
         assertTrue(eventBodies.first().keys.none { it in TOTALS_KEYS })
         assertEquals(TOTALS_KEYS, eventBodies.last().keys)
+    }
+
+    @Test
+    fun `a refused status still saves the new total`() = runTest {
+        paid = 1000.0
+
+        assertThrows<SolennixException> {
+            save(event(total = 2000.0).copy(status = EventStatus.COMPLETED), listOf(product(quantity = 2.0)))
+        }
+
+        // The lines are already stored: with the old total the event would look paid.
+        assertEquals(2000.0, storedEvent.number("total_amount"))
+        assertTrue("status" !in eventBodies.last())
+        coVerify {
+            eventDao.insertEvents(match {
+                it.single().syncStatus == SyncStatus.SYNCED && it.single().totalAmount == 2000.0
+            })
+        }
     }
 
     @Test
