@@ -26,6 +26,21 @@ interface EventRepository {
     suspend fun syncEvents()
     suspend fun createEvent(event: Event): Event
     suspend fun updateEvent(event: Event): Event
+    /**
+     * Saves an edited event together with its lines. Use this instead of
+     * [updateEvent] + [updateItems] whenever the lines may have changed.
+     *
+     * A null list means "could not be loaded": the server keeps what it has. The
+     * server always replaces products and extras, so without them no list is sent.
+     */
+    suspend fun updateEventWithItems(
+        event: Event,
+        products: List<EventProduct>?,
+        extras: List<EventExtra>?,
+        equipment: List<EventEquipment>? = null,
+        supplies: List<EventSupply>? = null,
+        staff: List<EventStaffAssignmentPayload>? = null
+    ): Event
     suspend fun deleteEvent(id: String)
     suspend fun updateItems(
         eventId: String,
@@ -165,6 +180,38 @@ class OfflineFirstEventRepository @Inject constructor(
         }
     }
 
+    override suspend fun updateEventWithItems(
+        event: Event,
+        products: List<EventProduct>?,
+        extras: List<EventExtra>?,
+        equipment: List<EventEquipment>?,
+        supplies: List<EventSupply>?,
+        staff: List<EventStaffAssignmentPayload>?
+    ): Event {
+        // The server checks total_amount against the lines it has stored, so the
+        // totals go after the lines. The status goes last too: completing checks the
+        // balance against the new total and confirming deducts the new supplies.
+        putEvent(event, EventDetailsPayload(event))
+        if (products != null && extras != null) {
+            putItems(event.id, products, extras, equipment, supplies, staff)
+        }
+        val saved = putEvent(event, EventTotalsPayload(event))
+        syncEventItems(event.id)
+        return saved
+    }
+
+    /** Sends part of [event]; without connection the whole event is queued, as in [updateEvent]. */
+    private suspend fun putEvent(event: Event, body: Any): Event {
+        val saved: Event = try {
+            apiService.put(Endpoints.event(event.id), body)
+        } catch (e: SolennixException.Network) {
+            eventDao.insertEvents(listOf(event.asEntity(SyncStatus.PENDING_UPDATE)))
+            throw e
+        }
+        eventDao.insertEvents(listOf(saved.asEntity(SyncStatus.SYNCED)))
+        return saved
+    }
+
     override suspend fun deleteEvent(id: String) {
         try {
             apiService.delete(Endpoints.event(id))
@@ -187,6 +234,18 @@ class OfflineFirstEventRepository @Inject constructor(
         supplies: List<EventSupply>,
         staff: List<EventStaffAssignmentPayload>
     ) {
+        putItems(eventId, products, extras, equipment, supplies, staff)
+        syncEventItems(eventId)
+    }
+
+    private suspend fun putItems(
+        eventId: String,
+        products: List<EventProduct>,
+        extras: List<EventExtra>,
+        equipment: List<EventEquipment>?,
+        supplies: List<EventSupply>?,
+        staff: List<EventStaffAssignmentPayload>?
+    ) {
         val payload = UpdateItemsPayload(
             products = products.map {
                 ProductItemPayload(
@@ -205,14 +264,14 @@ class OfflineFirstEventRepository @Inject constructor(
                     includeInChecklist = it.includeInChecklist
                 )
             },
-            equipment = equipment.map {
+            equipment = equipment?.map {
                 EquipmentItemPayload(
                     inventoryId = it.inventoryId,
                     quantity = it.quantity,
                     notes = it.notes
                 )
             },
-            supplies = supplies.map {
+            supplies = supplies?.map {
                 SupplyItemPayload(
                     inventoryId = it.inventoryId,
                     quantity = it.quantity,
@@ -224,7 +283,6 @@ class OfflineFirstEventRepository @Inject constructor(
             staff = staff
         )
         apiService.put<Any>(Endpoints.eventItems(eventId), payload)
-        syncEventItems(eventId)
     }
 
     override fun getEventProducts(eventId: String): Flow<List<EventProduct>> =
@@ -351,13 +409,73 @@ class OfflineFirstEventRepository @Inject constructor(
     }
 }
 
+/**
+ * Event data without status or totals. No property has a default value: the HTTP
+ * client skips defaults, so a cleared field (discount 0, no invoice) would never
+ * reach the server.
+ */
+@Serializable
+internal data class EventDetailsPayload(
+    @SerialName("client_id") val clientId: String,
+    @SerialName("event_date") val eventDate: String,
+    @SerialName("start_time") val startTime: String?,
+    @SerialName("end_time") val endTime: String?,
+    @SerialName("service_type") val serviceType: String,
+    @SerialName("num_people") val numPeople: Int,
+    val discount: Double,
+    @SerialName("discount_type") val discountType: DiscountType,
+    @SerialName("requires_invoice") val requiresInvoice: Boolean,
+    @SerialName("tax_rate") val taxRate: Double,
+    val location: String?,
+    val city: String?,
+    @SerialName("deposit_percent") val depositPercent: Double?,
+    @SerialName("cancellation_days") val cancellationDays: Double?,
+    @SerialName("refund_percent") val refundPercent: Double?,
+    val notes: String?,
+    val currency: String
+) {
+    constructor(event: Event) : this(
+        clientId = event.clientId,
+        eventDate = event.eventDate,
+        startTime = event.startTime,
+        endTime = event.endTime,
+        serviceType = event.serviceType,
+        numPeople = event.numPeople,
+        discount = event.discount,
+        discountType = event.discountType,
+        requiresInvoice = event.requiresInvoice,
+        taxRate = event.taxRate,
+        location = event.location,
+        city = event.city,
+        depositPercent = event.depositPercent,
+        cancellationDays = event.cancellationDays,
+        refundPercent = event.refundPercent,
+        notes = event.notes,
+        currency = event.currencyCode
+    )
+}
+
+/** Sent after the lines. Without default values, so a total of 0 is sent too. */
+@Serializable
+internal data class EventTotalsPayload(
+    val status: EventStatus,
+    @SerialName("tax_amount") val taxAmount: Double,
+    @SerialName("total_amount") val totalAmount: Double
+) {
+    constructor(event: Event) : this(event.status, event.taxAmount, event.totalAmount)
+}
+
+/**
+ * A null list is left out of the request and the server keeps the stored one. An
+ * empty list is sent (it is not the default value) and clears it.
+ */
 @Serializable
 data class UpdateItemsPayload(
     val products: List<ProductItemPayload>,
     val extras: List<ExtraItemPayload>,
-    val equipment: List<EquipmentItemPayload>,
-    val supplies: List<SupplyItemPayload>,
-    val staff: List<EventStaffAssignmentPayload> = emptyList()
+    val equipment: List<EquipmentItemPayload>? = null,
+    val supplies: List<SupplyItemPayload>? = null,
+    val staff: List<EventStaffAssignmentPayload>? = null
 )
 
 @Serializable

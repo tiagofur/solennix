@@ -490,8 +490,23 @@ export const EventForm: React.FC = () => {
       : 0;
     const total = Math.round((baseTotal + taxAmount) * 100) / 100;
 
-    setValue("tax_amount", taxAmount);
-    setValue("total_amount", total);
+    // An event can have a total but no lines to compute it from. While it still
+    // has none, keep the stored total instead of overwriting it with zero.
+    const keepsStoredTotal =
+      selectedProducts.length === 0 &&
+      extras.length === 0 &&
+      existingEventProducts?.length === 0 &&
+      existingEventExtras?.length === 0 &&
+      (existingEvent?.total_amount ?? 0) > 0;
+
+    setValue(
+      "tax_amount",
+      keepsStoredTotal ? (existingEvent?.tax_amount ?? 0) : taxAmount,
+    );
+    setValue(
+      "total_amount",
+      keepsStoredTotal ? (existingEvent?.total_amount ?? 0) : total,
+    );
 
     const fetchMissingCosts = async () => {
       const missing = selectedProducts
@@ -537,6 +552,9 @@ export const EventForm: React.FC = () => {
     discountType,
     requiresInvoiceValue,
     taxRateValue,
+    existingEvent,
+    existingEventProducts,
+    existingEventExtras,
     setValue,
   ]);
 
@@ -946,10 +964,16 @@ export const EventForm: React.FC = () => {
         user_id: user.id,
       };
 
+      // The server checks total_amount against the lines it has stored, so an
+      // edit sends the event data, then the lines, then the totals. The status
+      // goes last too: completing checks the balance against the new total and
+      // confirming deducts the new supplies.
+      const { status, tax_amount, total_amount, ...details } = payload;
+
       let eventId = id;
 
       if (id) {
-        await eventService.update(id, payload);
+        await eventService.update(id, details);
       } else {
         const newEvent = await eventService.create(payload);
         if (!newEvent || !newEvent.id)
@@ -1008,6 +1032,10 @@ export const EventForm: React.FC = () => {
             })),
           staffPayload,
         );
+      }
+
+      if (id) {
+        await eventService.update(id, { status, tax_amount, total_amount });
       }
 
       const { queryClient } = await import("@/lib/queryClient");
