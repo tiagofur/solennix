@@ -213,6 +213,37 @@ class EventFormViewModel @Inject constructor(
     var cancellationDays by mutableStateOf("7.0")
     var refundPercent by mutableStateOf("50.0")
 
+    /**
+     * Totals of an edited event that has a price but no lines to compute it from.
+     * Kept while it still has none; computing them would overwrite them with zero.
+     */
+    private var storedTotals by mutableStateOf<StoredTotals?>(null)
+    internal val keptTotals: StoredTotals?
+        get() = storedTotals.takeIf {
+            selectedProducts.isEmpty() && eventExtras.none { it.description.isNotBlank() }
+        }
+
+    /** Lists of the edited event that failed to load, and their content after loading. */
+    private var unloadedLists = emptySet<EventList>()
+    private var listsAfterLoading = emptyMap<EventList, List<Any>>()
+
+    private fun currentLists(): Map<EventList, List<Any>> = mapOf(
+        EventList.LINES to selectedProducts + eventExtras,
+        EventList.EQUIPMENT to selectedEquipment.toList(),
+        EventList.SUPPLIES to selectedSupplies.toList(),
+        EventList.STAFF to selectedStaff.toList()
+    )
+
+    /**
+     * True when the user changed a list that cannot be sent because its stored
+     * content is unknown. Without the lines none of the lists can be sent.
+     */
+    private fun changedUnsendableList(): Boolean {
+        val unsendable = if (EventList.LINES in unloadedLists) EventList.entries else unloadedLists
+        val current = currentLists()
+        return unsendable.any { current[it] != listsAfterLoading[it] }
+    }
+
     // Client History Stats
     var clientEventCount by mutableStateOf<Int?>(null)
     var clientTotalSpent by mutableStateOf<Double?>(null)
@@ -517,6 +548,7 @@ class EventFormViewModel @Inject constructor(
         viewModelScope.launch {
             isLoadingEvent = true
             loadError = null
+            val unloaded = mutableSetOf<EventList>()
             try {
                 val event = eventRepository.getEvent(id)
                     ?: throw IllegalStateException(
@@ -554,6 +586,7 @@ class EventFormViewModel @Inject constructor(
                 try {
                     eventRepository.syncEventItems(id)
                 } catch (e: Exception) {
+                    unloaded += EventList.LINES
                     _uiEvents.tryEmit(
                         UiEvent.Error(
                             message = "No se pudo sincronizar con el servidor. " +
@@ -572,12 +605,16 @@ class EventFormViewModel @Inject constructor(
                 eventExtras.clear()
                 eventExtras.addAll(extras)
 
+                storedTotals = StoredTotals(event.totalAmount, event.taxAmount)
+                    .takeIf { products.isEmpty() && extras.isEmpty() && it.total > 0 }
+
                 try {
                     val equipment: List<EventEquipment> =
                         apiService.get(Endpoints.eventEquipment(id))
                     selectedEquipment.clear()
                     selectedEquipment.addAll(equipment)
                 } catch (e: Exception) {
+                    unloaded += EventList.EQUIPMENT
                     _uiEvents.tryEmit(
                         UiEvent.Error(
                             message = "No se pudo cargar el equipamiento del evento.",
@@ -592,6 +629,7 @@ class EventFormViewModel @Inject constructor(
                     selectedSupplies.clear()
                     selectedSupplies.addAll(supplies)
                 } catch (e: Exception) {
+                    unloaded += EventList.SUPPLIES
                     _uiEvents.tryEmit(
                         UiEvent.Error(
                             message = "No se pudieron cargar los insumos del evento.",
@@ -620,6 +658,7 @@ class EventFormViewModel @Inject constructor(
                         )
                     }
                 } catch (e: Exception) {
+                    unloaded += EventList.STAFF
                     _uiEvents.tryEmit(
                         UiEvent.Error(
                             message = "No se pudo cargar el personal asignado.",
@@ -627,6 +666,8 @@ class EventFormViewModel @Inject constructor(
                         )
                     )
                 }
+                unloadedLists = unloaded
+                listsAfterLoading = currentLists()
             } catch (e: Exception) {
                 loadError = e.message
                     ?: "No se pudo cargar el evento. Verificá tu conexión y reintentá."
@@ -865,6 +906,11 @@ class EventFormViewModel @Inject constructor(
             saveError = tr(R.string.events_form_validation_service_add)
             return
         }
+        // Extras without description are not sent, but a priced one counts in the total.
+        if (eventExtras.any { it.description.isBlank() && (it.price != 0.0 || it.cost != 0.0) }) {
+            saveError = tr(R.string.events_form_validation_extra_description)
+            return
+        }
         if (!EventFormTimeHelper.isValidTime24h(startTime)) {
             saveError = tr(R.string.events_form_validation_start_time_invalid)
             return
@@ -878,6 +924,11 @@ class EventFormViewModel @Inject constructor(
             EventFormTimeHelper.normalizeTime(startTime) == EventFormTimeHelper.normalizeTime(endTime)
         ) {
             saveError = tr(R.string.events_form_validation_same_time)
+            return
+        }
+        // Saving a list that did not load would replace the stored one.
+        if (isLoadingEvent || changedUnsendableList()) {
+            saveError = tr(R.string.events_form_error_not_fully_loaded)
             return
         }
         // Ignore taps while a save is in flight (double-tap would POST twice).
@@ -920,24 +971,34 @@ class EventFormViewModel @Inject constructor(
                     currency = currency
                 )
 
-                val savedEvent = if (targetId != null) {
-                    eventRepository.updateEvent(eventData)
-                } else {
-                    eventRepository.createEvent(eventData).also {
-                        // Backend assigns its own id; an unchanged id means the create was
-                        // queued offline, so the next retry must create (same draft id) again.
-                        if (it.id != localDraftId) createdEventId = it.id
-                    }
-                }
+                val products = selectedProducts.toList()
+                val extras = eventExtras.filter { it.description.isNotBlank() }
+                val equipment = selectedEquipment.toList()
+                val supplies = selectedSupplies.toList()
 
-                eventRepository.updateItems(
-                    eventId = savedEvent.id,
-                    products = selectedProducts.toList(),
-                    extras = eventExtras.filter { it.description.isNotBlank() }.toList(),
-                    equipment = selectedEquipment.toList(),
-                    supplies = selectedSupplies.toList(),
-                    staff = normalizedStaff
-                )
+                if (targetId != null) {
+                    eventRepository.updateEventWithItems(
+                        event = eventData,
+                        products = products.takeUnless { EventList.LINES in unloadedLists },
+                        extras = extras.takeUnless { EventList.LINES in unloadedLists },
+                        equipment = equipment.takeUnless { EventList.EQUIPMENT in unloadedLists },
+                        supplies = supplies.takeUnless { EventList.SUPPLIES in unloadedLists },
+                        staff = normalizedStaff.takeUnless { EventList.STAFF in unloadedLists }
+                    )
+                } else {
+                    val created = eventRepository.createEvent(eventData)
+                    // Backend assigns its own id; an unchanged id means the create was
+                    // queued offline, so the next retry must create (same draft id) again.
+                    if (created.id != localDraftId) createdEventId = created.id
+                    eventRepository.updateItems(
+                        eventId = created.id,
+                        products = products,
+                        extras = extras,
+                        equipment = equipment,
+                        supplies = supplies,
+                        staff = normalizedStaff
+                    )
+                }
 
                 saveSuccess = true
                 // Room mutated — refresh home-screen widgets (parity iOS `.solennixEventUpdated`).
@@ -964,6 +1025,11 @@ class EventFormViewModel @Inject constructor(
                 city.isNotBlank() ||
                 notes.isNotBlank()
 }
+
+/** Lists of an event that are loaded separately. LINES are its products and extras. */
+private enum class EventList { LINES, EQUIPMENT, SUPPLIES, STAFF }
+
+internal data class StoredTotals(val total: Double, val taxAmount: Double)
 
 /**
  * Shape de una asignación de Staff mientras el evento se está editando en

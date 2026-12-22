@@ -205,6 +205,8 @@
     <string name="events_form_validation_client_required_short">Selecciona un cliente</string>
     <string name="events_form_validation_people_min">Mínimo 1 persona</string>
     <string name="events_form_validation_service_add">Agrega el tipo de servicio</string>
+    <string name="events_form_validation_extra_description">Escribe la descripción de cada extra</string>
+    <string name="events_form_error_not_fully_loaded">No se pudo cargar el evento completo. Ciérralo y vuelve a abrirlo antes de guardar.</string>
     <string name="events_form_error_quick_client_name_required">El nombre es requerido</string>
     <string name="events_form_error_quick_client_create">Error al crear cliente: %1$s</string>
     <string name="events_form_error_add_team">No pudimos agregar el equipo: %1$s</string>

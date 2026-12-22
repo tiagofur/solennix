@@ -258,6 +258,8 @@ export const EventForm: React.FC = () => {
 
   // Staff state — personal/colaboradores assigned to this event.
   const [selectedStaff, setSelectedStaff] = useState<SelectedStaffAssignment[]>([]);
+  // Event whose stored staff was loaded into the form.
+  const [staffLoadedFor, setStaffLoadedFor] = useState<string>();
   const { data: staffCatalog = [] } = useStaff();
   const [supplySuggestions, setSupplySuggestions] = useState<
     SupplySuggestion[]
@@ -353,6 +355,7 @@ export const EventForm: React.FC = () => {
     let cancelled = false;
     staffService.getByEvent(id).then((rows) => {
       if (cancelled) return;
+      setStaffLoadedFor(id);
       setSelectedStaff(
         rows.map((r) => ({
           staff_id: r.staff_id,
@@ -365,7 +368,7 @@ export const EventForm: React.FC = () => {
           status: r.status ?? null,
         })),
       );
-    }).catch(() => { /* empty list on error — parity with equipment */ });
+    }).catch((err) => logError("Error loading event staff", err)); // left out of the save
     return () => { cancelled = true; };
   }, [id]);
 
@@ -490,8 +493,23 @@ export const EventForm: React.FC = () => {
       : 0;
     const total = Math.round((baseTotal + taxAmount) * 100) / 100;
 
-    setValue("tax_amount", taxAmount);
-    setValue("total_amount", total);
+    // An event can have a total but no lines to compute it from. While it still
+    // has none, keep the stored total instead of overwriting it with zero.
+    const keepsStoredTotal =
+      selectedProducts.length === 0 &&
+      extras.length === 0 &&
+      existingEventProducts?.length === 0 &&
+      existingEventExtras?.length === 0 &&
+      (existingEvent?.total_amount ?? 0) > 0;
+
+    setValue(
+      "tax_amount",
+      keepsStoredTotal ? (existingEvent?.tax_amount ?? 0) : taxAmount,
+    );
+    setValue(
+      "total_amount",
+      keepsStoredTotal ? (existingEvent?.total_amount ?? 0) : total,
+    );
 
     const fetchMissingCosts = async () => {
       const missing = selectedProducts
@@ -537,6 +555,9 @@ export const EventForm: React.FC = () => {
     discountType,
     requiresInvoiceValue,
     taxRateValue,
+    existingEvent,
+    existingEventProducts,
+    existingEventExtras,
     setValue,
   ]);
 
@@ -918,6 +939,21 @@ export const EventForm: React.FC = () => {
       return;
     }
 
+    // Saving replaces the stored lists, so one that did not load must not be sent.
+    // The server always replaces products and extras: without them there is no save.
+    const equipmentLoaded = !id || !!existingEventEquipment;
+    const suppliesLoaded = !id || !!existingEventSupplies;
+    const staffLoaded = !id || staffLoadedFor === id;
+    if (
+      (id && (!existingEvent || !existingEventProducts || !existingEventExtras)) ||
+      (!equipmentLoaded && selectedEquipment.length > 0) ||
+      (!suppliesLoaded && selectedSupplies.length > 0) ||
+      (!staffLoaded && selectedStaff.length > 0)
+    ) {
+      setError(t("events:form.error_not_fully_loaded"));
+      return;
+    }
+
     setIsLoading(true);
     setError(null);
 
@@ -946,10 +982,16 @@ export const EventForm: React.FC = () => {
         user_id: user.id,
       };
 
+      // The server checks total_amount against the lines it has stored, so an
+      // edit sends the event data, then the lines, then the totals. The status
+      // goes last too: completing checks the balance against the new total and
+      // confirming deducts the new supplies.
+      const { status, tax_amount, total_amount, ...details } = payload;
+
       let eventId = id;
 
       if (id) {
-        await eventService.update(id, payload);
+        await eventService.update(id, details);
       } else {
         const newEvent = await eventService.create(payload);
         if (!newEvent || !newEvent.id)
@@ -990,24 +1032,32 @@ export const EventForm: React.FC = () => {
             discount: p.discount,
           })),
           extras,
-          selectedEquipment
-            .filter((eq) => eq.inventory_id)
-            .map((eq) => ({
-              inventoryId: eq.inventory_id,
-              quantity: eq.quantity,
-              notes: eq.notes || undefined,
-            })),
-          selectedSupplies
-            .filter((s) => s.inventory_id)
-            .map((s) => ({
-              inventoryId: s.inventory_id,
-              quantity: s.quantity,
-              unitCost: s.unit_cost,
-              source: s.source,
-              excludeCost: s.exclude_cost,
-            })),
-          staffPayload,
+          equipmentLoaded
+            ? selectedEquipment
+                .filter((eq) => eq.inventory_id)
+                .map((eq) => ({
+                  inventoryId: eq.inventory_id,
+                  quantity: eq.quantity,
+                  notes: eq.notes || undefined,
+                }))
+            : undefined,
+          suppliesLoaded
+            ? selectedSupplies
+                .filter((s) => s.inventory_id)
+                .map((s) => ({
+                  inventoryId: s.inventory_id,
+                  quantity: s.quantity,
+                  unitCost: s.unit_cost,
+                  source: s.source,
+                  excludeCost: s.exclude_cost,
+                }))
+            : undefined,
+          staffLoaded ? staffPayload : undefined,
         );
+      }
+
+      if (id) {
+        await eventService.update(id, { status, tax_amount, total_amount });
       }
 
       const { queryClient } = await import("@/lib/queryClient");

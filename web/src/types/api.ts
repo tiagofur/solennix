@@ -340,7 +340,10 @@ export interface paths {
         };
         /** Get event by ID */
         get: operations["getEvent"];
-        /** Update event */
+        /**
+         * Update event
+         * @description Partial update. When total_amount is sent and the event has products or extras, it must match the total computed from the lines stored at that moment, or the request is rejected with 400. To change the lines, send the event data without totals, then PUT /api/events/{id}/items, then the totals.
+         */
         put: operations["updateEvent"];
         post?: never;
         /** Delete event */
@@ -2928,28 +2931,29 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
-        EventUpsertRequest: {
+        /** @description Event fields to change; omitted fields keep their stored value */
+        EventUpdateRequest: {
             /** Format: uuid */
-            client_id: string;
+            client_id?: string;
             /** @description DATE string in YYYY-MM-DD or ISO-like value; backend validates date portion */
-            event_date: string;
+            event_date?: string;
             start_time?: string | null;
             end_time?: string | null;
-            service_type: string;
-            num_people: number;
+            service_type?: string;
+            num_people?: number;
             /** @enum {string} */
-            status: "quoted" | "confirmed" | "completed" | "cancelled";
+            status?: "quoted" | "confirmed" | "completed" | "cancelled";
             /** Format: double */
-            discount: number;
+            discount?: number;
             /** @enum {string} */
-            discount_type: "percent" | "fixed";
-            requires_invoice: boolean;
+            discount_type?: "percent" | "fixed";
+            requires_invoice?: boolean;
             /** Format: double */
-            tax_rate: number;
+            tax_rate?: number;
             /** Format: double */
-            tax_amount: number;
+            tax_amount?: number;
             /** Format: double */
-            total_amount: number;
+            total_amount?: number;
             location?: string | null;
             city?: string | null;
             /** Format: double */
@@ -2961,6 +2965,7 @@ export interface components {
             notes?: string | null;
             currency?: string | null;
         };
+        EventUpsertRequest: WithRequired<components["schemas"]["EventUpdateRequest"], "client_id" | "event_date" | "service_type" | "num_people" | "status" | "discount" | "discount_type" | "requires_invoice" | "tax_rate" | "tax_amount" | "total_amount">;
         Client: {
             /** Format: uuid */
             id: string;
@@ -5571,7 +5576,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EventUpsertRequest"];
+                "application/json": components["schemas"]["EventUpdateRequest"];
             };
         };
         responses: {
@@ -12811,3 +12816,6 @@ export interface operations {
         };
     };
 }
+type WithRequired<T, K extends keyof T> = T & {
+    [P in K]-?: T[P];
+};

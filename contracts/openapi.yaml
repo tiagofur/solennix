@@ -691,20 +691,9 @@ components:
         updated_at:
           type: string
           format: date-time
-    EventUpsertRequest:
+    EventUpdateRequest:
       type: object
-      required:
-        - client_id
-        - event_date
-        - service_type
-        - num_people
-        - status
-        - discount
-        - discount_type
-        - requires_invoice
-        - tax_rate
-        - tax_amount
-        - total_amount
+      description: Event fields to change; omitted fields keep their stored value
       properties:
         client_id:
           type: string
@@ -766,6 +755,22 @@ components:
         currency:
           type: string
           nullable: true
+    EventUpsertRequest:
+      allOf:
+        - $ref: "#/components/schemas/EventUpdateRequest"
+      type: object
+      required:
+        - client_id
+        - event_date
+        - service_type
+        - num_people
+        - status
+        - discount
+        - discount_type
+        - requires_invoice
+        - tax_rate
+        - tax_amount
+        - total_amount
     Client:
       type: object
       required:
@@ -5249,6 +5254,11 @@ paths:
     put:
       operationId: updateEvent
       summary: Update event
+      description: >-
+        Partial update. When total_amount is sent and the event has products or
+        extras, it must match the total computed from the lines stored at that
+        moment, or the request is rejected with 400. To change the lines, send the
+        event data without totals, then PUT /api/events/{id}/items, then the totals.
       parameters:
         - name: id
           in: path
@@ -5261,7 +5271,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/EventUpsertRequest"
+              $ref: "#/components/schemas/EventUpdateRequest"
       responses:
         "200":
           description: Event updated

@@ -30,6 +30,7 @@ val EventFormViewModel.discountAmount: Double
 
 val EventFormViewModel.taxAmount: Double
     get() {
+        keptTotals?.let { return it.taxAmount }
         if (!requiresInvoice) return 0.0
         val rate = taxRate.toDoubleOrNull() ?: 0.0
         val baseTotal = discountableBase - discountAmount + subtotalPassThroughExtras
@@ -37,7 +38,7 @@ val EventFormViewModel.taxAmount: Double
     }
 
 val EventFormViewModel.total: Double
-    get() = (discountableBase - discountAmount + subtotalPassThroughExtras + taxAmount).coerceAtLeast(0.0)
+    get() = keptTotals?.total ?: (discountableBase - discountAmount + subtotalPassThroughExtras + taxAmount).coerceAtLeast(0.0)
 
 // Profitability Metrics
 val EventFormViewModel.costProducts: Double
