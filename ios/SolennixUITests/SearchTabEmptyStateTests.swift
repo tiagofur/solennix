@@ -48,9 +48,10 @@ final class SearchTabEmptyStateTests: XCTestCase {
 
         // R6: with zero recents, the onboarding hint MUST be visible.
         // Use the text label which is more reliable than accessibility identifiers
-        // inside iOS 26's system search presentation.
+        // inside iOS 26's system search presentation. The hint follows the
+        // device language, so accept both catalog values.
         let hintText = app.staticTexts.matching(
-            NSPredicate(format: "label CONTAINS[c] 'clientes'")
+            NSPredicate(format: "label BEGINSWITH[c] 'Busca clientes' OR label BEGINSWITH[c] 'Search clients'")
         ).firstMatch
         XCTAssertTrue(hintText.waitForExistence(timeout: 10),
                        "Onboarding hint MUST be visible when recentQueries is empty.")
