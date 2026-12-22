@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@tests/customRender';
 import { EventForm } from './EventForm';
 import { eventService } from '../../services/eventService';
+import { staffService } from '../../services/staffService';
 
 /**
  * Saves an existing event against a fake server that applies the same rule as
@@ -26,10 +27,7 @@ const lineTotal = () => {
 vi.mock('../../services/eventService', () => ({
   eventService: {
     getById: vi.fn(async () => ({ ...server.event })),
-    getProducts: vi.fn(async () =>
-      server.products.map((p) => ({
-        product_id: p.productId, quantity: p.quantity, unit_price: p.unitPrice, discount: p.discount ?? 0,
-      }))),
+    getProducts: vi.fn(),
     getExtras: vi.fn(async () => server.extras),
     getEquipment: vi.fn(async () => []),
     getSupplies: vi.fn(async () => []),
@@ -128,9 +126,17 @@ const save = async () => {
   await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/events/event-1/summary'));
 };
 
+const storedProducts = async () =>
+  server.products.map((p) => ({
+    product_id: p.productId, quantity: p.quantity, unit_price: p.unitPrice, discount: p.discount ?? 0,
+  })) as any;
+
 describe('EventForm totals when editing', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(eventService.getProducts).mockImplementation(storedProducts);
+    vi.mocked(eventService.getEquipment).mockResolvedValue([]);
+    vi.mocked(staffService.getByEvent).mockResolvedValue([]);
     server.calls = [];
     server.extras = [];
     server.products = [{ productId: 'p1', quantity: 1, unitPrice: 1000, discount: 0 }];
@@ -216,5 +222,37 @@ describe('EventForm totals when editing', () => {
     expect(server.event.total_amount).toBe(5800);
     expect(server.event.tax_amount).toBe(800);
     expect(vi.mocked(eventService.updateItems)).toHaveBeenCalled();
+  });
+
+  it('leaves out of the save the lists that failed to load', async () => {
+    vi.mocked(eventService.getEquipment).mockRejectedValue(new Error('500'));
+    vi.mocked(staffService.getByEvent).mockRejectedValue(new Error('500'));
+    render(<EventForm />);
+    await screen.findByText('GENERAL');
+    await goTo(/PRODUCTS 1/);
+    await goTo(/EXTRAS 0/);
+    await goTo(/EQUIPMENT/);
+    fireEvent.click(await screen.findByRole('button', { name: /Siguiente/i }));
+    await save();
+
+    const [, products, , equipment, supplies, staff] = vi.mocked(eventService.updateItems).mock.calls[0];
+    expect(products).toHaveLength(1);
+    expect(equipment).toBeUndefined();
+    expect(supplies).toEqual([]);
+    expect(staff).toBeUndefined();
+  });
+
+  it('does not save when the products failed to load', async () => {
+    vi.mocked(eventService.getProducts).mockRejectedValue(new Error('500'));
+    render(<EventForm />);
+    await screen.findByText('GENERAL');
+    await goTo(/PRODUCTS 0/);
+    await goTo(/EXTRAS 0/);
+    await goTo(/EQUIPMENT/);
+    fireEvent.click(await screen.findByRole('button', { name: /Siguiente/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Guardar Evento/i }));
+
+    expect(await screen.findByText(/No se pudo cargar el evento completo/)).toBeInTheDocument();
+    expect(server.calls).toEqual([]);
   });
 });
