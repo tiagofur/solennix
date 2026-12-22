@@ -19230,6 +19230,38 @@
         }
       }
     },
+    "products.recipe_load_error_message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can save your other changes: the current composition will not be modified. Retry to edit it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puedes guardar los demás cambios: la composición actual no se modificará. Reintenta para editarla."
+          }
+        }
+      }
+    },
+    "products.recipe_load_error_title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not load the composition"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo cargar la composición"
+          }
+        }
+      }
+    },
     "products.remove_ingredient" : {
       "localizations" : {
         "en" : {

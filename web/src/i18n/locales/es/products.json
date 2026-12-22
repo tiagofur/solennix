@@ -90,6 +90,8 @@
     "add_ingredient_accessible": "Agregar un insumo adicional",
     "add_equipment_accessible": "Agregar equipo necesario",
     "add_supply_accessible": "Agregar insumo fijo por evento",
+    "recipe_load_error_title": "No se pudo cargar la composición",
+    "recipe_load_error_message": "Puedes guardar los demás cambios: la composición actual no se modificará. Reintenta para editarla.",
     "remove_ingredient": "Eliminar insumo",
     "remove_equipment": "Eliminar equipo",
     "remove_supply": "Eliminar insumo fijo",

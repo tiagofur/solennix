@@ -81,10 +81,13 @@ export function useUpdateProduct() {
     mutationFn: async ({ id, product, ingredients }: {
       id: string;
       product: ProductUpdate;
-      ingredients: { inventoryId: string; quantityRequired: number; capacity?: number | null; bringToEvent?: boolean }[];
+      /** Replaces the whole stored recipe; omit it to leave the recipe untouched. */
+      ingredients?: { inventoryId: string; quantityRequired: number; capacity?: number | null; bringToEvent?: boolean }[];
     }) => {
       await productService.update(id, product);
-      await productService.updateIngredients(id, ingredients);
+      if (ingredients) {
+        await productService.updateIngredients(id, ingredients);
+      }
     },
     onSuccess: (_result, { id }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.products.all });

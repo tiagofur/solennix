@@ -160,6 +160,9 @@ object ProductStrings {
     fun loadProductError(message: String?): String = getString(R.string.products_load_product_error, message.orEmpty())
     fun saveProductError(message: String?): String = getString(R.string.products_save_product_error, message.orEmpty())
     
+    val recipeLoadErrorTitle: String get() = getString(R.string.products_recipe_load_error_title)
+    val recipeLoadErrorMessage: String get() = getString(R.string.products_recipe_load_error_message)
+
     val imageReadError: String get() = getString(R.string.products_image_read_error)
     
     fun imageUploadError(message: String?): String = getString(R.string.products_image_upload_error, message.orEmpty())

@@ -496,4 +496,78 @@ describe('ProductForm', () => {
       );
     });
   });
+
+  // The ingredients update replaces the whole recipe, so it must never run on
+  // a recipe that did not load.
+  describe('recipe load', () => {
+    const flour = { inventory_id: 'inv-1', quantity_required: 1, type: 'ingredient' };
+
+    const openEditForm = async () => {
+      mockParams = { id: 'prod-1' };
+      (productService.getById as any).mockResolvedValue({
+        id: 'prod-1',
+        name: 'Churros',
+        category: 'Postres',
+        base_price: 50,
+      });
+      (productService.update as any).mockResolvedValue({});
+      (productService.updateIngredients as any).mockResolvedValue({});
+      renderForm();
+      await screen.findByDisplayValue('Churros');
+    };
+
+    const save = async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Guardar producto/i }));
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/products'));
+    };
+
+    it('keeps the stored recipe when saving before the ingredients arrive', async () => {
+      (productService.getIngredients as any).mockReturnValue(new Promise(() => {}));
+      await openEditForm();
+
+      await save();
+
+      expect(productService.update).toHaveBeenCalledTimes(1);
+      expect(productService.updateIngredients).not.toHaveBeenCalled();
+    });
+
+    it('keeps the stored recipe when the ingredients fail to load', async () => {
+      (productService.getIngredients as any).mockRejectedValue(new Error('offline'));
+      await openEditForm();
+      await screen.findByText('No se pudo cargar la composición');
+
+      await save();
+
+      expect(productService.update).toHaveBeenCalledTimes(1);
+      expect(productService.updateIngredients).not.toHaveBeenCalled();
+    });
+
+    it('retries the load, keeps edited fields and saves the recipe', async () => {
+      (productService.getIngredients as any)
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockResolvedValue([flour]);
+      await openEditForm();
+      const retry = await screen.findByRole('button', { name: 'Reintentar' });
+      fireEvent.change(screen.getByDisplayValue('50'), { target: { value: '60' } });
+
+      fireEvent.click(retry);
+      await screen.findByRole('button', { name: 'Eliminar insumo' });
+      expect(screen.getByDisplayValue('60')).toBeInTheDocument();
+
+      await save();
+      expect(productService.updateIngredients).toHaveBeenCalledWith('prod-1', [
+        expect.objectContaining({ inventoryId: 'inv-1', quantityRequired: 1 }),
+      ]);
+    });
+
+    it('still saves an empty recipe when every ingredient is removed', async () => {
+      (productService.getIngredients as any).mockResolvedValue([flour]);
+      await openEditForm();
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Eliminar insumo' }));
+      await save();
+
+      expect(productService.updateIngredients).toHaveBeenCalledWith('prod-1', []);
+    });
+  });
 });

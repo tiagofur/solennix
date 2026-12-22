@@ -100,6 +100,8 @@ enum ProductStrings {
     static var tomorrow: String { FeatureL10n.text("products.tomorrow", "Mañana") }
     static var totalDemandUpper: String { FeatureL10n.text("products.total_demand_upper", "TOTAL DEMANDA") }
     static var noUpcomingEventsDescription: String { FeatureL10n.text("products.no_upcoming_events_description", "Este producto no está incluido en ningún evento próximo") }
+    static var recipeLoadErrorTitle: String { FeatureL10n.text("products.recipe_load_error_title", "No se pudo cargar la composición") }
+    static var recipeLoadErrorMessage: String { FeatureL10n.text("products.recipe_load_error_message", "Puedes guardar los demás cambios: la composición actual no se modificará. Reintenta para editarla.") }
     static var imageLoadError: String { FeatureL10n.text("products.image_load_error", "Error al cargar la imagen") }
     static var validationNameMin: String { FeatureL10n.text("products.validation_name_min", "El nombre debe tener al menos 2 caracteres") }
     static var validationCategoryRequired: String { FeatureL10n.text("products.validation_category_required", "La categoría es requerida") }

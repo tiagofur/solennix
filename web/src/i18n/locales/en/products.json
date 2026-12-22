@@ -90,6 +90,8 @@
     "add_ingredient_accessible": "Add another ingredient",
     "add_equipment_accessible": "Add required equipment",
     "add_supply_accessible": "Add fixed event supply",
+    "recipe_load_error_title": "Could not load the composition",
+    "recipe_load_error_message": "You can save your other changes: the current composition will not be modified. Retry to edit it.",
     "remove_ingredient": "Remove ingredient",
     "remove_equipment": "Remove equipment",
     "remove_supply": "Remove fixed supply",
