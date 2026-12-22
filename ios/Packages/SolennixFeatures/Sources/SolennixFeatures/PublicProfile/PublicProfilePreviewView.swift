@@ -29,7 +29,7 @@ public struct PublicProfilePreviewView: View {
                     Text(
                         FeatureL10n.text(
                             "public_profile.preview.not_found_message",
-                            "Este perfil no existe o no esta publicado."
+                            "Este perfil no existe o no está publicado."
                         )
                     )
                 }
@@ -323,7 +323,7 @@ public struct PublicProfilePreviewView: View {
     private func reviewsSection(_ reviews: [PublicReview], average: Double?, count: Int?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(FeatureL10n.text("public_profile.preview.reviews", "Resenas"))
+                Text(FeatureL10n.text("public_profile.preview.reviews", "Reseñas"))
                     .font(.headline)
                 if let average, let count {
                     Text(String(format: "★ %.1f (%d)", average, count))

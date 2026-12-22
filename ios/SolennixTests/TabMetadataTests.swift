@@ -16,11 +16,11 @@ final class TabMetadataTests: XCTestCase {
         XCTAssertEqual(Tab.search.iconName, "magnifyingglass")
     }
 
-    func testSearchTabTitleIsBuscar() {
+    func testSearchTabTitleIsLocalized() {
         // The title resolves through CommonStrings.tabSearch ("Buscar"), which
         // already existed — this change only wires `Tab.search` to it.
         XCTAssertEqual(Tab.search.title, CommonStrings.tabSearch)
-        XCTAssertEqual(Tab.search.title, "Buscar")
+        XCTAssertEqual(Tab.search.title, FeatureL10n.languageCode == "en" ? "Search" : "Buscar")
     }
 
     // MARK: - Enum membership / ordering

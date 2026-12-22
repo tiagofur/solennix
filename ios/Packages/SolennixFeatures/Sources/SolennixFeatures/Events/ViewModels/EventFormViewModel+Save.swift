@@ -100,7 +100,7 @@ extension EventFormViewModel {
                 HapticsHelper.play(.error)
                 throw APIError.serverError(
                     statusCode: 400,
-                    message: tr("events.form.error.staff_invalid_id", "Personal #\(idx + 1): ID inválido")
+                    message: FeatureL10n.format("events.form.error.staff_invalid_id", "Personal #%lld: ID inválido", idx + 1)
                 )
             }
             
@@ -109,7 +109,7 @@ extension EventFormViewModel {
                 HapticsHelper.play(.error)
                 throw APIError.serverError(
                     statusCode: 400,
-                    message: tr("events.form.error.staff_fee_negative", "Personal #\(idx + 1): El pago no puede ser negativo")
+                    message: FeatureL10n.format("events.form.error.staff_fee_negative", "Personal #%lld: El pago no puede ser negativo", idx + 1)
                 )
             }
             

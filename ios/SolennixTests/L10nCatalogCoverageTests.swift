@@ -14,6 +14,10 @@ import XCTest
 // deliberately excluded, so this guard passes green today (0 gap) and protects
 // only the keys that actually ship.
 //
+// Second invariant: every key passed to `FeatureL10n` (or its `tr`/`trf`
+// wrappers) in the SolennixFeatures sources MUST exist in the Features catalog;
+// otherwise English devices silently show the Spanish default.
+//
 // The `InfoPlist.xcstrings` catalog (app metadata) is intentionally NOT
 // covered — it carries permission descriptions, not UI strings.
 //
@@ -226,6 +230,147 @@ final class L10nCatalogCoverageTests: XCTestCase {
         let strings = try Self.loadStrings(Self.widgetCatalogPath)
         let gaps = Self.coverageGaps(strings)
         XCTAssertTrue(gaps.isEmpty, "Widget catalog symbolic keys missing en/es:\n" + format(gaps))
+    }
+
+    // MARK: - Source sweep: every key used in code exists in the catalog
+
+    /// `FeatureL10n.text("key", "Spanish default")` and its wrappers fall back
+    /// to the Swift default when the key is absent, so a missing key is silent:
+    /// English devices simply show Spanish. This sweep turns that into a failure.
+    func testFeaturesSource_everyUsedKeyExistsInCatalog() throws {
+        let catalog = try Self.loadStrings(Self.featuresCatalogPath)
+        let sources = try Self.featuresSwiftSources()
+        XCTAssertGreaterThan(sources.count, 100, "Features sources not found — run from the source tree")
+
+        var used = 0
+        var problems: [String] = []
+        for source in sources {
+            let usage = Self.keyUsage(in: source.text)
+            used += usage.keys.count
+            problems += usage.keys.filter { catalog[$0] == nil }
+                .map { "  - \($0) [\(source.name): not in catalog]" }
+            problems += usage.unverifiable
+                .filter { !Self.enumeratedDynamicKeys.contains($0) }
+                .map { "  - \($0) [\(source.name): key built at runtime, cannot be verified]" }
+            problems += usage.interpolatedDefaults
+                .map { "  - \($0) [\(source.name): default uses \\(...); use FeatureL10n.format with %@/%lld]" }
+        }
+        XCTAssertGreaterThan(used, 1500, "key scan found suspiciously few keys — helper names changed?")
+        XCTAssertTrue(problems.isEmpty,
+                      "Features code uses keys the catalog cannot resolve:\n" + problems.sorted().joined(separator: "\n"))
+    }
+
+    /// Runtime-built keys whose full set is covered by
+    /// `testContractVariables_everyDynamicKeyExistsInCatalog`.
+    private static let enumeratedDynamicKeys: Set<String> = [
+        #"settings.contract.category.\(category.lowercased())"#,
+        #"settings.contract.variable.\(variable.id)"#,
+    ]
+
+    func testContractVariables_everyDynamicKeyExistsInCatalog() throws {
+        let catalog = try Self.loadStrings(Self.featuresCatalogPath)
+        let source = try XCTUnwrap(Self.featuresSwiftSources().first { $0.name == "ContractDefaultsView.swift" }).text
+        let entries = Self.captures(#"ContractVariable\(id: "([^"]+)", label: "[^"]+", category: "([^"]+)""#, in: source)
+        XCTAssertFalse(entries.isEmpty, "ContractVariable declarations not found")
+        let keys = Set(entries.flatMap {
+            ["settings.contract.variable.\($0[0])", "settings.contract.category.\($0[1].lowercased())"]
+        })
+        XCTAssertEqual(keys.filter { catalog[$0] == nil }.sorted(), [])
+    }
+
+    func testKeyScan_findsEveryCallShape() {
+        let source = #"""
+        // tr("in.comment", "No")
+        private func tr(_ key: String, _ value: String) -> String { FeatureL10n.text(key, value) }
+        let a = tr("plain.key", "Hola")
+        let b = FeatureL10n.format(
+            "multi.line",
+            "Hola %@", name
+        )
+        let c = tr(one ? "ternary.one" : "ternary.other", "x")
+        let stateKey: String
+        stateKey = "via.variable"
+        let otherKey = n == 1 ? "via.var_one" : "via.var_other"
+        let d = tr(stateKey, fallback) + FeatureL10n.plural(otherKey, fallback, count: n)
+        let e = tr("dynamic.\(id)", "x")
+        let f = tr("bad.default", "Día \(day)")
+        let h = Self.tr("static.call", "Hola")
+        let g = trf("good.format", "Se eliminará a \(name)", name)
+        Image(systemName: "calendar.badge.plus")
+        """#
+        let usage = Self.keyUsage(in: source)
+        XCTAssertEqual(usage.keys, ["plain.key", "multi.line", "ternary.one", "ternary.other", "via.variable",
+                                    "via.var_one", "via.var_other", "bad.default", "good.format", "static.call"])
+        XCTAssertEqual(usage.unverifiable, [#"dynamic.\(id)"#])
+        XCTAssertEqual(usage.interpolatedDefaults, ["bad.default"])
+    }
+
+    private struct KeyUsage {
+        var keys: Set<String> = []
+        var unverifiable: Set<String> = []
+        var interpolatedDefaults: Set<String> = []
+    }
+
+    private static let literalPattern = #""((?:[^"\\]|\\.)*)""#
+
+    /// Extracts the keys passed to the localization helpers: string literals in
+    /// the first argument (including ternaries), and literals assigned in the
+    /// same file to a variable passed as the first argument.
+    private static func keyUsage(in rawSource: String) -> KeyUsage {
+        let source = rawSource.replacingOccurrences(of: #"(?m)^\s*//.*$"#, with: "", options: .regularExpression)
+        let helper = #"(?<!\w)(?<!func )(tr|trf|trf2|teamPortalTr|FeatureL10n\.(?:text|format|plural))\(\s*"#
+        var usage = KeyUsage()
+
+        func record(_ literals: [String]) {
+            for literal in literals {
+                if literal.contains(#"\("#) {
+                    usage.unverifiable.insert(literal)
+                } else if isSymbolic(literal) {
+                    usage.keys.insert(literal)
+                }
+            }
+        }
+
+        // First argument with at least one literal: everything up to the comma
+        // that follows a literal (keys never contain commas).
+        for call in captures(helper + #"((?:[^",(){}]*"# + literalPattern + #")+)\s*,\s*(?:"# + literalPattern + ")?", in: source) {
+            let literals = captures(literalPattern, in: call[1]).map { $0[0] }
+            record(literals)
+            // `trf*` pass their arguments separately, so an interpolated
+            // default there only affects the fallback, not the template.
+            if !call[0].hasPrefix("trf"), call[3].contains(#"\("#) {
+                usage.interpolatedDefaults.formUnion(literals.filter(isSymbolic))
+            }
+        }
+
+        let variables = Set(captures(helper + #"([A-Za-z_]\w*)\s*,"#, in: source).map { $0[1] })
+        for variable in variables {
+            let assignment = #"(?<![\w.])"# + variable + #"(?:\s*:\s*String)?\s*=(?!=)([^\n]*)"#
+            for match in captures(assignment, in: source) {
+                record(captures(literalPattern, in: match[0]).map { $0[0] })
+            }
+        }
+        // Keys stored in a table, e.g. `Option(key:labelKey:defaultLabel:icon:)`.
+        record(captures(#"\blabelKey:\s*"# + literalPattern, in: source).map { $0[0] })
+        return usage
+    }
+
+    /// Capture groups (1...) of every match; unmatched optional groups are "".
+    private static func captures(_ pattern: String, in text: String) -> [[String]] {
+        let regex = try! NSRegularExpression(pattern: pattern)
+        return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).map { match in
+            (1..<match.numberOfRanges).map { index in
+                Range(match.range(at: index), in: text).map { String(text[$0]) } ?? ""
+            }
+        }
+    }
+
+    private static func featuresSwiftSources() throws -> [(name: String, text: String)] {
+        let root = iosRoot.appendingPathComponent("Packages/SolennixFeatures/Sources/SolennixFeatures")
+        let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?
+            .compactMap { $0 as? URL }
+            .filter { $0.pathExtension == "swift" } ?? []
+        return try files.map { ($0.lastPathComponent, try String(contentsOf: $0, encoding: .utf8)) }
     }
 
     /// RED proof on the REAL App catalog: demonstrates the guard would FAIL if

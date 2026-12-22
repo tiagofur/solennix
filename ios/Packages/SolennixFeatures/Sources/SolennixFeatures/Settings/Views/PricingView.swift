@@ -300,7 +300,7 @@ public struct PricingView: View {
                     } else if let product = subscriptionManager.fallbackMonthlyProduct {
                         await handleStoreKitPurchase(product)
                     } else {
-                        purchaseErrorMessage = tr("settings.pricing.error.load_products", "No se pudieron cargar los productos. Verifica tu conexion e intenta de nuevo.")
+                        purchaseErrorMessage = tr("settings.pricing.error.load_products", "No se pudieron cargar los productos. Verifica tu conexión e intenta de nuevo.")
                         showError = true
                     }
                 }
@@ -333,7 +333,7 @@ public struct PricingView: View {
                     } else if let product = subscriptionManager.fallbackYearlyProduct {
                         await handleStoreKitPurchase(product)
                     } else {
-                        purchaseErrorMessage = tr("settings.pricing.error.load_products", "No se pudieron cargar los productos. Verifica tu conexion e intenta de nuevo.")
+                        purchaseErrorMessage = tr("settings.pricing.error.load_products", "No se pudieron cargar los productos. Verifica tu conexión e intenta de nuevo.")
                         showError = true
                     }
                 }
