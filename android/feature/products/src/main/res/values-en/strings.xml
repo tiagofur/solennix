@@ -103,6 +103,8 @@
     <string name="products_delete_error">Error deleting product: %1$s</string>
     <string name="products_load_data_error">Error loading data: %1$s</string>
     <string name="products_load_product_error">Error loading product: %1$s</string>
+    <string name="products_recipe_load_error_title">Could not load the composition</string>
+    <string name="products_recipe_load_error_message">You can save your other changes: the current composition will not be modified. Retry to edit it.</string>
     <string name="products_save_product_error">Error saving product: %1$s</string>
     <string name="products_image_read_error">Could not read the selected image</string>
     <string name="products_image_upload_error">Error uploading image: %1$s</string>

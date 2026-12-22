@@ -103,6 +103,8 @@
     <string name="products_delete_error">Error al eliminar producto: %1$s</string>
     <string name="products_load_data_error">Error al cargar datos: %1$s</string>
     <string name="products_load_product_error">Error al cargar producto: %1$s</string>
+    <string name="products_recipe_load_error_title">No se pudo cargar la composición</string>
+    <string name="products_recipe_load_error_message">Puedes guardar los demás cambios: la composición actual no se modificará. Reintenta para editarla.</string>
     <string name="products_save_product_error">Error al guardar producto: %1$s</string>
     <string name="products_image_read_error">No se pudo leer la imagen seleccionada</string>
     <string name="products_image_upload_error">Error al subir imagen: %1$s</string>

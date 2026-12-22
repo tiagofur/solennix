@@ -378,53 +378,60 @@ fun ProductFormScreen(
                 }
 
                 // Recipe sections
-                RecipeSectionCard(
-                    title = ProductStrings.compositionTitle,
-                    description = ProductStrings.compositionDescription,
-                    items = viewModel.ingredients,
-                    inventoryItems = viewModel.ingredientInventoryItems,
-                    onAdd = { viewModel.addIngredient() },
-                    onRemove = { viewModel.removeIngredient(it) },
-                    onSelectInventory = { index, invId ->
-                        viewModel.updateRecipeInventory(viewModel.ingredients, index, invId)
-                    },
-                    onUpdateQuantity = { index, qty ->
-                        viewModel.updateRecipeQuantity(viewModel.ingredients, index, qty)
-                    },
-                    showCost = true
-                )
+                if (!viewModel.isRecipeLoaded) {
+                    RecipeLoadErrorCard(
+                        isRetrying = viewModel.isRecipeLoading,
+                        onRetry = { viewModel.retryRecipeLoad() }
+                    )
+                } else {
+                    RecipeSectionCard(
+                        title = ProductStrings.compositionTitle,
+                        description = ProductStrings.compositionDescription,
+                        items = viewModel.ingredients,
+                        inventoryItems = viewModel.ingredientInventoryItems,
+                        onAdd = { viewModel.addIngredient() },
+                        onRemove = { viewModel.removeIngredient(it) },
+                        onSelectInventory = { index, invId ->
+                            viewModel.updateRecipeInventory(viewModel.ingredients, index, invId)
+                        },
+                        onUpdateQuantity = { index, qty ->
+                            viewModel.updateRecipeQuantity(viewModel.ingredients, index, qty)
+                        },
+                        showCost = true
+                    )
 
-                RecipeSectionCard(
-                    title = ProductStrings.equipmentTitle,
-                    description = ProductStrings.equipmentDescription,
-                    items = viewModel.equipment,
-                    inventoryItems = viewModel.equipmentInventoryItems,
-                    onAdd = { viewModel.addEquipment() },
-                    onRemove = { viewModel.removeEquipment(it) },
-                    onSelectInventory = { index, invId ->
-                        viewModel.updateRecipeInventory(viewModel.equipment, index, invId)
-                    },
-                    onUpdateQuantity = { index, qty ->
-                        viewModel.updateRecipeQuantity(viewModel.equipment, index, qty)
-                    },
-                    showCost = false
-                )
+                    RecipeSectionCard(
+                        title = ProductStrings.equipmentTitle,
+                        description = ProductStrings.equipmentDescription,
+                        items = viewModel.equipment,
+                        inventoryItems = viewModel.equipmentInventoryItems,
+                        onAdd = { viewModel.addEquipment() },
+                        onRemove = { viewModel.removeEquipment(it) },
+                        onSelectInventory = { index, invId ->
+                            viewModel.updateRecipeInventory(viewModel.equipment, index, invId)
+                        },
+                        onUpdateQuantity = { index, qty ->
+                            viewModel.updateRecipeQuantity(viewModel.equipment, index, qty)
+                        },
+                        showCost = false
+                    )
 
-                RecipeSectionCard(
-                    title = ProductStrings.suppliesTitle,
-                    description = ProductStrings.suppliesDescription,
-                    items = viewModel.supplies,
-                    inventoryItems = viewModel.supplyInventoryItems,
-                    onAdd = { viewModel.addSupply() },
-                    onRemove = { viewModel.removeSupply(it) },
-                    onSelectInventory = { index, invId ->
-                        viewModel.updateRecipeInventory(viewModel.supplies, index, invId)
-                    },
-                    onUpdateQuantity = { index, qty ->
-                        viewModel.updateRecipeQuantity(viewModel.supplies, index, qty)
-                    },
-                    showCost = true
-                )
+                    RecipeSectionCard(
+                        title = ProductStrings.suppliesTitle,
+                        description = ProductStrings.suppliesDescription,
+                        items = viewModel.supplies,
+                        inventoryItems = viewModel.supplyInventoryItems,
+                        onAdd = { viewModel.addSupply() },
+                        onRemove = { viewModel.removeSupply(it) },
+                        onSelectInventory = { index, invId ->
+                            viewModel.updateRecipeInventory(viewModel.supplies, index, invId)
+                        },
+                        onUpdateQuantity = { index, qty ->
+                            viewModel.updateRecipeQuantity(viewModel.supplies, index, qty)
+                        },
+                        showCost = true
+                    )
+                }
 
                 StaffTeamSection(viewModel = viewModel)
 
@@ -482,6 +489,43 @@ fun ProductFormScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun RecipeLoadErrorCard(isRetrying: Boolean, onRetry: () -> Unit) {
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = SolennixTheme.colors.card),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = ProductStrings.recipeLoadErrorTitle,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.error
+            )
+            Text(
+                text = ProductStrings.recipeLoadErrorMessage,
+                style = MaterialTheme.typography.bodySmall,
+                color = SolennixTheme.colors.secondaryText
+            )
+            OutlinedButton(onClick = onRetry, enabled = !isRetrying) {
+                if (isRetrying) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = SolennixTheme.colors.primary
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
+                Text(stringResource(DesignSystemR.string.common_retry))
+            }
+        }
     }
 }
 

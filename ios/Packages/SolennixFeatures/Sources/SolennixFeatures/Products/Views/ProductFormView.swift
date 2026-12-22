@@ -111,15 +111,46 @@ public struct ProductFormView: View {
         Form {
             imageSection
             basicInfoSection
-            recipeIngredientsSection
-            recipeEquipmentSection
-            recipeSuppliesSection
+            if viewModel.isRecipeLoaded {
+                recipeIngredientsSection
+                recipeEquipmentSection
+                recipeSuppliesSection
+            } else {
+                recipeLoadErrorSection
+            }
             staffTeamSection
         }
         .solennixListStyle()
     }
 
     // MARK: - Recipe Sections
+
+    private var recipeLoadErrorSection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(ProductStrings.recipeLoadErrorTitle)
+                    .font(.headline)
+                    .foregroundStyle(SolennixColors.error)
+                Text(ProductStrings.recipeLoadErrorMessage)
+                    .font(.subheadline)
+                    .foregroundStyle(SolennixColors.textSecondary)
+            }
+
+            Button {
+                scoped?.start { await viewModel.retryRecipeLoad() }
+            } label: {
+                HStack {
+                    Text(ProductStrings.retry)
+                    if viewModel.isRecipeLoading {
+                        Spacer()
+                        ProgressView()
+                    }
+                }
+            }
+            // `scoped` runs one task at a time: a retry would cancel a save in progress.
+            .disabled(viewModel.isRecipeLoading || viewModel.isSaving)
+        }
+    }
 
     private var recipeIngredientsSection: some View {
         Section {

@@ -96,6 +96,11 @@ public final class ProductFormViewModel {
     public var equipment: [RecipeItem] = []
     public var supplies: [RecipeItem] = []
 
+    /// The save replaces the whole stored recipe, so an edit may only send it once it has loaded.
+    public private(set) var isRecipeLoaded: Bool
+    public private(set) var isRecipeLoading: Bool = false
+    private var isProductLoaded: Bool = false
+
     // MARK: - Inventory Items (for pickers)
 
     public var inventoryItems: [InventoryItem] = []
@@ -187,6 +192,7 @@ public final class ProductFormViewModel {
     public init(apiClient: APIClient, productId: String? = nil) {
         self.apiClient = apiClient
         self.productId = productId
+        self.isRecipeLoaded = productId == nil
     }
 
     // MARK: - Load Data
@@ -224,16 +230,40 @@ public final class ProductFormViewModel {
             if let id = productId {
                 let product: Product = try await apiClient.get(Endpoint.product(id))
                 populateForm(from: product)
+                isProductLoaded = true
 
-                // Load product ingredients
-                let productIngredients: [ProductIngredient] = try await apiClient.get(Endpoint.productIngredients(id))
-                populateRecipe(from: productIngredients)
+                await loadRecipe(id)
             }
         } catch {
             errorMessage = mapError(error)
         }
 
         isLoading = false
+    }
+
+    /// Retries what failed to load without touching fields the user may have edited meanwhile.
+    @MainActor
+    public func retryRecipeLoad() async {
+        guard let id = productId, !isRecipeLoaded, !isRecipeLoading else { return }
+
+        isRecipeLoading = true
+        if isProductLoaded {
+            await loadRecipe(id)
+        } else {
+            await loadData()
+        }
+        isRecipeLoading = false
+    }
+
+    @MainActor
+    private func loadRecipe(_ id: String) async {
+        do {
+            let productIngredients: [ProductIngredient] = try await apiClient.get(Endpoint.productIngredients(id))
+            populateRecipe(from: productIngredients)
+            isRecipeLoaded = true
+        } catch {
+            // isRecipeLoaded stays false: the form offers a retry and the save skips the recipe.
+        }
     }
 
     private func populateForm(from product: Product) {
@@ -424,7 +454,8 @@ public final class ProductFormViewModel {
                 staffTeamId: staffTeamId
             )
 
-            // Prepare recipe data
+            // Prepare recipe data. Read together with the rows: a retry may finish while the product saves.
+            let canSaveRecipe = isRecipeLoaded
             let allRecipeItems = ingredients + equipment + supplies
             let validRecipeItems = allRecipeItems.filter { !$0.inventoryId.isEmpty }
             let recipeData = validRecipeItems.map { item in
@@ -439,11 +470,13 @@ public final class ProductFormViewModel {
                 let _: Product = try await apiClient.put(Endpoint.product(id), body: productData)
 
                 // Update recipe
-                let recipeBody = RecipeIngredientsWrapper(ingredients: recipeData)
-                let _: StatusResponse = try await apiClient.put(
-                    Endpoint.productIngredients(id),
-                    body: recipeBody
-                )
+                if canSaveRecipe {
+                    let recipeBody = RecipeIngredientsWrapper(ingredients: recipeData)
+                    let _: StatusResponse = try await apiClient.put(
+                        Endpoint.productIngredients(id),
+                        body: recipeBody
+                    )
+                }
             } else {
                 // Create new product
                 let newProduct: Product = try await apiClient.post(Endpoint.products, body: productData)

@@ -61,7 +61,13 @@ export const ProductForm: React.FC = () => {
   const { data: inventoryItems = [] } = useInventoryItems();
   const { data: staffTeams = [] } = useStaffTeams();
   const { data: existingProduct, isLoading: isLoadingProduct } = useProduct(id);
-  const { data: existingIngredients } = useProductIngredients(id);
+  const {
+    data: existingIngredients,
+    isError: recipeFailed,
+    refetch: refetchIngredients,
+  } = useProductIngredients(id);
+  // The save replaces the whole stored recipe, so an edit may only send it once it has loaded.
+  const isRecipeLoaded = !id || existingIngredients !== undefined;
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct();
   const uploadImage = useUploadProductImage();
@@ -294,7 +300,7 @@ export const ProductForm: React.FC = () => {
             is_featured: isFeatured,
             staff_team_id: staffTeamId,
           },
-          ingredients: ingredientsToSave,
+          ingredients: isRecipeLoaded ? ingredientsToSave : undefined,
         },
         { onSuccess: () => navigate("/products") },
       );
@@ -561,336 +567,360 @@ export const ProductForm: React.FC = () => {
           </form>
         </Card>
 
-        <Card variant="glass" padding="lg" className="flex flex-col">
-          <h3 className="text-lg leading-6 font-medium text-text mb-4 flex items-center">
-            <Layers className="h-5 w-5 mr-2 text-primary" aria-hidden="true" />
-            {t("products:form.composition")}
-          </h3>
-          <p className="text-xs text-text-secondary mb-4">
-            {t("products:form.composition_desc")}
-          </p>
+        {isRecipeLoaded ? (
+          <>
+            <Card variant="glass" padding="lg" className="flex flex-col">
+              <h3 className="text-lg leading-6 font-medium text-text mb-4 flex items-center">
+                <Layers className="h-5 w-5 mr-2 text-primary" aria-hidden="true" />
+                {t("products:form.composition")}
+              </h3>
+              <p className="text-xs text-text-secondary mb-4">
+                {t("products:form.composition_desc")}
+              </p>
 
-          <div className="flex-1 overflow-y-auto mb-4 space-y-3">
-            {ingredientEntries.map(({ item, originalIndex }) => (
-              <div
-                key={originalIndex}
-                className="bg-surface-alt p-4 rounded-xl relative group border border-border"
-              >
+              <div className="flex-1 overflow-y-auto mb-4 space-y-3">
+                {ingredientEntries.map(({ item, originalIndex }) => (
+                  <div
+                    key={originalIndex}
+                    className="bg-surface-alt p-4 rounded-xl relative group border border-border"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveIngredient(originalIndex)}
+                      className="absolute top-1 right-1 text-text-secondary hover:text-error transition-colors"
+                      aria-label={t("products:form.remove_ingredient")}
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <div className="mb-2 pr-6">
+                      <label
+                        htmlFor={`ingredient-select-${originalIndex}`}
+                        className="block text-xs text-text-secondary mb-1"
+                      >
+                        {t("products:form.inventory")}
+                      </label>
+                      <select
+                        id={`ingredient-select-${originalIndex}`}
+                        value={item.inventory_id}
+                        onChange={(e) =>
+                          handleIngredientChange(
+                            originalIndex,
+                            "inventory_id",
+                            e.target.value,
+                          )
+                        }
+                        className="block w-full p-2.5 text-sm border-border rounded-xl shadow-sm bg-card text-text transition-shadow focus:ring-2 focus:ring-primary/20"
+                      >
+                        <option value="">{t("common:action.select")} {t("products:form.inventory")}</option>
+                        {ingredientInventoryItems.map((i) => (
+                          <option key={i.id} value={i.id}>
+                            {i.ingredient_name} ({i.unit})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex gap-2 items-center">
+                      <div className="w-1/2">
+                        <label
+                          htmlFor={`quantity-${originalIndex}`}
+                          className="text-xs text-text-secondary"
+                        >
+                          {t("products:form.quantity")}
+                        </label>
+                        <input
+                          id={`quantity-${originalIndex}`}
+                          type="number"
+                          step="0.001"
+                          value={item.quantity_required}
+                          onChange={(e) =>
+                            handleIngredientChange(
+                              originalIndex,
+                              "quantity_required",
+                              Number(e.target.value),
+                            )
+                          }
+                          className="block w-full p-2.5 text-sm border-border rounded-xl shadow-sm bg-card text-text transition-shadow focus:ring-2 focus:ring-primary/20"
+                        />
+                      </div>
+                      <div className="w-1/2 text-right">
+                        <span className="text-xs text-text-secondary block">
+                          {t("products:form.cost")} {t("products:details.estimated_short")}
+                        </span>
+                        <span className="text-sm font-medium text-text">
+                          ${(item.quantity_required * item.unit_cost).toFixed(2)}
+                        </span>
+                      </div>
+                    </div>
+                    <label className="flex items-center gap-2 mt-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={item.bring_to_event}
+                        onChange={(e) =>
+                          handleIngredientChange(
+                            originalIndex,
+                            "bring_to_event",
+                            e.target.checked,
+                          )
+                        }
+                        className="rounded border-border text-primary focus:ring-primary/20 h-4 w-4"
+                      />
+                      <span className="text-xs text-text-secondary">
+                        {t("products:form.bring_to_event")}
+                      </span>
+                    </label>
+                  </div>
+                ))}
+
                 <button
                   type="button"
-                  onClick={() => handleRemoveIngredient(originalIndex)}
-                  className="absolute top-1 right-1 text-text-secondary hover:text-error transition-colors"
-                  aria-label={t("products:form.remove_ingredient")}
+                  onClick={handleAddIngredient}
+                  className="w-full flex items-center justify-center px-4 py-3 border border-border shadow-sm text-sm font-medium rounded-xl text-text-secondary bg-card hover:bg-surface-alt transition-colors"
+                  aria-label={t("products:form.add_ingredient_accessible")}
                 >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  <Plus className="h-4 w-4 mr-2" aria-hidden="true" /> {t("products:form.add_ingredient")}
                 </button>
-                <div className="mb-2 pr-6">
-                  <label
-                    htmlFor={`ingredient-select-${originalIndex}`}
-                    className="block text-xs text-text-secondary mb-1"
-                  >
-                    {t("products:form.inventory")}
-                  </label>
-                  <select
-                    id={`ingredient-select-${originalIndex}`}
-                    value={item.inventory_id}
-                    onChange={(e) =>
-                      handleIngredientChange(
-                        originalIndex,
-                        "inventory_id",
-                        e.target.value,
-                      )
-                    }
-                    className="block w-full p-2.5 text-sm border-border rounded-xl shadow-sm bg-card text-text transition-shadow focus:ring-2 focus:ring-primary/20"
-                  >
-                    <option value="">{t("common:action.select")} {t("products:form.inventory")}</option>
-                    {ingredientInventoryItems.map((i) => (
-                      <option key={i.id} value={i.id}>
-                        {i.ingredient_name} ({i.unit})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="flex gap-2 items-center">
-                  <div className="w-1/2">
-                    <label
-                      htmlFor={`quantity-${originalIndex}`}
-                      className="text-xs text-text-secondary"
-                    >
-                      {t("products:form.quantity")}
-                    </label>
-                    <input
-                      id={`quantity-${originalIndex}`}
-                      type="number"
-                      step="0.001"
-                      value={item.quantity_required}
-                      onChange={(e) =>
-                        handleIngredientChange(
-                          originalIndex,
-                          "quantity_required",
-                          Number(e.target.value),
-                        )
-                      }
-                      className="block w-full p-2.5 text-sm border-border rounded-xl shadow-sm bg-card text-text transition-shadow focus:ring-2 focus:ring-primary/20"
-                    />
-                  </div>
-                  <div className="w-1/2 text-right">
-                    <span className="text-xs text-text-secondary block">
-                      {t("products:form.cost")} {t("products:details.estimated_short")}
-                    </span>
-                    <span className="text-sm font-medium text-text">
-                      ${(item.quantity_required * item.unit_cost).toFixed(2)}
-                    </span>
-                  </div>
-                </div>
-                <label className="flex items-center gap-2 mt-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={item.bring_to_event}
-                    onChange={(e) =>
-                      handleIngredientChange(
-                        originalIndex,
-                        "bring_to_event",
-                        e.target.checked,
-                      )
-                    }
-                    className="rounded border-border text-primary focus:ring-primary/20 h-4 w-4"
-                  />
-                  <span className="text-xs text-text-secondary">
-                    {t("products:form.bring_to_event")}
+              </div>
+
+              <div className="border-t border-border pt-4 space-y-2">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-text-secondary">
+                    {t("products:form.total_unit_cost")}
                   </span>
-                </label>
+                  <span className="text-lg font-bold text-text">
+                    ${calculateTotalCost().toFixed(2)}
+                  </span>
+                </div>
               </div>
-            ))}
+            </Card>
 
-            <button
-              type="button"
-              onClick={handleAddIngredient}
-              className="w-full flex items-center justify-center px-4 py-3 border border-border shadow-sm text-sm font-medium rounded-xl text-text-secondary bg-card hover:bg-surface-alt transition-colors"
-              aria-label={t("products:form.add_ingredient_accessible")}
-            >
-              <Plus className="h-4 w-4 mr-2" aria-hidden="true" /> {t("products:form.add_ingredient")}
-            </button>
-          </div>
+            <Card variant="glass" padding="lg" className="flex flex-col">
+              <h3 className="text-lg leading-6 font-medium text-text mb-4 flex items-center">
+                <Wrench className="h-5 w-5 mr-2 text-info" aria-hidden="true" />
+                {t("products:form.equipment")}
+              </h3>
+              <p className="text-xs text-text-secondary mb-4">
+                {t("products:form.equipment_desc")}
+              </p>
 
-          <div className="border-t border-border pt-4 space-y-2">
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-text-secondary">
-                {t("products:form.total_unit_cost")}
-              </span>
-              <span className="text-lg font-bold text-text">
-                ${calculateTotalCost().toFixed(2)}
-              </span>
-            </div>
-          </div>
-        </Card>
+              <div className="flex-1 overflow-y-auto mb-4 space-y-3">
+                {equipmentEntries.map(({ item, originalIndex }) => (
+                  <div
+                    key={originalIndex}
+                    className="bg-surface-alt p-4 rounded-xl relative group border border-border"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveIngredient(originalIndex)}
+                      className="absolute top-1 right-1 text-text-secondary hover:text-error transition-colors"
+                      aria-label={t("products:form.remove_equipment")}
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <div className="mb-2 pr-6">
+                      <label
+                        htmlFor={`equipment-select-${originalIndex}`}
+                        className="block text-xs text-text-secondary mb-1"
+                      >
+                        {t("products:form.equipment")}
+                      </label>
+                      <select
+                        id={`equipment-select-${originalIndex}`}
+                        value={item.inventory_id}
+                        onChange={(e) =>
+                          handleIngredientChange(
+                            originalIndex,
+                            "inventory_id",
+                            e.target.value,
+                          )
+                        }
+                        className="block w-full p-2.5 text-sm border-border rounded-xl shadow-sm bg-card text-text transition-shadow focus:ring-2 focus:ring-primary/20"
+                      >
+                        <option value="">{t("common:action.select")} {t("products:form.equipment")}</option>
+                        {equipmentInventoryItems.map((i) => (
+                          <option key={i.id} value={i.id}>
+                            {i.ingredient_name} ({i.unit})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex gap-2 items-center">
+                      <div className="w-1/2">
+                        <label
+                          htmlFor={`eq-capacity-${originalIndex}`}
+                          className="text-xs text-text-secondary"
+                        >
+                          {t("products:form.capacity")}
+                        </label>
+                        <input
+                          id={`eq-capacity-${originalIndex}`}
+                          type="number"
+                          step="1"
+                          min="1"
+                          placeholder={t("products:form.example_placeholder")}
+                          value={item.capacity ?? ""}
+                          onChange={(e) =>
+                            handleIngredientChange(
+                              originalIndex,
+                              "capacity",
+                              e.target.value === "" ? null : Number(e.target.value),
+                            )
+                          }
+                          className="block w-full p-2.5 text-sm border-border rounded-xl shadow-sm bg-card text-text transition-shadow focus:ring-2 focus:ring-primary/20"
+                        />
+                        <p className="text-xs text-text-secondary mt-1">
+                          {item.capacity
+                            ? t("products:form.capacity_help", { count: item.capacity })
+                            : t("products:form.capacity_fixed")}
+                        </p>
+                      </div>
+                      <div className="w-1/2 text-right">
+                        <span className="inline-flex items-center px-2 py-1 rounded-lg text-xs font-medium bg-info/10 text-info">
+                          {t("products:form.reusable_no_cost")}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
 
-        <Card variant="glass" padding="lg" className="flex flex-col">
-          <h3 className="text-lg leading-6 font-medium text-text mb-4 flex items-center">
-            <Wrench className="h-5 w-5 mr-2 text-info" aria-hidden="true" />
-            {t("products:form.equipment")}
-          </h3>
-          <p className="text-xs text-text-secondary mb-4">
-            {t("products:form.equipment_desc")}
-          </p>
-
-          <div className="flex-1 overflow-y-auto mb-4 space-y-3">
-            {equipmentEntries.map(({ item, originalIndex }) => (
-              <div
-                key={originalIndex}
-                className="bg-surface-alt p-4 rounded-xl relative group border border-border"
-              >
                 <button
                   type="button"
-                  onClick={() => handleRemoveIngredient(originalIndex)}
-                  className="absolute top-1 right-1 text-text-secondary hover:text-error transition-colors"
-                  aria-label={t("products:form.remove_equipment")}
+                  onClick={handleAddEquipment}
+                  className="w-full flex items-center justify-center px-4 py-3 border border-border shadow-sm text-sm font-medium rounded-xl text-text-secondary bg-card hover:bg-surface-alt transition-colors"
+                  aria-label={t("products:form.add_equipment_accessible")}
                 >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  <Plus className="h-4 w-4 mr-2" aria-hidden="true" /> {t("products:form.add_equipment")}
                 </button>
-                <div className="mb-2 pr-6">
-                  <label
-                    htmlFor={`equipment-select-${originalIndex}`}
-                    className="block text-xs text-text-secondary mb-1"
-                  >
-                    {t("products:form.equipment")}
-                  </label>
-                  <select
-                    id={`equipment-select-${originalIndex}`}
-                    value={item.inventory_id}
-                    onChange={(e) =>
-                      handleIngredientChange(
-                        originalIndex,
-                        "inventory_id",
-                        e.target.value,
-                      )
-                    }
-                    className="block w-full p-2.5 text-sm border-border rounded-xl shadow-sm bg-card text-text transition-shadow focus:ring-2 focus:ring-primary/20"
-                  >
-                    <option value="">{t("common:action.select")} {t("products:form.equipment")}</option>
-                    {equipmentInventoryItems.map((i) => (
-                      <option key={i.id} value={i.id}>
-                        {i.ingredient_name} ({i.unit})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="flex gap-2 items-center">
-                  <div className="w-1/2">
-                    <label
-                      htmlFor={`eq-capacity-${originalIndex}`}
-                      className="text-xs text-text-secondary"
-                    >
-                      {t("products:form.capacity")}
-                    </label>
-                    <input
-                      id={`eq-capacity-${originalIndex}`}
-                      type="number"
-                      step="1"
-                      min="1"
-                      placeholder={t("products:form.example_placeholder")}
-                      value={item.capacity ?? ""}
-                      onChange={(e) =>
-                        handleIngredientChange(
-                          originalIndex,
-                          "capacity",
-                          e.target.value === "" ? null : Number(e.target.value),
-                        )
-                      }
-                      className="block w-full p-2.5 text-sm border-border rounded-xl shadow-sm bg-card text-text transition-shadow focus:ring-2 focus:ring-primary/20"
-                    />
-                    <p className="text-xs text-text-secondary mt-1">
-                      {item.capacity
-                        ? t("products:form.capacity_help", { count: item.capacity })
-                        : t("products:form.capacity_fixed")}
-                    </p>
-                  </div>
-                  <div className="w-1/2 text-right">
-                    <span className="inline-flex items-center px-2 py-1 rounded-lg text-xs font-medium bg-info/10 text-info">
-                      {t("products:form.reusable_no_cost")}
-                    </span>
-                  </div>
-                </div>
               </div>
-            ))}
+            </Card>
 
-            <button
-              type="button"
-              onClick={handleAddEquipment}
-              className="w-full flex items-center justify-center px-4 py-3 border border-border shadow-sm text-sm font-medium rounded-xl text-text-secondary bg-card hover:bg-surface-alt transition-colors"
-              aria-label={t("products:form.add_equipment_accessible")}
-            >
-              <Plus className="h-4 w-4 mr-2" aria-hidden="true" /> {t("products:form.add_equipment")}
-            </button>
-          </div>
-        </Card>
+            <Card variant="glass" padding="lg" className="flex flex-col">
+              <h3 className="text-lg leading-6 font-medium text-text mb-4 flex items-center">
+                <Fuel className="h-5 w-5 mr-2 text-warning" aria-hidden="true" />
+                {t("products:form.event_supplies")}
+              </h3>
+              <p className="text-xs text-text-secondary mb-4">
+                {t("products:form.event_supplies_desc")}
+              </p>
 
-        <Card variant="glass" padding="lg" className="flex flex-col">
-          <h3 className="text-lg leading-6 font-medium text-text mb-4 flex items-center">
-            <Fuel className="h-5 w-5 mr-2 text-warning" aria-hidden="true" />
-            {t("products:form.event_supplies")}
-          </h3>
-          <p className="text-xs text-text-secondary mb-4">
-            {t("products:form.event_supplies_desc")}
-          </p>
+              <div className="flex-1 overflow-y-auto mb-4 space-y-3">
+                {supplyEntries.map(({ item, originalIndex }) => (
+                  <div
+                    key={originalIndex}
+                    className="bg-surface-alt p-4 rounded-xl relative group border border-border"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveIngredient(originalIndex)}
+                      className="absolute top-1 right-1 text-text-secondary hover:text-error transition-colors"
+                      aria-label={t("products:form.remove_supply")}
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <div className="mb-2 pr-6">
+                      <label
+                        htmlFor={`supply-select-${originalIndex}`}
+                        className="block text-xs text-text-secondary mb-1"
+                      >
+                        {t("products:form.inventory")}
+                      </label>
+                      <select
+                        id={`supply-select-${originalIndex}`}
+                        value={item.inventory_id}
+                        onChange={(e) =>
+                          handleIngredientChange(
+                            originalIndex,
+                            "inventory_id",
+                            e.target.value,
+                          )
+                        }
+                        className="block w-full p-2.5 text-sm border-border rounded-xl shadow-sm bg-card text-text transition-shadow focus:ring-2 focus:ring-primary/20"
+                      >
+                        <option value="">{t("common:action.select")} {t("products:form.inventory")}</option>
+                        {supplyInventoryItems.map((i) => (
+                          <option key={i.id} value={i.id}>
+                            {i.ingredient_name} ({i.unit})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex gap-2 items-center">
+                      <div className="w-1/2">
+                        <label
+                          htmlFor={`supply-qty-${originalIndex}`}
+                          className="text-xs text-text-secondary"
+                        >
+                          {t("products:form.quantity")}
+                        </label>
+                        <input
+                          id={`supply-qty-${originalIndex}`}
+                          type="number"
+                          step="0.001"
+                          value={item.quantity_required}
+                          onChange={(e) =>
+                            handleIngredientChange(
+                              originalIndex,
+                              "quantity_required",
+                              Number(e.target.value),
+                            )
+                          }
+                          className="block w-full p-2.5 text-sm border-border rounded-xl shadow-sm bg-card text-text transition-shadow focus:ring-2 focus:ring-primary/20"
+                        />
+                      </div>
+                      <div className="w-1/2 text-right">
+                        <span className="text-xs text-text-secondary block">
+                          {t("products:form.cost")} {t("products:details.estimated_short")}
+                        </span>
+                        <span className="text-sm font-medium text-text">
+                          ${(item.quantity_required * item.unit_cost).toFixed(2)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
 
-          <div className="flex-1 overflow-y-auto mb-4 space-y-3">
-            {supplyEntries.map(({ item, originalIndex }) => (
-              <div
-                key={originalIndex}
-                className="bg-surface-alt p-4 rounded-xl relative group border border-border"
-              >
                 <button
                   type="button"
-                  onClick={() => handleRemoveIngredient(originalIndex)}
-                  className="absolute top-1 right-1 text-text-secondary hover:text-error transition-colors"
-                  aria-label={t("products:form.remove_supply")}
+                  onClick={handleAddSupply}
+                  className="w-full flex items-center justify-center px-4 py-3 border border-border shadow-sm text-sm font-medium rounded-xl text-text-secondary bg-card hover:bg-surface-alt transition-colors"
+                  aria-label={t("products:form.add_supply_accessible")}
                 >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  <Plus className="h-4 w-4 mr-2" aria-hidden="true" /> {t("products:form.add_supply")}
                 </button>
-                <div className="mb-2 pr-6">
-                  <label
-                    htmlFor={`supply-select-${originalIndex}`}
-                    className="block text-xs text-text-secondary mb-1"
-                  >
-                    {t("products:form.inventory")}
-                  </label>
-                  <select
-                    id={`supply-select-${originalIndex}`}
-                    value={item.inventory_id}
-                    onChange={(e) =>
-                      handleIngredientChange(
-                        originalIndex,
-                        "inventory_id",
-                        e.target.value,
-                      )
-                    }
-                    className="block w-full p-2.5 text-sm border-border rounded-xl shadow-sm bg-card text-text transition-shadow focus:ring-2 focus:ring-primary/20"
-                  >
-                    <option value="">{t("common:action.select")} {t("products:form.inventory")}</option>
-                    {supplyInventoryItems.map((i) => (
-                      <option key={i.id} value={i.id}>
-                        {i.ingredient_name} ({i.unit})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="flex gap-2 items-center">
-                  <div className="w-1/2">
-                    <label
-                      htmlFor={`supply-qty-${originalIndex}`}
-                      className="text-xs text-text-secondary"
-                    >
-                      {t("products:form.quantity")}
-                    </label>
-                    <input
-                      id={`supply-qty-${originalIndex}`}
-                      type="number"
-                      step="0.001"
-                      value={item.quantity_required}
-                      onChange={(e) =>
-                        handleIngredientChange(
-                          originalIndex,
-                          "quantity_required",
-                          Number(e.target.value),
-                        )
-                      }
-                      className="block w-full p-2.5 text-sm border-border rounded-xl shadow-sm bg-card text-text transition-shadow focus:ring-2 focus:ring-primary/20"
-                    />
-                  </div>
-                  <div className="w-1/2 text-right">
-                    <span className="text-xs text-text-secondary block">
-                      {t("products:form.cost")} {t("products:details.estimated_short")}
-                    </span>
-                    <span className="text-sm font-medium text-text">
-                      ${(item.quantity_required * item.unit_cost).toFixed(2)}
-                    </span>
-                  </div>
+              </div>
+
+              <div className="border-t border-border pt-4 space-y-2">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-text-secondary">
+                    {t("products:form.total_event_cost")}
+                  </span>
+                  <span className="text-lg font-bold text-text">
+                    ${calculatePerEventCost().toFixed(2)}
+                  </span>
                 </div>
               </div>
-            ))}
-
-            <button
-              type="button"
-              onClick={handleAddSupply}
-              className="w-full flex items-center justify-center px-4 py-3 border border-border shadow-sm text-sm font-medium rounded-xl text-text-secondary bg-card hover:bg-surface-alt transition-colors"
-              aria-label={t("products:form.add_supply_accessible")}
-            >
-              <Plus className="h-4 w-4 mr-2" aria-hidden="true" /> {t("products:form.add_supply")}
-            </button>
-          </div>
-
-          <div className="border-t border-border pt-4 space-y-2">
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-text-secondary">
-                {t("products:form.total_event_cost")}
-              </span>
-              <span className="text-lg font-bold text-text">
-                ${calculatePerEventCost().toFixed(2)}
-              </span>
-            </div>
-          </div>
-        </Card>
+            </Card>
+          </>
+        ) : (
+          <Card variant="glass" padding="lg">
+            {recipeFailed ? (
+              <div role="alert" className="space-y-3">
+                <h3 className="text-lg leading-6 font-medium text-error">
+                  {t("products:form.recipe_load_error_title")}
+                </h3>
+                <p className="text-sm text-text-secondary">
+                  {t("products:form.recipe_load_error_message")}
+                </p>
+                <Button type="button" variant="glass" onClick={() => refetchIngredients()}>
+                  {t("common:action.retry")}
+                </Button>
+              </div>
+            ) : (
+              <p role="status" className="text-sm text-text-secondary">
+                {t("common:action.loading")}
+              </p>
+            )}
+          </Card>
+        )}
 
         <Card variant="glass" padding="lg" className="flex flex-col">
           <h3 className="text-lg leading-6 font-medium text-text mb-4 flex items-center">

@@ -90,6 +90,13 @@ class ProductFormViewModel @Inject constructor(
     val equipment = mutableStateListOf<RecipeItem>()
     val supplies = mutableStateListOf<RecipeItem>()
 
+    /** The save replaces the whole stored recipe, so an edit may only send it once it has loaded. */
+    var isRecipeLoaded by mutableStateOf(productId == null)
+        private set
+    var isRecipeLoading by mutableStateOf(false)
+        private set
+    private var isProductLoaded = false
+
     // Inventory items for pickers
     var allInventoryItems by mutableStateOf<List<InventoryItem>>(emptyList())
         private set
@@ -181,9 +188,32 @@ class ProductFormViewModel @Inject constructor(
                 showOnPublicProfile = product.showOnPublicProfile
                 isFeatured = product.isFeatured
                 staffTeamId = product.staffTeamId
+                isProductLoaded = true
             }
+        } catch (e: Exception) {
+            errorMessage = ProductStrings.loadProductError(e.message)
+            return
+        }
+        loadRecipe(id)
+    }
 
-            // Load ingredients
+    /** Retries what failed to load without touching fields the user may have edited meanwhile. */
+    fun retryRecipeLoad() {
+        val id = productId ?: return
+        if (isRecipeLoaded || isRecipeLoading) return
+        errorMessage = null
+        isRecipeLoading = true
+        viewModelScope.launch {
+            try {
+                if (isProductLoaded) loadRecipe(id) else loadProduct(id)
+            } finally {
+                isRecipeLoading = false
+            }
+        }
+    }
+
+    private suspend fun loadRecipe(id: String) {
+        try {
             val productIngredients = productRepository.getProductIngredients(id)
             ingredients.clear()
             equipment.clear()
@@ -205,8 +235,9 @@ class ProductFormViewModel @Inject constructor(
                     InventoryType.SUPPLY -> supplies.add(item)
                 }
             }
-        } catch (e: Exception) {
-            errorMessage = ProductStrings.loadProductError(e.message)
+            isRecipeLoaded = true
+        } catch (_: Exception) {
+            // isRecipeLoaded stays false: the form offers a retry and the save skips the recipe.
         }
     }
 
@@ -268,7 +299,7 @@ class ProductFormViewModel @Inject constructor(
                 val allRecipeItems = ingredients + equipment + supplies
                 val validItems = allRecipeItems.filter { it.inventoryId.isNotBlank() }
 
-                if (validItems.isNotEmpty() || productId != null) {
+                if (isRecipeLoaded && (validItems.isNotEmpty() || productId != null)) {
                     val ingredientBodies = validItems.map { item ->
                         ProductIngredient(
                             id = null,
