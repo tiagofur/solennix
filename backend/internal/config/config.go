@@ -149,11 +149,11 @@ func Load() (*Config, error) {
 	}
 	cfg.JWTExpiryHours = jwtExpiry
 
-	cfg.UserRateLimitBasic, err = parsePositiveInt("USER_RATE_LIMIT_BASIC", "60")
+	cfg.UserRateLimitBasic, err = parsePositiveInt("USER_RATE_LIMIT_BASIC", "300")
 	if err != nil {
 		return nil, err
 	}
-	cfg.UserRateLimitPro, err = parsePositiveInt("USER_RATE_LIMIT_PRO", "200")
+	cfg.UserRateLimitPro, err = parsePositiveInt("USER_RATE_LIMIT_PRO", "300")
 	if err != nil {
 		return nil, err
 	}

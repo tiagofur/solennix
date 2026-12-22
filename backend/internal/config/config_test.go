@@ -127,8 +127,8 @@ func TestLoad_Defaults(t *testing.T) {
 	if len(cfg.CORSAllowedOrigins) != 1 || cfg.CORSAllowedOrigins[0] != "http://localhost:5173" {
 		t.Errorf("expected default cors allowed origins, got %v", cfg.CORSAllowedOrigins)
 	}
-	if cfg.UserRateLimitBasic != 60 || cfg.UserRateLimitPro != 200 || cfg.UserRateLimitBusiness != 500 || cfg.UserRateLimitPremium != 500 {
-		t.Errorf("expected default user rate limits 60/200/500/500, got %d/%d/%d/%d", cfg.UserRateLimitBasic, cfg.UserRateLimitPro, cfg.UserRateLimitBusiness, cfg.UserRateLimitPremium)
+	if cfg.UserRateLimitBasic != 300 || cfg.UserRateLimitPro != 300 || cfg.UserRateLimitBusiness != 500 || cfg.UserRateLimitPremium != 500 {
+		t.Errorf("expected default user rate limits 300/300/500/500, got %d/%d/%d/%d", cfg.UserRateLimitBasic, cfg.UserRateLimitPro, cfg.UserRateLimitBusiness, cfg.UserRateLimitPremium)
 	}
 }
 

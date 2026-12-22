@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/tiagofur/solennix-backend/internal/i18n"
 	"github.com/tiagofur/solennix-backend/internal/models"
 )
 
@@ -77,8 +78,8 @@ func TestUserRateLimit_BasicPlanLimit(t *testing.T) {
 
 	userID := uuid.New()
 
-	// Should allow up to 60 requests
-	for i := 0; i < 60; i++ {
+	// Should allow up to 300 requests
+	for i := 0; i < 300; i++ {
 		rr := httptest.NewRecorder()
 		handler.ServeHTTP(rr, authenticatedRequest(userID))
 		if rr.Code != http.StatusOK {
@@ -86,7 +87,7 @@ func TestUserRateLimit_BasicPlanLimit(t *testing.T) {
 		}
 	}
 
-	// Request 61 should be rate limited
+	// Request 301 should be rate limited
 	rr := httptest.NewRecorder()
 	handler.ServeHTTP(rr, authenticatedRequest(userID))
 	if rr.Code != http.StatusTooManyRequests {
@@ -110,8 +111,8 @@ func TestUserRateLimit_ProPlanLimit(t *testing.T) {
 
 	userID := uuid.New()
 
-	// Should allow up to 200 requests
-	for i := 0; i < 200; i++ {
+	// Should allow up to 300 requests
+	for i := 0; i < 300; i++ {
 		rr := httptest.NewRecorder()
 		handler.ServeHTTP(rr, authenticatedRequest(userID))
 		if rr.Code != http.StatusOK {
@@ -119,7 +120,7 @@ func TestUserRateLimit_ProPlanLimit(t *testing.T) {
 		}
 	}
 
-	// Request 201 should be rate limited
+	// Request 301 should be rate limited
 	rr := httptest.NewRecorder()
 	handler.ServeHTTP(rr, authenticatedRequest(userID))
 	if rr.Code != http.StatusTooManyRequests {
@@ -137,14 +138,14 @@ func TestUserRateLimit_ExceedingLimitReturns429WithHeaders(t *testing.T) {
 	defer func() { RateLimitCleanupInterval = originalInterval }()
 
 	resolver := &mockPlanResolver{plan: "basic"}
-	handler := UserRateLimit(resolver, 50*time.Millisecond)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := UserRateLimit(resolver, 1*time.Second)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	}))
 
 	userID := uuid.New()
 
-	// Exhaust the limit (basic = 60)
-	for i := 0; i < 60; i++ {
+	// Exhaust the limit (basic = 300)
+	for i := 0; i < 300; i++ {
 		rr := httptest.NewRecorder()
 		handler.ServeHTTP(rr, authenticatedRequest(userID))
 	}
@@ -158,8 +159,8 @@ func TestUserRateLimit_ExceedingLimitReturns429WithHeaders(t *testing.T) {
 	}
 
 	// Verify X-RateLimit headers
-	if limit := rr.Header().Get("X-RateLimit-Limit"); limit != "60" {
-		t.Errorf("Expected X-RateLimit-Limit=60, got %q", limit)
+	if limit := rr.Header().Get("X-RateLimit-Limit"); limit != "300" {
+		t.Errorf("Expected X-RateLimit-Limit=300, got %q", limit)
 	}
 	if remaining := rr.Header().Get("X-RateLimit-Remaining"); remaining != "0" {
 		t.Errorf("Expected X-RateLimit-Remaining=0, got %q", remaining)
@@ -169,7 +170,7 @@ func TestUserRateLimit_ExceedingLimitReturns429WithHeaders(t *testing.T) {
 	}
 
 	// Verify error message
-	if !strings.Contains(rr.Body.String(), "Rate limit exceeded") {
+	if !strings.Contains(rr.Body.String(), "Too many requests") {
 		t.Errorf("Expected rate limit error message, got %s", rr.Body.String())
 	}
 
@@ -184,7 +185,7 @@ func TestUserRateLimit_WindowResetAllowsNewRequests(t *testing.T) {
 	defer func() { RateLimitCleanupInterval = originalInterval }()
 
 	resolver := &mockPlanResolver{plan: "basic"}
-	window := 20 * time.Millisecond
+	window := 500 * time.Millisecond
 	handler := UserRateLimit(resolver, window)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	}))
@@ -192,7 +193,7 @@ func TestUserRateLimit_WindowResetAllowsNewRequests(t *testing.T) {
 	userID := uuid.New()
 
 	// Exhaust the limit
-	for i := 0; i < 60; i++ {
+	for i := 0; i < 300; i++ {
 		rr := httptest.NewRecorder()
 		handler.ServeHTTP(rr, authenticatedRequest(userID))
 	}
@@ -205,7 +206,7 @@ func TestUserRateLimit_WindowResetAllowsNewRequests(t *testing.T) {
 	}
 
 	// Wait for window to expire
-	time.Sleep(30 * time.Millisecond)
+	time.Sleep(window + 50*time.Millisecond)
 
 	// Should be allowed again
 	rr = httptest.NewRecorder()
@@ -258,15 +259,15 @@ func TestUserRateLimit_RemainingHeaderDecreases(t *testing.T) {
 	// First request: remaining should be 59
 	rr := httptest.NewRecorder()
 	handler.ServeHTTP(rr, authenticatedRequest(userID))
-	if remaining := rr.Header().Get("X-RateLimit-Remaining"); remaining != "59" {
-		t.Errorf("Expected X-RateLimit-Remaining=59 on first request, got %q", remaining)
+	if remaining := rr.Header().Get("X-RateLimit-Remaining"); remaining != "299" {
+		t.Errorf("Expected X-RateLimit-Remaining=299 on first request, got %q", remaining)
 	}
 
 	// Second request: remaining should be 58
 	rr = httptest.NewRecorder()
 	handler.ServeHTTP(rr, authenticatedRequest(userID))
-	if remaining := rr.Header().Get("X-RateLimit-Remaining"); remaining != "58" {
-		t.Errorf("Expected X-RateLimit-Remaining=58 on second request, got %q", remaining)
+	if remaining := rr.Header().Get("X-RateLimit-Remaining"); remaining != "298" {
+		t.Errorf("Expected X-RateLimit-Remaining=298 on second request, got %q", remaining)
 	}
 
 	if RateLimitStopFunc != nil {
@@ -288,7 +289,7 @@ func TestUserRateLimit_DifferentUsersIndependent(t *testing.T) {
 	user2 := uuid.New()
 
 	// Exhaust user1's limit
-	for i := 0; i < 60; i++ {
+	for i := 0; i < 300; i++ {
 		rr := httptest.NewRecorder()
 		handler.ServeHTTP(rr, authenticatedRequest(user1))
 	}
@@ -358,8 +359,8 @@ func TestUserRateLimit_RetryAfterIsInteger(t *testing.T) {
 	}))
 
 	userID := uuid.New()
-	// Exhaust the basic limit (60 requests).
-	for i := 0; i < 60; i++ {
+	// Exhaust the basic limit (300 requests).
+	for i := 0; i < 300; i++ {
 		rr := httptest.NewRecorder()
 		handler.ServeHTTP(rr, authenticatedRequest(userID))
 	}
@@ -404,7 +405,7 @@ func TestUserRateLimit_Given429_WhenLimited_ThenSecurityAuditLogged(t *testing.T
 	}))
 
 	userID := uuid.New()
-	for i := 0; i < 65; i++ {
+	for i := 0; i < 305; i++ {
 		rr := httptest.NewRecorder()
 		handler.ServeHTTP(rr, authenticatedRequest(userID))
 	}
@@ -425,5 +426,42 @@ func TestUserRateLimit_Given429_WhenLimited_ThenSecurityAuditLogged(t *testing.T
 
 	if RateLimitStopFunc != nil {
 		RateLimitStopFunc()
+	}
+}
+
+// The per-user limit is an anti-abuse guard: its message must be localized and
+// must never read as a paywall.
+func TestUserRateLimit_MessageIsLocalizedAndDoesNotMentionPlan(t *testing.T) {
+	for locale, want := range map[string]string{
+		"es": "Demasiadas solicitudes",
+		"en": "Too many requests",
+	} {
+		t.Run(locale, func(t *testing.T) {
+			handler := UserRateLimit(&mockPlanResolver{plan: "basic"}, time.Minute)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(http.StatusOK)
+			}))
+			defer RateLimitStopFunc()
+
+			req := authenticatedRequest(uuid.New())
+			req = req.WithContext(i18n.WithLocale(req.Context(), locale))
+			for i := 0; i < PlanLimits["basic"]; i++ {
+				handler.ServeHTTP(httptest.NewRecorder(), req)
+			}
+			rr := httptest.NewRecorder()
+			handler.ServeHTTP(rr, req)
+
+			if rr.Code != http.StatusTooManyRequests {
+				t.Fatalf("Expected 429, got %d", rr.Code)
+			}
+			body := rr.Body.String()
+			if !strings.Contains(body, want) {
+				t.Errorf("Expected %q in body, got %s", want, body)
+			}
+			for _, word := range []string{"plan", "upgrade", "actualiza"} {
+				if strings.Contains(strings.ToLower(body), word) {
+					t.Errorf("Rate limit message must not mention %q, got %s", word, body)
+				}
+			}
+		})
 	}
 }
