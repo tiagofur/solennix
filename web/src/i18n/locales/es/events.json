@@ -188,7 +188,7 @@
     "kitchen_supplies": "Insumos de cocina",
     "operational_supplies": "Insumos operativos",
     "staff_cost": "Personal / Staff",
-    "total_charged": "Total Cobrado",
+    "total_charged": "Total del Evento",
     "margin": "Margen",
     "requires_invoice_rate": "Requiere factura ({{rate}}% IVA)",
     "no_invoice": "No requiere factura",
