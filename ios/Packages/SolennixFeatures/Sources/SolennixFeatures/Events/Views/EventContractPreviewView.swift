@@ -367,7 +367,7 @@ public struct EventContractPreviewView: View {
     static let defaultTemplate = """
     CONTRATO DE PRESTACIÓN DE SERVICIOS
 
-    En la ciudad de [Ciudad del evento], a [Fecha actual], comparecen por una parte [Nombre del negocio], en lo sucesivo tr("events.contract.provider_fallback", "EL PROVEEDOR"), y por otra parte [Nombre del cliente], en lo sucesivo tr("events.contract.client_fallback", "EL CLIENTE").
+    En la ciudad de [Ciudad del evento], a [Fecha actual], comparecen por una parte [Nombre del negocio], en lo sucesivo EL PROVEEDOR, y por otra parte [Nombre del cliente], en lo sucesivo EL CLIENTE.
 
     DECLARACIONES
 

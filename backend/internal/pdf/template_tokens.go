@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tiagofur/solennix-backend/internal/bizday"
 	"github.com/tiagofur/solennix-backend/internal/models"
 )
 
@@ -207,7 +208,7 @@ func resolveTokenValue(token string, data TokenData) string {
 
 	// Event — dates & times
 	case "current_date":
-		return FormatDate(time.Now().Format("2006-01-02"))
+		return FormatDate(bizday.Today())
 	case "event_date":
 		return FormatDate(data.Event.EventDate)
 	case "event_start_time":

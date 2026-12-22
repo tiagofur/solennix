@@ -342,14 +342,9 @@ struct Step4PersonnelPanel: View {
         if availabilityVM == nil {
             availabilityVM = StaffAvailabilityViewModel(apiClient: viewModel.apiClient)
         }
-        // Formateamos en el calendario local para evitar que un offset UTC
-        // desplace el `YYYY-MM-DD` al dia anterior/siguiente (las fechas del
-        // backend viven en tz de usuario, no en UTC puro).
-        let components = Calendar.current.dateComponents([.year, .month, .day], from: viewModel.eventDate)
-        guard let year = components.year, let month = components.month, let day = components.day else {
-            return
-        }
-        let dateString = String(format: "%04d-%02d-%02d", year, month, day)
+        // `eventDate` es medianoche UTC del dia del evento: se formatea en UTC.
+        // Con el calendario local, en UTC-6 se consultaria el dia anterior.
+        let dateString = Date.utcDayFormatter.string(from: viewModel.eventDate)
         availabilityVM?.reset()
         await availabilityVM?.load(for: dateString)
     }

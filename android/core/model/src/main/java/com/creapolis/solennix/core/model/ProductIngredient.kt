@@ -15,5 +15,6 @@ data class ProductIngredient(
     @SerialName("ingredient_name") val ingredientName: String? = null,
     val unit: String? = null,
     @SerialName("unit_cost") val unitCost: Double? = null,
-    val type: InventoryType? = null
+    val type: InventoryType? = null,
+    @SerialName("current_stock") val currentStock: Double? = null
 )

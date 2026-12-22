@@ -3049,6 +3049,11 @@ export interface components {
             unit_cost?: number | null;
             /** @enum {string|null} */
             type?: "ingredient" | "equipment" | "supply" | null;
+            /**
+             * Format: double
+             * @description Current stock of the joined inventory item, in its own unit.
+             */
+            current_stock?: number | null;
         };
         ProductIngredientsUpdateRequest: {
             ingredients: components["schemas"]["ProductIngredient"][];

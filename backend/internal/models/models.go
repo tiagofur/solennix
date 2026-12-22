@@ -250,6 +250,7 @@ type ProductIngredient struct {
 	Unit           *string  `json:"unit,omitempty"`
 	UnitCost       *float64 `json:"unit_cost,omitempty"`
 	Type           *string  `json:"type,omitempty"`
+	CurrentStock   *float64 `json:"current_stock,omitempty"`
 }
 
 type Payment struct {

@@ -68,11 +68,11 @@ public final class PendingEventsViewModel {
 
             // All date comparisons use UTC to stay consistent with fromServerDay.
             // A server date "2026-06-15" parses to 2026-06-15T00:00:00Z (midnight UTC).
-            // Computing today's anchor in UTC means "today" == same midnight-UTC
+            // "Today" is the user's calendar day anchored at the same midnight-UTC
             // boundary, so >= / <= comparisons are stable regardless of device timezone.
             var utcCalendar = Calendar(identifier: .gregorian)
             utcCalendar.timeZone = TimeZone(secondsFromGMT: 0)!
-            let startOfToday = utcCalendar.startOfDay(for: Date())
+            let startOfToday = Date.localDayAsServerDay()
             let sevenDaysFromNow = utcCalendar.date(byAdding: .day, value: 7, to: startOfToday)!
             let fourteenDaysFromNow = utcCalendar.date(byAdding: .day, value: 14, to: startOfToday)!
 

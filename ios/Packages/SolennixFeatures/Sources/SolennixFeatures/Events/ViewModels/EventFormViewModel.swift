@@ -160,7 +160,8 @@ public final class EventFormViewModel {
 
     public var clientId: String = ""
     public var clientName: String = ""
-    public var eventDate: Date = Date()
+    /// UTC-midnight calendar day (see the timezone contract below).
+    public var eventDate: Date = Date.localDayAsServerDay()
     public var startTime: Date?
     public var endTime: Date?
     public var serviceType: String = ""

@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/tiagofur/solennix-backend/internal/bizday"
 )
 
 // DashboardKPIs holds user-scoped key performance indicators.
@@ -120,6 +121,7 @@ func (r *DashboardRepo) GetKPIs(ctx context.Context, userID uuid.UUID) (*Dashboa
 	defer tx.Rollback(ctx) //nolint:errcheck // rollback on read-only tx is always safe
 
 	kpis := &DashboardKPIs{}
+	today := bizday.Today()
 
 	// Total revenue (sum of all payments for this user's events)
 	err = tx.QueryRow(ctx, `
@@ -136,7 +138,7 @@ func (r *DashboardRepo) GetKPIs(ctx context.Context, userID uuid.UUID) (*Dashboa
 		SELECT COUNT(*)
 		FROM events
 		WHERE user_id = $1
-		  AND DATE_TRUNC('month', event_date::date) = DATE_TRUNC('month', CURRENT_DATE)`, userID).Scan(&kpis.EventsThisMonth)
+		  AND DATE_TRUNC('month', event_date::date) = DATE_TRUNC('month', $2::date)`, userID, today).Scan(&kpis.EventsThisMonth)
 	if err != nil {
 		return nil, fmt.Errorf("failed to count events this month: %w", err)
 	}
@@ -169,8 +171,8 @@ func (r *DashboardRepo) GetKPIs(ctx context.Context, userID uuid.UUID) (*Dashboa
 		SELECT COUNT(*)
 		FROM events
 		WHERE user_id = $1
-		  AND event_date::date >= CURRENT_DATE
-		  AND event_date::date <= CURRENT_DATE + INTERVAL '7 days'`, userID).Scan(&kpis.UpcomingEvents)
+		  AND event_date::date >= $2::date
+		  AND event_date::date <= $2::date + INTERVAL '7 days'`, userID, today).Scan(&kpis.UpcomingEvents)
 	if err != nil {
 		return nil, fmt.Errorf("failed to count upcoming events: %w", err)
 	}
@@ -214,7 +216,7 @@ func (r *DashboardRepo) GetKPIs(ctx context.Context, userID uuid.UUID) (*Dashboa
 				COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.event_id = e.id), 0) AS total_paid
 			FROM events e
 			WHERE e.user_id = $1
-			  AND DATE_TRUNC('month', e.event_date) = DATE_TRUNC('month', CURRENT_DATE)
+			  AND DATE_TRUNC('month', e.event_date) = DATE_TRUNC('month', $2::date)
 			  AND e.status IN ('confirmed', 'completed')
 		)
 		SELECT
@@ -231,7 +233,7 @@ func (r *DashboardRepo) GetKPIs(ctx context.Context, userID uuid.UUID) (*Dashboa
 					 ELSE tax_amount
 				END
 			), 0) AS vat_outstanding
-		FROM month_events`, userID).Scan(
+		FROM month_events`, userID, today).Scan(
 		&kpis.NetSalesThisMonth,
 		&kpis.VATCollectedThisMonth,
 		&kpis.VATOutstandingThisMonth,
@@ -247,7 +249,7 @@ func (r *DashboardRepo) GetKPIs(ctx context.Context, userID uuid.UUID) (*Dashboa
 		FROM payments p
 		JOIN events e ON p.event_id = e.id
 		WHERE e.user_id = $1
-		  AND DATE_TRUNC('month', p.payment_date) = DATE_TRUNC('month', CURRENT_DATE)`, userID).Scan(&kpis.CashCollectedThisMonth)
+		  AND DATE_TRUNC('month', p.payment_date) = DATE_TRUNC('month', $2::date)`, userID, today).Scan(&kpis.CashCollectedThisMonth)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get cash collected this month: %w", err)
 	}
@@ -279,11 +281,11 @@ func (r *DashboardRepo) GetRevenueChart(ctx context.Context, userID uuid.UUID, p
 		FROM payments p
 		JOIN events e ON p.event_id = e.id
 		WHERE e.user_id = $1
-		  AND p.payment_date::date >= CURRENT_DATE - ($2 || ' months')::INTERVAL
+		  AND p.payment_date::date >= $3::date - ($2 || ' months')::INTERVAL
 		GROUP BY 1
 		ORDER BY 1`
 
-	rows, err := r.pool.Query(ctx, query, userID, fmt.Sprintf("%d", months))
+	rows, err := r.pool.Query(ctx, query, userID, fmt.Sprintf("%d", months), bizday.Today())
 	if err != nil {
 		return nil, fmt.Errorf("failed to get revenue chart: %w", err)
 	}
@@ -315,14 +317,16 @@ func (r *DashboardRepo) GetEventsByStatus(ctx context.Context, userID uuid.UUID,
 		SELECT status, COUNT(*) AS count
 		FROM events
 		WHERE user_id = $1`
+	args := []any{userID}
 	if scope == "month" {
-		query += ` AND DATE_TRUNC('month', event_date) = DATE_TRUNC('month', CURRENT_DATE)`
+		args = append(args, bizday.Today())
+		query += ` AND DATE_TRUNC('month', event_date) = DATE_TRUNC('month', $2::date)`
 	}
 	query += `
 		GROUP BY status
 		ORDER BY count DESC`
 
-	rows, err := r.pool.Query(ctx, query, userID)
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get events by status: %w", err)
 	}
@@ -429,11 +433,11 @@ func (r *DashboardRepo) GetForecast(ctx context.Context, userID uuid.UUID) ([]Fo
 		FROM events
 		WHERE user_id = $1
 		  AND status IN ('confirmed', 'quoted')
-		  AND event_date::date >= CURRENT_DATE
+		  AND event_date::date >= $2::date
 		GROUP BY 1
 		ORDER BY 1`
 
-	rows, err := r.pool.Query(ctx, query, userID)
+	rows, err := r.pool.Query(ctx, query, userID, bizday.Today())
 	if err != nil {
 		return nil, fmt.Errorf("failed to get forecast: %w", err)
 	}
@@ -529,16 +533,16 @@ func (r *DashboardRepo) GetAttention(ctx context.Context, userID uuid.UUID) ([]A
 			(e.total_amount - COALESCE(p.amount_paid, 0)) AS pending_balance,
 			CASE
 				WHEN e.status = 'confirmed'
-				  AND e.event_date >= CURRENT_DATE
-				  AND e.event_date <= CURRENT_DATE + INTERVAL '7 days'
+				  AND e.event_date >= $2::date
+				  AND e.event_date <= $2::date + INTERVAL '7 days'
 				  AND (e.total_amount - COALESCE(p.amount_paid, 0)) > 0.01
 				THEN 'payment_due'
-				WHEN e.event_date < CURRENT_DATE
+				WHEN e.event_date < $2::date
 				  AND e.status IN ('quoted', 'confirmed')
 				THEN 'overdue_event'
 				WHEN e.status = 'quoted'
-				  AND e.event_date >= CURRENT_DATE
-				  AND e.event_date <= CURRENT_DATE + INTERVAL '14 days'
+				  AND e.event_date >= $2::date
+				  AND e.event_date <= $2::date + INTERVAL '14 days'
 				THEN 'quote_urgent'
 				ELSE NULL
 			END AS reason
@@ -547,12 +551,12 @@ func (r *DashboardRepo) GetAttention(ctx context.Context, userID uuid.UUID) ([]A
 		LEFT JOIN paid p ON p.event_id = e.id
 		WHERE e.user_id = $1
 		  AND e.status IN ('quoted', 'confirmed')
-		  AND e.event_date >= CURRENT_DATE - INTERVAL '30 days'
-		  AND e.event_date <= CURRENT_DATE + INTERVAL '14 days'
+		  AND e.event_date >= $2::date - INTERVAL '30 days'
+		  AND e.event_date <= $2::date + INTERVAL '14 days'
 		ORDER BY e.event_date ASC
 		LIMIT 50`
 
-	rows, err := r.pool.Query(ctx, query, userID)
+	rows, err := r.pool.Query(ctx, query, userID, bizday.Today())
 	if err != nil {
 		return nil, fmt.Errorf("querying attention items: %w", err)
 	}

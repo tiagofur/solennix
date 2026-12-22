@@ -30,7 +30,7 @@ export const aggregateIngredients = (
       const ingredientName = ing.ingredient_name ?? ing.inventory?.ingredient_name ?? "";
       const unit = ing.unit ?? ing.inventory?.unit ?? "";
       const unitCost = ing.unit_cost ?? ing.inventory?.unit_cost ?? 0;
-      const currentStock = ing.inventory?.current_stock ?? 0;
+      const currentStock = ing.current_stock ?? ing.inventory?.current_stock ?? 0;
       const quantity = productQuantities.get(ing.product_id) || 0;
       const key = ing.inventory_id || `${ingredientName}-${unit}`;
 

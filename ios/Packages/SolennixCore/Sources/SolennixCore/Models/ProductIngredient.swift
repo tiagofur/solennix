@@ -13,4 +13,5 @@ public struct ProductIngredient: Codable, Identifiable, Sendable, Hashable {
     public var unit: String?
     public var unitCost: Double?
     public var type: InventoryType?
+    public var currentStock: Double?
 }

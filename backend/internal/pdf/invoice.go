@@ -3,9 +3,9 @@ package pdf
 import (
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
+	"github.com/tiagofur/solennix-backend/internal/bizday"
 	"github.com/tiagofur/solennix-backend/internal/models"
 )
 
@@ -44,7 +44,7 @@ func GenerateInvoice(data InvoiceData) ([]byte, error) {
 		eventID = data.Event.ID.String()
 	}
 	invoiceNumber := "INV-" + strings.ToUpper(eventID[:8])
-	invoiceDate := FormatDate(time.Now().Format("2006-01-02"))
+	invoiceDate := FormatDate(bizday.Today())
 
 	doc.SetFont(FontDejaVuSansBold, "", 9)
 	doc.SetTextColorDefault()
