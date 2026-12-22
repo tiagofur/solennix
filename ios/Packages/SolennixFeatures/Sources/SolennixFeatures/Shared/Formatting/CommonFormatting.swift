@@ -1,4 +1,5 @@
 import Foundation
+import SolennixCore
 
 // MARK: - Common Formatting
 
@@ -11,6 +12,21 @@ enum CommonFormatting {
         formatter.maximumFractionDigits = fractionDigits
         formatter.minimumFractionDigits = fractionDigits
         return formatter.string(from: NSNumber(value: amount)) ?? "$\(amount)"
+    }
+
+    /// Amount with thousands separators and two decimals, without a currency symbol.
+    static func amount(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(2)).locale(Locale(identifier: "es_MX")))
+    }
+
+    /// Drops the seconds the API sends in event times: "17:00:00" becomes "17:00".
+    static func shortTime(_ time: String) -> String {
+        String(time.prefix(5))
+    }
+
+    /// "2026-06-15" as "15 jun 2026"; returns the input when it is not a date.
+    static func serverDay(_ day: String) -> String {
+        Date.fromServerDay(day)?.formattedServerDayTemplate("dMMMyyyy", locale: FeatureL10n.locale) ?? day
     }
 
     static func dateTimeFromISO(_ isoString: String, locale: Locale = Locale(identifier: "es_MX")) -> String {

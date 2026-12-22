@@ -142,12 +142,12 @@ struct Step4PersonnelPanel: View {
                     ContentUnavailableView {
                         Label(tr("events.form.staff.empty_teams_title", "Sin equipos todavía"), systemImage: "person.3.sequence")
                     } description: {
-                        Text(tr("events.form.staff.empty_teams_message", "Agrupá a tu equipo de meseros o fotógrafos desde Personal > Equipos para asignarlos con un solo toque."))
+                        Text(tr("events.form.staff.empty_teams_message", "Agrupa a tu equipo de meseros o fotógrafos desde Personal > Equipos para asignarlos con un solo toque."))
                     }
                 } else {
                     List {
                         Section {
-                            Text(tr("events.form.staff.team_picker_hint", "Seleccioná un equipo para asignar a todos sus miembros. Los que ya estén asignados se ignoran."))
+                            Text(tr("events.form.staff.team_picker_hint", "Selecciona un equipo para asignar a todos sus miembros. Los que ya estén asignados se ignoran."))
                                 .font(.caption)
                                 .foregroundStyle(SolennixColors.textSecondary)
                         }
@@ -373,7 +373,7 @@ struct Step4PersonnelPanel: View {
     }
 
     private func formatCurrency(_ value: Double) -> String {
-        "$\(String(format: "%.2f", value))"
+        CommonFormatting.currencyMXN(value)
     }
 
     func label(for status: AssignmentStatus) -> String {
@@ -425,6 +425,7 @@ private struct Step4PersonnelActionButton: View {
                 Spacer()
             }
             .padding(Spacing.md)
+            .contentShape(Rectangle())
 
             if embeddedInForm {
                 content
@@ -455,7 +456,7 @@ private struct Step4PersonnelCostSummary: View {
 
             Spacer()
 
-            Text("$\(String(format: "%.2f", total))")
+            Text(CommonFormatting.currencyMXN(total))
                 .font(.headline)
                 .foregroundStyle(SolennixColors.text)
         }

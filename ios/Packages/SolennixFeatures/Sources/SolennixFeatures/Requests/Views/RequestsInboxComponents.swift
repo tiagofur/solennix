@@ -56,7 +56,7 @@ struct PublicRequestRow: View {
                     .lineLimit(1)
                 HStack(spacing: 8) {
                     if let date = request.eventDate, !date.isEmpty {
-                        Label(date, systemImage: "calendar")
+                        Label(CommonFormatting.serverDay(date), systemImage: "calendar")
                     }
                     if let location = request.location, !location.isEmpty {
                         Label(location, systemImage: "mappin")

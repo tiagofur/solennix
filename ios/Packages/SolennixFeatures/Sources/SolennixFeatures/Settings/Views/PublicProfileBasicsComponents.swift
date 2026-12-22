@@ -20,7 +20,7 @@ struct PublicProfileIntroSection: View {
         Section {
             Text(FeatureL10n.text(
                 "settings.public_profile.description",
-                "Creá una página pública para que tus clientes te conozcan."
+                "Crea una página pública para que tus clientes te conozcan."
             ))
             .font(.subheadline)
             .foregroundStyle(SolennixColors.textSecondary)

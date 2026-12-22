@@ -72,7 +72,7 @@ struct TeamPortalAvailabilitySection: View {
                 }
 
                 if unavailableDates.isEmpty {
-                    Text(teamPortalTr("team_portal.no_blocks", "No tenes bloqueos cargados."))
+                    Text(teamPortalTr("team_portal.no_blocks", "No tienes bloqueos cargados."))
                         .font(.subheadline)
                         .foregroundStyle(SolennixColors.textSecondary)
                 } else {
@@ -114,7 +114,7 @@ struct UnavailableDateRow: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(SolennixColors.text)
                 if let startTime = item.startTime, let endTime = item.endTime {
-                    Text("\(startTime) - \(endTime)")
+                    Text("\(CommonFormatting.shortTime(startTime)) - \(CommonFormatting.shortTime(endTime))")
                         .font(.caption)
                         .foregroundStyle(SolennixColors.textSecondary)
                 }

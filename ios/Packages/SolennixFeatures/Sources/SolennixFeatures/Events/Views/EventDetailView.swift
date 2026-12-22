@@ -91,7 +91,7 @@ public struct EventDetailView: View {
         .alert(tr("events.detail.status.completed", "Completado"), isPresented: $showBalanceAlert) {
             Button(tr("events.form.ok", "OK")) { }
         } message: {
-            Text(String(format: tr("events.detail.error.balance_pending", "El evento tiene un saldo pendiente de $%@ para completar"), locale: FeatureL10n.locale, String(format: "%.2f", viewModel.remaining)))
+            Text(String(format: tr("events.detail.error.balance_pending", "El evento tiene un saldo pendiente de $%@ para completar"), locale: FeatureL10n.locale, CommonFormatting.amount(viewModel.remaining)))
         }
         .confirmationDialog(
             tr("events.detail.delete.title", "Eliminar evento"),
@@ -364,7 +364,7 @@ public struct EventDetailView: View {
     // MARK: - Computed helpers (extracted from long `hubList` body)
 
     private func scheduleText(_ event: Event) -> String? {
-        event.startTime.map { [$0, event.endTime].compactMap { $0 }.joined(separator: " - ") }
+        event.startTime.map { [$0, event.endTime].compactMap { $0.map(CommonFormatting.shortTime) }.joined(separator: " - ") }
     }
 
     private func locationLabel(_ event: Event) -> String? {
@@ -440,7 +440,7 @@ public struct EventDetailView: View {
             notes: $viewModel.paymentNotes,
             title: tr("events.detail.payments.sheet.title", "Registrar pago"),
             amountLabel: tr("events.detail.payments.sheet.amount", "Monto"),
-            methodLabel: tr("events.detail.payments.sheet.method", "Metodo de pago"),
+            methodLabel: tr("events.detail.payments.sheet.method", "Método de pago"),
             notesLabel: tr("events.detail.payments.sheet.notes_optional", "Notas (opcional)"),
             notesPlaceholder: tr("events.detail.payments.sheet.notes_placeholder", "Notas del pago"),
             saveLabel: tr("events.detail.payments.sheet.save", "Guardar pago"),

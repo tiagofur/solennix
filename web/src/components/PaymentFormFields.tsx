@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { localToday } from "@/lib/dateUtils";
 import { roundToCents } from "@/lib/finance";
 
 export interface PaymentFormData {
@@ -24,8 +25,6 @@ interface PaymentFormFieldsProps {
   onCancel?: () => void;
 }
 
-const todayISO = () => new Date().toISOString().split("T")[0];
-
 export const PaymentFormFields: React.FC<PaymentFormFieldsProps> = ({
   initialAmount = 0,
   initialDate,
@@ -47,7 +46,7 @@ export const PaymentFormFields: React.FC<PaymentFormFieldsProps> = ({
   } = useForm<PaymentFormData>({
     defaultValues: {
       amount: parseFloat((initialAmount || 0).toFixed(2)),
-      payment_date: initialDate ?? todayISO(),
+      payment_date: initialDate ?? localToday(),
       payment_method: initialMethod,
       notes: initialNotes,
     },

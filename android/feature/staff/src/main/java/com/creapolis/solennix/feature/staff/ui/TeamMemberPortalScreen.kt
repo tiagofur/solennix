@@ -629,7 +629,7 @@ private fun UnavailableDateRow(
                 )
                 if (!item.startTime.isNullOrBlank() && !item.endTime.isNullOrBlank()) {
                     Text(
-                        text = "${item.startTime} - ${item.endTime}",
+                        text = "${item.startTime?.take(5)} - ${item.endTime?.take(5)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = SolennixTheme.colors.secondaryText
                     )

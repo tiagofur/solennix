@@ -52,11 +52,11 @@ internal fun renderContractTemplate(
         "[Dirección del cliente]" to client?.address,
         "[Ciudad del cliente]" to client?.city,
         "[Fecha del evento]" to eventDate,
-        "[Hora de inicio]" to event.startTime,
-        "[Hora de fin]" to event.endTime,
+        "[Hora de inicio]" to event.startTime?.take(5),
+        "[Hora de fin]" to event.endTime?.take(5),
         "[Horario del evento]" to run {
-            val s = event.startTime
-            val e = event.endTime
+            val s = event.startTime?.take(5)
+            val e = event.endTime?.take(5)
             if (s != null && e != null) "$s - $e" else s ?: e
         },
         "[Tipo de servicio]" to event.serviceType,

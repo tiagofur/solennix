@@ -135,7 +135,7 @@ struct PublicProfileProUpsellSection: View {
                         .foregroundStyle(SolennixColors.text)
                         Text(FeatureL10n.text(
                             "settings.public_profile.pro_only_hint",
-                            "Mejorá tu plan para mostrar reseñas públicas, portafolio de eventos y redes sociales."
+                            "Mejora tu plan para mostrar reseñas públicas, portafolio de eventos y redes sociales."
                         ))
                         .font(.caption)
                         .foregroundStyle(SolennixColors.textSecondary)

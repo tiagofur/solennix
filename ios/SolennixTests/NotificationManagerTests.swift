@@ -45,7 +45,7 @@ final class NotificationManagerTests: XCTestCase {
     }
 
     func testReminderTypeTitlesAndOffsetsAreStable() {
-        XCTAssertEqual(ReminderType.oneDay.title, "Evento manana")
+        XCTAssertEqual(ReminderType.oneDay.title, "Evento mañana")
         XCTAssertEqual(ReminderType.oneHour.title, "Evento en 1 hora")
         XCTAssertEqual(ReminderType.thirtyMinutes.title, "Evento en 30 minutos")
 

@@ -74,6 +74,12 @@ public final class EventListViewModel {
     /// default to ASC (A → Z). Changed via the toolbar Menu.
     public var sortAscending: Bool = false
     public var isLoading: Bool = false
+    /// False until the first `loadEvents()` finishes, so the list shows the
+    /// skeleton rather than the "create your first event" state before that.
+    public private(set) var hasLoadedOnce: Bool = false
+    public var isAwaitingFirstLoad: Bool {
+        events.isEmpty && (isLoading || !hasLoadedOnce)
+    }
     public var errorMessage: String? = nil
     public var showAdvancedFilters: Bool = false
     public var deleteTarget: Event?
@@ -634,6 +640,7 @@ public final class EventListViewModel {
             }
         }
         isLoading = false
+        hasLoadedOnce = true
     }
 
     @MainActor

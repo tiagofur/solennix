@@ -27,7 +27,7 @@ final class EventsLocalizationTests: XCTestCase {
         XCTAssertEqual(
             ClientPortalShareStrings.noExpiry,
             expected(
-                spanish: "Este enlace no tiene vencimiento. Podés deshabilitarlo cuando quieras.",
+                spanish: "Este enlace no tiene vencimiento. Puedes deshabilitarlo cuando quieras.",
                 english: "This link does not expire. You can disable it whenever you want."
             )
         )
@@ -48,7 +48,7 @@ final class EventsLocalizationTests: XCTestCase {
         )
         XCTAssertEqual(ClientPortalShareStrings.generateLink, expected(spanish: "Generar enlace para el cliente", english: "Generate client link"))
         XCTAssertEqual(ClientPortalShareStrings.copyToast, expected(spanish: "Enlace copiado al portapapeles.", english: "Link copied to clipboard."))
-        XCTAssertEqual(ClientPortalShareStrings.generatedToast, expected(spanish: "Enlace generado. Compartilo con tu cliente.", english: "Link generated. Share it with your client."))
+        XCTAssertEqual(ClientPortalShareStrings.generatedToast, expected(spanish: "Enlace generado. Compártelo con tu cliente.", english: "Link generated. Share it with your client."))
         XCTAssertEqual(ClientPortalShareStrings.rotatedToast, expected(spanish: "Enlace rotado. El anterior ya no funciona.", english: "Link rotated. The previous one no longer works."))
         XCTAssertEqual(ClientPortalShareStrings.disabledToast, expected(spanish: "Enlace deshabilitado.", english: "Link disabled."))
         XCTAssertEqual(
@@ -69,7 +69,7 @@ final class EventsLocalizationTests: XCTestCase {
         XCTAssertEqual(
             ClientPortalShareStrings.shareMessage("https://solennix.com/portal/123"),
             expected(
-                spanish: "Hola! Acá podés ver los detalles de tu evento: https://solennix.com/portal/123",
+                spanish: "¡Hola! Aquí puedes ver los detalles de tu evento: https://solennix.com/portal/123",
                 english: "Hi! Here you can see your event details: https://solennix.com/portal/123"
             )
         )

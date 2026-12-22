@@ -108,7 +108,7 @@ struct InteractiveEventProvider: TimelineProvider {
             eventType: "Evento",
             eventDate: Date(),
             startTime: "14:00",
-            location: "Ubicacion",
+            location: "Ubicación",
             guestCount: 100,
             status: "confirmed",
             totalAmount: 25000

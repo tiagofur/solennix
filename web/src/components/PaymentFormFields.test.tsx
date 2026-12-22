@@ -9,6 +9,18 @@ describe("PaymentFormFields", () => {
     expect(amountInput.value).toBe("123.45");
   });
 
+  it("defaults to the local day, not the UTC day", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // Local evening: in zones west of UTC the UTC day is already the 22nd.
+    vi.setSystemTime(new Date(2026, 11, 21, 23, 30));
+    try {
+      const { container } = render(<PaymentFormFields onSubmit={vi.fn()} />);
+      expect(container.querySelector<HTMLInputElement>('input[type="date"]')?.value).toBe("2026-12-21");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("submits with the entered values", async () => {
     const onSubmit = vi.fn();
     render(<PaymentFormFields initialAmount={50} onSubmit={onSubmit} />);

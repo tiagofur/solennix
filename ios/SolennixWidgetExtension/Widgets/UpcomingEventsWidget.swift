@@ -46,7 +46,7 @@ struct UpcomingEventsProvider: TimelineProvider {
             WidgetEvent(
                 id: "2",
                 clientName: "Carlos Lopez",
-                eventType: "XV Anos",
+                eventType: "XV Años",
                 eventDate: Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date(),
                 startTime: "18:00",
                 location: "Club Social",

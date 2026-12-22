@@ -56,7 +56,7 @@ struct PublicProfileFaqSection: View {
             }
 
             if viewModel.isPaid, atMax {
-                Text(FeatureL10n.text("settings.public_profile.faq_max", "Ya tenés 12 preguntas."))
+                Text(FeatureL10n.text("settings.public_profile.faq_max", "Ya tienes 12 preguntas."))
                     .font(.caption)
                     .foregroundStyle(SolennixColors.textSecondary)
                     .solennixRow()

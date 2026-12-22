@@ -193,7 +193,7 @@
     "Anticipo cubierto" : {},
     "Apariencia" : {},
     "Aprobar" : {},
-    "Armá cuadrillas para asignarlas de un toque" : {},
+    "Arma cuadrillas para asignarlas de un toque" : {},
     "Ascendente" : {},
     "Asignación" : {},
     "Atrás" : {},
@@ -236,7 +236,7 @@
     "Cargando…" : {},
     "Cerrar" : {},
     "Cerrar por ahora" : {},
-    "Cerrar sesion" : {},
+    "Cerrar sesión" : {},
     "Checklist" : {},
     "Checklist de Carga" : {},
     "Checklist de Compras" : {},
@@ -341,14 +341,14 @@
     "Error" : {},
     "Estado" : {},
     "Estado de eventos del mes" : {},
-    "Este enlace no tiene vencimiento. Podés deshabilitarlo cuando quieras." : {},
-    "Este equipo todavía no tiene miembros. Editalo para agregarlos." : {},
+    "Este enlace no tiene vencimiento. Puedes deshabilitarlo cuando quieras." : {},
+    "Este equipo todavía no tiene miembros. Edítalo para agregarlos." : {},
     "Este mes" : {},
     "Etiqueta (opcional)" : {},
     "Evento" : {},
     "Eventos" : {},
     "Eventos confirmados" : {},
-    "Eventos del dia" : {},
+    "Eventos del día" : {},
     "Expira: %@" : {},
     "Exportar" : {},
     "Exportar PDF" : {},
@@ -373,7 +373,7 @@
     "Guardar cambios" : {},
     "Hasta" : {},
     "Haz clic en una variable para insertarla en tu contrato" : {},
-    "Hola! Acá podés ver los detalles de tu evento: %@" : {},
+    "¡Hola! Aquí puedes ver los detalles de tu evento: %@" : {},
     "Hora" : {},
     "Hora fin (HH:MM)" : {},
     "Hora inicio (HH:MM)" : {},
@@ -440,7 +440,7 @@
       }
     },
     "Negocio" : {},
-    "No hay asignaciones en los proximos 7 dias." : {},
+    "No hay asignaciones en los próximos 7 días." : {},
     "No hay asignaciones para esta fecha." : {},
     "No hay asignaciones para este día." : {},
     "No hay elementos agregados" : {},
@@ -449,9 +449,9 @@
     "No se encontraron eventos" : {},
     "No se ha definido un costo por unidad" : {},
     "No se pudo previsualizar el archivo" : {},
-    "No tenes asignaciones para hoy." : {},
-    "No tenes bloqueos cargados." : {},
-    "No tenes invitaciones pendientes." : {},
+    "No tienes asignaciones para hoy." : {},
+    "No tienes bloqueos cargados." : {},
+    "No tienes invitaciones pendientes." : {},
     "Nombre" : {},
     "Nombre del cliente" : {},
     "Nombre del negocio" : {},
@@ -506,7 +506,7 @@
     "Producto no encontrado" : {},
     "Productos" : {},
     "Progreso de Cobro" : {},
-    "Proximos 7 dias" : {},
+    "Próximos 7 días" : {},
     "Quitar liderazgo" : {},
     "Recargar asignaciones" : {},
     "Rechazar" : {},
@@ -528,7 +528,7 @@
     "Se eliminará a %@. Podrás deshacer durante unos segundos." : {},
     "Se eliminará el equipo %@. Los colaboradores individuales no se borran." : {},
     "Se va a deshabilitar el enlace para el cliente. ¿Estás seguro?" : {},
-    "Seccion" : {},
+    "Sección" : {},
     "Seguir editando" : {},
     "Selecciona el nuevo estado del evento" : {},
     "Seleccionar Item" : {},
@@ -1154,7 +1154,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "o continuá con"
+            "value" : "o continúa con"
           }
         }
       }
@@ -1506,7 +1506,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "o continuá con"
+            "value" : "o continúa con"
           }
         }
       }
@@ -2860,7 +2860,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seleccioná un día para ver sus eventos"
+            "value" : "Selecciona un día para ver sus eventos"
           }
         }
       }
@@ -3452,7 +3452,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agregá tu primer cliente para empezar"
+            "value" : "Agrega tu primer cliente para empezar"
           }
         }
       }
@@ -4142,7 +4142,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Minimo 2 caracteres"
+            "value" : "Mínimo 2 caracteres"
           }
         }
       }
@@ -4174,7 +4174,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Minimo 10 digitos"
+            "value" : "Mínimo 10 dígitos"
           }
         }
       }
@@ -4190,7 +4190,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Telefono"
+            "value" : "Teléfono"
           }
         }
       }
@@ -4206,7 +4206,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "10 digitos"
+            "value" : "10 dígitos"
           }
         }
       }
@@ -7099,7 +7099,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "INSUMOS DE ALMACEN"
+            "value" : "INSUMOS DE ALMACÉN"
           }
         }
       }
@@ -9678,7 +9678,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hola! Acá podés ver los detalles de tu evento: %@"
+            "value" : "¡Hola! Aquí puedes ver los detalles de tu evento: %@"
           }
         }
       }
@@ -9695,7 +9695,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este enlace no tiene vencimiento. Podés deshabilitarlo cuando quieras."
+            "value" : "Este enlace no tiene vencimiento. Puedes deshabilitarlo cuando quieras."
           }
         }
       }
@@ -9814,7 +9814,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enlace generado. Compartilo con tu cliente."
+            "value" : "Enlace generado. Compártelo con tu cliente."
           }
         }
       }
@@ -10000,7 +10000,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este evento no tiene colaboradores asignados. Editalo para agregar personal."
+            "value" : "Este evento no tiene colaboradores asignados. Edítalo para agregar personal."
           }
         }
       }
@@ -12290,7 +12290,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agrupá a tu equipo de meseros o fotógrafos desde Personal > Equipos para asignarlos con un solo toque."
+            "value" : "Agrupa a tu equipo de meseros o fotógrafos desde Personal > Equipos para asignarlos con un solo toque."
           }
         }
       }
@@ -12594,7 +12594,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seleccioná un equipo para asignar a todos sus miembros. Los que ya estén asignados se ignoran."
+            "value" : "Selecciona un equipo para asignar a todos sus miembros. Los que ya estén asignados se ignoran."
           }
         }
       }
@@ -14268,7 +14268,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enlace generado. Compartilo con tu cliente."
+            "value" : "Enlace generado. Compártelo con tu cliente."
           }
         }
       }
@@ -14316,7 +14316,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este enlace no tiene vencimiento. Podés deshabilitarlo cuando quieras."
+            "value" : "Este enlace no tiene vencimiento. Puedes deshabilitarlo cuando quieras."
           }
         }
       }
@@ -14396,7 +14396,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hola! Acá podés ver los detalles de tu evento: %@"
+            "value" : "¡Hola! Aquí puedes ver los detalles de tu evento: %@"
           }
         }
       }
@@ -17791,7 +17791,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuando agregues this producto a un evento, se asignan automáticamente los miembros del equipo como personal."
+            "value" : "Cuando agregues este producto a un evento, se asignan automáticamente los miembros del equipo como personal."
           }
         }
       }
@@ -22173,7 +22173,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Podés usar la plantilla predeterminada; personalizarla requiere Pro."
+            "value" : "Puedes usar la plantilla predeterminada; personalizarla requiere Pro."
           }
         }
       }
@@ -23230,7 +23230,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu suscripción fue realizada desde Android. Para cancelarla, abrí Google Play Store > Pagos y suscripciones."
+            "value" : "Tu suscripción fue realizada desde Android. Para cancelarla, abre Google Play Store > Pagos y suscripciones."
           }
         }
       }
@@ -23246,7 +23246,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para cancelar, abrí Configuración > tu Apple ID > Suscripciones en tu iPhone o iPad."
+            "value" : "Para cancelar, abre Configuración > tu Apple ID > Suscripciones en tu iPhone o iPad."
           }
         }
       }
@@ -23278,7 +23278,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu suscripción fue realizada desde la web. Para cancelarla, ingresá a solennix.com > Configuración > Suscripción."
+            "value" : "Tu suscripción fue realizada desde la web. Para cancelarla, ingresa a solennix.com > Configuración > Suscripción."
           }
         }
       }
@@ -24049,7 +24049,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Estás seguro de que querés eliminar a %@? Se eliminará del catálogo y de los eventos donde esté asignado. Esta acción no se puede deshacer."
+            "value" : "¿Estás seguro de que quieres eliminar a %@? Se eliminará del catálogo y de los eventos donde esté asignado. Esta acción no se puede deshacer."
           }
         }
       }
@@ -24321,7 +24321,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ese link ya no está en este dispositivo. Reenviá la invitación para generar uno nuevo."
+            "value" : "Ese link ya no está en este dispositivo. Reenvía la invitación para generar uno nuevo."
           }
         }
       }
@@ -24401,7 +24401,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hola %@, te invito a unirte como %@. Abrí este link para crear tu contraseña: %@"
+            "value" : "Hola %@, te invito a unirte como %@. Abre este link para crear tu contraseña: %@"
           }
         }
       }
@@ -24417,7 +24417,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hola %@, te invito a unirte al equipo. Abrí este link para crear tu contraseña: %@"
+            "value" : "Hola %@, te invito a unirte al equipo. Abre este link para crear tu contraseña: %@"
           }
         }
       }
@@ -24753,7 +24753,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elegí un rol…"
+            "value" : "Elige un rol…"
           }
         }
       }
@@ -24785,7 +24785,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escribí el rol libre"
+            "value" : "Escribe el rol libre"
           }
         }
       }
@@ -24849,7 +24849,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para activar el aviso necesitás un email válido"
+            "value" : "Para activar el aviso necesitas un email válido"
           }
         }
       }
@@ -24993,7 +24993,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agregá a tu primer colaborador para asignarlo a eventos"
+            "value" : "Agrega a tu primer colaborador para asignarlo a eventos"
           }
         }
       }
@@ -25057,7 +25057,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Armá cuadrillas para asignarlas de un toque"
+            "value" : "Arma cuadrillas para asignarlas de un toque"
           }
         }
       }
@@ -25345,7 +25345,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocurrió un error inesperado. Intentá de nuevo."
+            "value" : "Ocurrió un error inesperado. Intenta de nuevo."
           }
         }
       }
@@ -25553,7 +25553,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agrupá a tu equipo de meseros o fotógrafos para asignarlos a un evento con un solo toque."
+            "value" : "Agrupa a tu equipo de meseros o fotógrafos para asignarlos a un evento con un solo toque."
           }
         }
       }
@@ -25729,7 +25729,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este equipo todavía no tiene miembros. Editalo para agregarlos."
+            "value" : "Este equipo todavía no tiene miembros. Edítalo para agregarlos."
           }
         }
       }
@@ -25809,7 +25809,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ordenalos como deberían aparecer al asignar el equipo a un evento. El líder se marca con la corona."
+            "value" : "Ordénalos como deberían aparecer al asignar el equipo a un evento. El líder se marca con la corona."
           }
         }
       }
@@ -26145,7 +26145,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerrar sesion"
+            "value" : "Cerrar sesión"
           }
         }
       }
@@ -26241,7 +26241,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuando te asignen a un evento, va a aparecer aca con respuesta rapida."
+            "value" : "Cuando te asignen a un evento, va a aparecer aquí con respuesta rápida."
           }
         }
       }
@@ -26257,7 +26257,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todavia no tenes asignaciones"
+            "value" : "Todavía no tienes asignaciones"
           }
         }
       }
@@ -26305,7 +26305,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eventos del dia"
+            "value" : "Eventos del día"
           }
         }
       }
@@ -26449,7 +26449,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Proximos 7 dias"
+            "value" : "Próximos 7 días"
           }
         }
       }
@@ -26513,7 +26513,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No tenes bloqueos cargados."
+            "value" : "No tienes bloqueos cargados."
           }
         }
       }
@@ -26529,7 +26529,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No tenes invitaciones pendientes."
+            "value" : "No tienes invitaciones pendientes."
           }
         }
       }
@@ -26545,7 +26545,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No hay asignaciones en los proximos 7 dias."
+            "value" : "No hay asignaciones en los próximos 7 días."
           }
         }
       }
@@ -26577,7 +26577,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No tenes asignaciones para hoy."
+            "value" : "No tienes asignaciones para hoy."
           }
         }
       }
@@ -26849,7 +26849,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seccion"
+            "value" : "Sección"
           }
         }
       }
@@ -27043,7 +27043,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se eliminara el link \"%@\". Esta accion no se puede deshacer."
+            "value" : "Se eliminará el link \"%@\". Esta acción no se puede deshacer."
           }
         }
       }
@@ -27155,7 +27155,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Genera un link para que tus clientes envien una solicitud de evento."
+            "value" : "Genera un link para que tus clientes envíen una solicitud de evento."
           }
         }
       }
@@ -27379,7 +27379,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Auto cotizacion"
+            "value" : "Auto cotización"
           }
         }
       }
@@ -27459,7 +27459,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dias de vigencia"
+            "value" : "Días de vigencia"
           }
         }
       }
@@ -27603,7 +27603,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 dia"
+            "value" : "1 día"
           }
         }
       }
@@ -27634,13 +27634,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld dia"
+                  "value" : "%lld día"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld dias"
+                  "value" : "%lld días"
                 }
               }
             }
@@ -27941,7 +27941,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuando haya eventos próximos, aparecerán acá con su dotación."
+            "value" : "Cuando haya eventos próximos, aparecerán aquí con su dotación."
           }
         },
         "en" : {
@@ -28197,13 +28197,125 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu plan no tiene más asientos de personal disponibles. Liberá uno o actualizá tu plan desde la app."
+            "value" : "Tu plan no tiene más asientos de personal disponibles. Libera uno o actualiza tu plan desde la app."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your plan has no staff seats left. Free one up or upgrade your plan from the app."
+          }
+        }
+      }
+    },
+    "requests.field.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre"
+          }
+        }
+      }
+    },
+    "requests.field.type" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipo"
+          }
+        }
+      }
+    },
+    "requests.field.date" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fecha"
+          }
+        }
+      }
+    },
+    "requests.field.location" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Location"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lugar"
+          }
+        }
+      }
+    },
+    "requests.field.guests" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guests"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invitados"
+          }
+        }
+      }
+    },
+    "requests.field.budget" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presupuesto"
+          }
+        }
+      }
+    },
+    "requests.field.status" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estado"
           }
         }
       }

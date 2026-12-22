@@ -221,8 +221,8 @@ export const EventsTable: React.FC<EventsTableProps> = ({
                     <div className="text-sm font-semibold text-text">{formatDate(event.event_date, language)}</div>
                     {event.start_time && (
                       <div className="text-xs text-text-secondary">
-                        {event.start_time}
-                        {event.end_time ? ` – ${event.end_time}` : ""}
+                        {event.start_time.slice(0, 5)}
+                        {event.end_time ? ` – ${event.end_time.slice(0, 5)}` : ""}
                       </div>
                     )}
                   </td>

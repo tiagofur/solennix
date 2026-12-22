@@ -98,14 +98,14 @@ public struct DemandForecastChart: View {
                 // Chart
                 Chart(dataPoints) { point in
                     BarMark(
-                        x: .value(ProductStrings.chartAxisDate, point.eventDate, unit: .day),
+                        x: .value(ProductStrings.chartAxisDate, point.eventDate, unit: .day, calendar: cal),
                         y: .value(ProductStrings.chartAxisQuantity, point.quantity)
                     )
                     .foregroundStyle(SolennixGradient.premium)
                     .cornerRadius(4)
                 }
                 .chartXAxis {
-                    AxisMarks(values: .stride(by: .day)) { value in
+                    AxisMarks(values: .stride(by: .day, calendar: cal)) { value in
                         AxisValueLabel {
                             if let d = value.as(Date.self) {
                                 Text(d.formattedServerDay(style: "d MMM", locale: FeatureL10n.locale))

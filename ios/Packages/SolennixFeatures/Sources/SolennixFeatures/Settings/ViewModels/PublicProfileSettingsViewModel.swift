@@ -301,7 +301,7 @@ public final class PublicProfileSettingsViewModel {
         if isEnabled, trimmedSlug.isEmpty {
             slugError = tr(
                 "settings.public_profile.slug_required_on_enable",
-                "Definí una dirección pública (slug) antes de activar el perfil."
+                "Define una dirección pública (slug) antes de activar el perfil."
             )
             return false
         }
@@ -358,29 +358,29 @@ public final class PublicProfileSettingsViewModel {
             case .serverError(let code, _) where code == 409:
                 errorMessage = tr(
                     "settings.public_profile.slug_taken",
-                    "Esa dirección ya está en uso. Probá otra."
+                    "Esa dirección ya está en uso. Prueba otra."
                 )
             case .serverError(let code, _) where code == 403:
                 errorMessage = tr(
                     "settings.public_profile.plan_required",
-                    "Tu plan no incluye esta función. Considerá mejorar a Pro."
+                    "Tu plan no incluye esta función. Considera mejorar a Pro."
                 )
             case .planLimitExceeded(_, _, _, _):
                 errorMessage = tr(
                     "settings.public_profile.plan_required",
-                    "Tu plan no incluye esta función. Considerá mejorar a Pro."
+                    "Tu plan no incluye esta función. Considera mejorar a Pro."
                 )
             default:
                 errorMessage = tr(
                     "settings.public_profile.save_failed",
-                    "No se pudo guardar. Intentá de nuevo."
+                    "No se pudo guardar. Intenta de nuevo."
                 )
             }
             return false
         } catch {
             errorMessage = tr(
                 "settings.public_profile.save_failed",
-                "No se pudo guardar. Intentá de nuevo."
+                "No se pudo guardar. Intenta de nuevo."
             )
             return false
         }
@@ -403,7 +403,7 @@ public final class PublicProfileSettingsViewModel {
         guard portfolio.count < Self.portfolioMax else {
             portfolioError = tr(
                 "settings.public_profile.portfolio_max",
-                "Ya tenés 6 elementos en el portafolio."
+                "Ya tienes 6 elementos en el portafolio."
             )
             return
         }
@@ -543,7 +543,7 @@ public final class PublicProfileSettingsViewModel {
         guard packages.count < Self.packagesMax else {
             packagesError = tr(
                 "settings.public_profile.packages_max",
-                "Ya tenés 6 paquetes."
+                "Ya tienes 6 paquetes."
             )
             return
         }
@@ -634,7 +634,7 @@ public final class PublicProfileSettingsViewModel {
         guard faq.count < Self.faqMax else {
             faqError = tr(
                 "settings.public_profile.faq_max",
-                "Ya tenés 12 preguntas."
+                "Ya tienes 12 preguntas."
             )
             return
         }

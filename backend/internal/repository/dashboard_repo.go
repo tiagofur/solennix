@@ -423,7 +423,8 @@ func (r *DashboardRepo) GetProductDemand(ctx context.Context, userID uuid.UUID) 
 	return result, nil
 }
 
-// GetForecast returns revenue forecast based on confirmed/quoted future events.
+// GetForecast returns revenue forecast from confirmed future events.
+// Quotes are left out because the clients label these figures as confirmed.
 func (r *DashboardRepo) GetForecast(ctx context.Context, userID uuid.UUID) ([]ForecastDataPoint, error) {
 	query := `
 		SELECT
@@ -432,7 +433,7 @@ func (r *DashboardRepo) GetForecast(ctx context.Context, userID uuid.UUID) ([]Fo
 			COUNT(*) AS confirmed_events
 		FROM events
 		WHERE user_id = $1
-		  AND status IN ('confirmed', 'quoted')
+		  AND status = 'confirmed'
 		  AND event_date::date >= $2::date
 		GROUP BY 1
 		ORDER BY 1`

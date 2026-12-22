@@ -59,7 +59,7 @@ public extension View {
             .confirmDialog(
                 isPresented: $showDialog,
                 title: "Eliminar Evento",
-                message: "Esta accion no se puede deshacer. Se eliminaran todos los datos asociados.",
+                message: "Esta acción no se puede deshacer. Se eliminarán todos los datos asociados.",
                 destructiveTitle: "Eliminar"
             ) {
                 // No-op preview handler.

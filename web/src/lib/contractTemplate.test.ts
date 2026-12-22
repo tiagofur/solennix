@@ -63,6 +63,15 @@ describe('contractTemplate', () => {
     });
   });
 
+  it('renders event times without seconds', () => {
+    const rendered = renderContractTemplate({
+      event: { ...mockEvent, start_time: '17:00:00', end_time: '23:30:00' },
+      profile: mockProfile,
+      template: '[Hora de inicio] | [Hora de fin] | [Horario del evento]',
+    });
+    expect(rendered).toBe('17:00 | 23:30 | 17:00 - 23:30');
+  });
+
   describe('validateContractTemplate', () => {
     it('returns no invalid tokens for valid template', () => {
       const result = validateContractTemplate(DEFAULT_CONTRACT_TEMPLATE);

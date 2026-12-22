@@ -128,7 +128,7 @@ public struct PublicRequestDetailView: View {
                     value: request.eventType ?? RequestsStrings.noEventType
                 )
                 if let date = request.eventDate, !date.isEmpty {
-                    labeledRow(RequestsStrings.fieldDate, value: date)
+                    labeledRow(RequestsStrings.fieldDate, value: CommonFormatting.serverDay(date))
                 }
                 if let location = request.location, !location.isEmpty {
                     labeledRow(RequestsStrings.fieldLocation, value: location)
@@ -139,7 +139,7 @@ public struct PublicRequestDetailView: View {
                 if let budget = request.budget {
                     labeledRow(
                         RequestsStrings.fieldBudget,
-                        value: String(format: "%.0f %@", budget, request.currency)
+                        value: budget.formattedCurrency(code: request.currency)
                     )
                 }
                 HStack {
@@ -156,7 +156,7 @@ public struct PublicRequestDetailView: View {
                             Text(service.name)
                             Spacer()
                             if let price = service.price {
-                                Text(String(format: "%.0f", price))
+                                Text(price.formattedCurrency(code: request.currency))
                                     .foregroundStyle(SolennixColors.textSecondary)
                             }
                         }
@@ -175,14 +175,14 @@ public struct PublicRequestDetailView: View {
                 Section(RequestsStrings.sectionResponses) {
                     ForEach(detail.responses) { response in
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(String(format: "%.0f %@", response.quoteAmount, response.currency))
+                            Text(response.quoteAmount.formattedCurrency(code: response.currency))
                                 .font(.headline)
                             if let msg = response.message, !msg.isEmpty {
                                 Text(msg)
                                     .font(.subheadline)
                                     .foregroundStyle(SolennixColors.textSecondary)
                             }
-                            Text(response.createdAt)
+                            Text(CommonFormatting.dateTimeFromISO(response.createdAt, locale: FeatureL10n.locale))
                                 .font(.caption)
                                 .foregroundStyle(SolennixColors.textTertiary)
                         }
@@ -272,7 +272,7 @@ public struct PublicRequestDetailView: View {
     private func quickReplyBody(for request: PublicRequest) -> String {
         var parts: [String] = []
         if let type = request.eventType, !type.isEmpty { parts.append(type) }
-        if let date = request.eventDate, !date.isEmpty { parts.append(date) }
+        if let date = request.eventDate, !date.isEmpty { parts.append(CommonFormatting.serverDay(date)) }
         if let guests = request.guestCount { parts.append("\(guests) invitados") }
         let summary = parts.isEmpty ? "" : "\n" + parts.joined(separator: " · ")
         return RequestsStrings.quickReplyBody(name: request.displayName, summary: summary)

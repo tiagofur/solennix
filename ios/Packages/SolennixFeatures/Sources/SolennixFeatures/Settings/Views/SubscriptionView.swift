@@ -274,11 +274,11 @@ public struct SubscriptionView: View {
     private func providerCancelFallback(_ provider: SubscriptionProvider) -> String {
         switch provider {
         case .stripe:
-            return tr("settings.subscription.cancel_web", "Tu suscripción fue realizada desde la web. Para cancelarla, ingresá a solennix.com > Configuración > Suscripción.")
+            return tr("settings.subscription.cancel_web", "Tu suscripción fue realizada desde la web. Para cancelarla, ingresa a solennix.com > Configuración > Suscripción.")
         case .apple:
-            return tr("settings.subscription.cancel_ios", "Para cancelar, abrí Configuración > tu Apple ID > Suscripciones en tu iPhone o iPad.")
+            return tr("settings.subscription.cancel_ios", "Para cancelar, abre Configuración > tu Apple ID > Suscripciones en tu iPhone o iPad.")
         case .google:
-            return tr("settings.subscription.cancel_android", "Tu suscripción fue realizada desde Android. Para cancelarla, abrí Google Play Store > Pagos y suscripciones.")
+            return tr("settings.subscription.cancel_android", "Tu suscripción fue realizada desde Android. Para cancelarla, abre Google Play Store > Pagos y suscripciones.")
         }
     }
 

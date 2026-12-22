@@ -15,7 +15,7 @@ enum StaffStrings {
     static var errorLoadingTitle: String { FeatureL10n.text("staff.shared.error_loading_title", "Error al cargar") }
     static var filteredEmptyTitle: String { FeatureL10n.text("staff.shared.filtered_empty_title", "Sin resultados") }
     static var unexpectedError: String { FeatureL10n.text("staff.shared.unexpected_error", "Ocurrió un error inesperado.") }
-    static var unexpectedErrorRetry: String { FeatureL10n.text("staff.shared.unexpected_error_retry", "Ocurrió un error inesperado. Intentá de nuevo.") }
+    static var unexpectedErrorRetry: String { FeatureL10n.text("staff.shared.unexpected_error_retry", "Ocurrió un error inesperado. Intenta de nuevo.") }
     static var notesTitle: String { FeatureL10n.text("staff.shared.notes_title", "Notas") }
     static var membersTitle: String { FeatureL10n.text("staff.shared.members_title", "Miembros") }
     static var deleteAction: String { FeatureL10n.text("staff.shared.delete_action", "Eliminar") }
@@ -38,11 +38,11 @@ enum StaffStrings {
     static var searchPrompt: String { FeatureL10n.text("staff.list.search_prompt", "Buscar personal") }
     static var addAccessibility: String { FeatureL10n.text("staff.list.add_accessibility", "Agregar personal") }
     static var emptyTitle: String { FeatureL10n.text("staff.list.empty_title", "Sin personal") }
-    static var emptyMessage: String { FeatureL10n.text("staff.list.empty_message", "Agregá a tu primer colaborador para asignarlo a eventos") }
+    static var emptyMessage: String { FeatureL10n.text("staff.list.empty_message", "Agrega a tu primer colaborador para asignarlo a eventos") }
     static var emptyAction: String { FeatureL10n.text("staff.list.empty_action", "Agregar Personal") }
     static var filteredEmptyMessage: String { FeatureL10n.text("staff.list.filtered_empty_message", "No se encontró personal que coincida con tu búsqueda") }
     static var teamsLinkTitle: String { FeatureL10n.text("staff.list.teams_link_title", "Equipos") }
-    static var teamsLinkSubtitle: String { FeatureL10n.text("staff.list.teams_link_subtitle", "Armá cuadrillas para asignarlas de un toque") }
+    static var teamsLinkSubtitle: String { FeatureL10n.text("staff.list.teams_link_subtitle", "Arma cuadrillas para asignarlas de un toque") }
 
     // MARK: - Staff Delete
 
@@ -87,7 +87,7 @@ enum StaffStrings {
     static var inviteRoleMember: String { FeatureL10n.text("staff.detail.invite_role_member", "Miembro") }
     static var inviteRoleAssistant: String { FeatureL10n.text("staff.detail.invite_role_assistant", "Secretario") }
     static var inviteRoleHint: String { FeatureL10n.text("staff.detail.invite_role_hint", "Miembro ve solo su jornada. Secretario ve agenda, dotación y personal.") }
-    static var invitePendingNoLink: String { FeatureL10n.text("staff.detail.invite_pending_no_link", "Ese link ya no está en este dispositivo. Reenviá la invitación para generar uno nuevo.") }
+    static var invitePendingNoLink: String { FeatureL10n.text("staff.detail.invite_pending_no_link", "Ese link ya no está en este dispositivo. Reenvía la invitación para generar uno nuevo.") }
     static var inviteStepsTitle: String { FeatureL10n.text("staff.detail.invite_steps_title", "Qué sigue") }
     static var inviteStepOpenLink: String { FeatureL10n.text("staff.detail.invite_step_open_link", "1. El colaborador abre el link") }
     static var inviteStepCreatePassword: String { FeatureL10n.text("staff.detail.invite_step_create_password", "2. Crea su contraseña") }
@@ -95,13 +95,13 @@ enum StaffStrings {
 
     static func shareInviteMessage(_ name: String, role: String?, _ url: String) -> String {
         if let role, !role.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return FeatureL10n.format("staff.detail.share_invite_message_role", "Hola %@, te invito a unirte como %@. Abrí este link para crear tu contraseña: %@", name, role, url)
+            return FeatureL10n.format("staff.detail.share_invite_message_role", "Hola %@, te invito a unirte como %@. Abre este link para crear tu contraseña: %@", name, role, url)
         }
-        return FeatureL10n.format("staff.detail.share_invite_message", "Hola %@, te invito a unirte al equipo. Abrí este link para crear tu contraseña: %@", name, url)
+        return FeatureL10n.format("staff.detail.share_invite_message", "Hola %@, te invito a unirte al equipo. Abre este link para crear tu contraseña: %@", name, url)
     }
 
     static func deleteConfirmMessage(_ name: String) -> String {
-        FeatureL10n.format("staff.delete.delete_confirm_message", "¿Estás seguro de que querés eliminar a %@? Se eliminará del catálogo y de los eventos donde esté asignado. Esta acción no se puede deshacer.", name)
+        FeatureL10n.format("staff.delete.delete_confirm_message", "¿Estás seguro de que quieres eliminar a %@? Se eliminará del catálogo y de los eventos donde esté asignado. Esta acción no se puede deshacer.", name)
     }
 
     // MARK: - Staff Form
@@ -113,9 +113,9 @@ enum StaffStrings {
     static var fieldNamePlaceholder: String { FeatureL10n.text("staff.form.field_name_placeholder", "Nombre completo") }
     static var nameMinError: String { FeatureL10n.text("staff.form.name_min_error", "Mínimo 2 caracteres") }
     static var fieldRole: String { FeatureL10n.text("staff.form.field_role", "Rol") }
-    static var fieldRolePlaceholder: String { FeatureL10n.text("staff.form.field_role_placeholder", "Elegí un rol…") }
+    static var fieldRolePlaceholder: String { FeatureL10n.text("staff.form.field_role_placeholder", "Elige un rol…") }
     static var fieldRoleOther: String { FeatureL10n.text("staff.form.field_role_other", "Otro (texto libre)") }
-    static var fieldRoleCustomPlaceholder: String { FeatureL10n.text("staff.form.field_role_custom_placeholder", "Escribí el rol libre") }
+    static var fieldRoleCustomPlaceholder: String { FeatureL10n.text("staff.form.field_role_custom_placeholder", "Escribe el rol libre") }
     static var fieldRoleHint: String { FeatureL10n.text("staff.form.field_role_hint", "Rol de trabajo: lo que verá el colaborador en sus asignaciones. El acceso con login se invita aparte.") }
     static let suggestedRoleLabels = ["Mesero", "Capitán", "Coordinador", "DJ", "Fotógrafo", "Cocina"]
     static var sectionContact: String { FeatureL10n.text("staff.form.section_contact", "Contacto") }
@@ -127,11 +127,11 @@ enum StaffStrings {
     static var sectionNotif: String { FeatureL10n.text("staff.form.section_notif", "Avisos") }
     static var notifToggleLabel: String { FeatureL10n.text("staff.form.notif_toggle_label", "Avisarle por email al asignarlo a un evento") }
     static var notifToggleSubtitle: String { FeatureL10n.text("staff.form.notif_toggle_subtitle", "Disponible en planes Pro y Business — envía un aviso con fecha, lugar y rol.") }
-    static var notifEmailRequired: String { FeatureL10n.text("staff.form.notif_email_required", "Para activar el aviso necesitás un email válido") }
+    static var notifEmailRequired: String { FeatureL10n.text("staff.form.notif_email_required", "Para activar el aviso necesitas un email válido") }
     static var sectionNotes: String { FeatureL10n.text("staff.form.section_notes", "Notas") }
     static var validationNameMin: String { FeatureL10n.text("staff.form.validation.name_min", "El nombre debe tener al menos 2 caracteres") }
     static var validationEmailInvalid: String { FeatureL10n.text("staff.form.validation.email_invalid", "El email no parece válido") }
-    static var validationOptInEmailRequired: String { FeatureL10n.text("staff.form.validation.opt_in_email_required", "Para activar el aviso por email necesitás un email válido") }
+    static var validationOptInEmailRequired: String { FeatureL10n.text("staff.form.validation.opt_in_email_required", "Para activar el aviso por email necesitas un email válido") }
     static var discardChangesTitle: String { FeatureL10n.text("common.discard_changes.title", "¿Descartar cambios?") }
     static var discardChangesConfirm: String { FeatureL10n.text("common.discard_changes.confirm", "Descartar") }
     static var discardChangesCancel: String { FeatureL10n.text("common.discard_changes.cancel", "Cancelar") }
@@ -144,7 +144,7 @@ enum StaffStrings {
     static var teamDeleteTitle: String { FeatureL10n.text("staff.teams.team_delete_title", "Eliminar equipo") }
     static var teamsLoading: String { FeatureL10n.text("staff.teams.teams_loading", "Cargando equipos...") }
     static var teamsEmptyTitle: String { FeatureL10n.text("staff.teams.teams_empty_title", "Sin equipos todavía") }
-    static var teamsEmptyMessage: String { FeatureL10n.text("staff.teams.teams_empty_message", "Agrupá a tu equipo de meseros o fotógrafos para asignarlos a un evento con un solo toque.") }
+    static var teamsEmptyMessage: String { FeatureL10n.text("staff.teams.teams_empty_message", "Agrupa a tu equipo de meseros o fotógrafos para asignarlos a un evento con un solo toque.") }
     static var teamsEmptyAction: String { FeatureL10n.text("staff.teams.teams_empty_action", "Crear equipo") }
     static var teamsFilteredEmptyMessage: String { FeatureL10n.text("staff.teams.teams_filtered_empty_message", "No encontramos equipos que coincidan con tu búsqueda") }
 
@@ -162,7 +162,7 @@ enum StaffStrings {
     static var teamNotFoundMessage: String { FeatureL10n.text("staff.teams_detail.team_not_found_message", "No se pudo cargar el equipo") }
     static var teamNavFallback: String { FeatureL10n.text("staff.teams_detail.team_nav_fallback", "Equipo") }
     static var teamDeleteError: String { FeatureL10n.text("staff.teams_detail.team_delete_error", "Error al eliminar el equipo") }
-    static var teamEmptyMembers: String { FeatureL10n.text("staff.teams_detail.team_empty_members", "Este equipo todavía no tiene miembros. Editalo para agregarlos.") }
+    static var teamEmptyMembers: String { FeatureL10n.text("staff.teams_detail.team_empty_members", "Este equipo todavía no tiene miembros. Edítalo para agregarlos.") }
     static var memberNoName: String { FeatureL10n.text("staff.teams_detail.member_no_name", "(sin nombre)") }
     static var memberLeadAccessibility: String { FeatureL10n.text("staff.teams_detail.member_lead_accessibility", "Lidera el equipo") }
 
@@ -187,7 +187,7 @@ enum StaffStrings {
     static var addMember: String { FeatureL10n.text("staff.teams_form.add_member", "Agregar miembro") }
     static var removeLead: String { FeatureL10n.text("staff.teams_form.remove_lead", "Quitar liderazgo") }
     static var setLead: String { FeatureL10n.text("staff.teams_form.set_lead", "Marcar como líder") }
-    static var membersFooter: String { FeatureL10n.text("staff.teams_form.members_footer", "Ordenalos como deberían aparecer al asignar el equipo a un evento. El líder se marca con la corona.") }
+    static var membersFooter: String { FeatureL10n.text("staff.teams_form.members_footer", "Ordénalos como deberían aparecer al asignar el equipo a un evento. El líder se marca con la corona.") }
     static var pickerEmptyMessage: String { FeatureL10n.text("staff.teams_form.picker_empty_message", "Agrega colaboradores en la sección Personal antes de armar equipos") }
     static var pickerTitle: String { FeatureL10n.text("staff.teams_form.picker_title", "Agregar miembro") }
 
@@ -201,7 +201,7 @@ enum StaffStrings {
     static var assistantLoadError: String { FeatureL10n.text("staff.assistant.load_error", "No pudimos cargar el panel") }
     static var assistantLoadErrorMessage: String { FeatureL10n.text("staff.assistant.load_error_message", "No pudimos cargar el panel del secretario.") }
     static var assistantEmptyEvents: String { FeatureL10n.text("staff.assistant.empty_events", "No hay eventos próximos") }
-    static var assistantEmptyEventsMessage: String { FeatureL10n.text("staff.assistant.empty_events_message", "Cuando haya eventos próximos, aparecerán acá con su dotación.") }
+    static var assistantEmptyEventsMessage: String { FeatureL10n.text("staff.assistant.empty_events_message", "Cuando haya eventos próximos, aparecerán aquí con su dotación.") }
     static var assistantEmptyDirectory: String { FeatureL10n.text("staff.assistant.empty_directory", "Sin personal registrado") }
     static var assistantStaffingTitle: String { FeatureL10n.text("staff.assistant.staffing_title", "Dotación") }
     static var assistantNoStaff: String { FeatureL10n.text("staff.assistant.no_staff", "Sin personal asignado") }
@@ -240,6 +240,6 @@ enum StaffStrings {
     }
 
     static var seatsAtLimitMessage: String {
-        FeatureL10n.text("staff.list.seats_at_limit_message", "Tu plan no tiene más asientos de personal disponibles. Liberá uno o actualizá tu plan desde la app.")
+        FeatureL10n.text("staff.list.seats_at_limit_message", "Tu plan no tiene más asientos de personal disponibles. Libera uno o actualiza tu plan desde la app.")
     }
 }

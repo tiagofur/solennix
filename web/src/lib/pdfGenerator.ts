@@ -283,7 +283,7 @@ export const generateBudgetPDF = (
   const eventDate = new Date(event.event_date + "T12:00:00");
   const dateLocale = lang === 'en' ? enUS : es;
   doc.text(format(eventDate, lang === 'en' ? "MMMM do, yyyy" : "d 'de' MMMM, yyyy", { locale: dateLocale }), pageWidth / 2 + 25, currentY);
-  doc.text(`${event.start_time || pdfT('not_defined', lang)} - ${event.end_time || pdfT('not_defined', lang)}`, pageWidth / 2 + 25, currentY + 7);
+  doc.text(`${event.start_time?.slice(0, 5) || pdfT('not_defined', lang)} - ${event.end_time?.slice(0, 5) || pdfT('not_defined', lang)}`, pageWidth / 2 + 25, currentY + 7);
   doc.text(event.num_people.toString(), pageWidth / 2 + 25, currentY + 14);
 
   currentY += 25;

@@ -52,11 +52,11 @@ func GenerateBudget(data BudgetData) ([]byte, error) {
 	eventDate := FormatDate(data.Event.EventDate)
 	startTime := "Por definir"
 	if data.Event.StartTime != nil {
-		startTime = *data.Event.StartTime
+		startTime = shortTime(data.Event.StartTime)
 	}
 	endTime := "Por definir"
 	if data.Event.EndTime != nil {
-		endTime = *data.Event.EndTime
+		endTime = shortTime(data.Event.EndTime)
 	}
 	schedule := startTime + " - " + endTime
 

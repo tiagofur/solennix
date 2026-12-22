@@ -17,7 +17,7 @@ public enum EventDetailDocumentExport {
     }
 
     public static let options: [Option] = [
-        Option(key: "cotizacion", labelKey: "events.detail.documents.quote", defaultLabel: "Cotizacion", icon: "doc.text"),
+        Option(key: "cotizacion", labelKey: "events.detail.documents.quote", defaultLabel: "Cotización", icon: "doc.text"),
         Option(key: "contrato", labelKey: "events.detail.documents.contract", defaultLabel: "Contrato", icon: "doc.richtext"),
         Option(key: "insumos", labelKey: "events.detail.documents.supplies", defaultLabel: "Lista de insumos", icon: "list.clipboard"),
         Option(key: "equipo", labelKey: "events.detail.documents.equipment", defaultLabel: "Lista de equipo", icon: "wrench.and.screwdriver"),

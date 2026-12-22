@@ -33,11 +33,11 @@ public enum AppleSignInError: LocalizedError {
         case .invalidCredential:
             return "Credencial de Apple invalida."
         case .missingIdentityToken:
-            return "No se recibio el token de identidad de Apple."
+            return "No se recibió el token de identidad de Apple."
         case .missingAuthorizationCode:
-            return "No se recibio el codigo de autorizacion de Apple."
+            return "No se recibió el código de autorización de Apple."
         case .cancelled:
-            return "Inicio de sesion con Apple cancelado."
+            return "Inicio de sesión con Apple cancelado."
         case .failed(let error):
             return "Error en Apple Sign In: \(error.localizedDescription)"
         }

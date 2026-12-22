@@ -142,7 +142,7 @@ public struct ClientListView: View {
                 ContentUnavailableView {
                     Label(tr("clients.empty.title", "Sin clientes"), systemImage: "person.2")
                 } description: {
-                    Text(tr("clients.empty.message", "Agregá tu primer cliente para empezar"))
+                    Text(tr("clients.empty.message", "Agrega tu primer cliente para empezar"))
                 } actions: {
                     NavigationLink(value: Route.clientForm()) {
                         Text(tr("clients.empty.cta", "Agregar cliente"))
@@ -172,7 +172,7 @@ public struct ClientListView: View {
         ContentUnavailableView {
             Label(tr("clients.empty.title", "Sin clientes"), systemImage: "person.2")
         } description: {
-            Text(tr("clients.empty.message", "Agregá tu primer cliente para empezar"))
+            Text(tr("clients.empty.message", "Agrega tu primer cliente para empezar"))
         } actions: {
             NavigationLink(value: Route.clientForm()) {
                 Text(tr("clients.empty.cta", "Agregar cliente"))

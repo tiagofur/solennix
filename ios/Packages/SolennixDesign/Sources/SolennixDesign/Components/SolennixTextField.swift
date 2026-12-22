@@ -120,7 +120,7 @@ public struct SolennixTextField: View {
 #Preview("Default") {
     VStack(spacing: Spacing.md) {
         SolennixTextField(
-            label: "Correo electronico",
+            label: "Correo electrónico",
             text: .constant(""),
             placeholder: "tu@email.com",
             leftIcon: "envelope",
@@ -130,9 +130,9 @@ public struct SolennixTextField: View {
         )
 
         SolennixTextField(
-            label: "Contrasena",
+            label: "Contraseña",
             text: .constant("password123"),
-            placeholder: "Tu contrasena",
+            placeholder: "Tu contraseña",
             leftIcon: "lock",
             isSecure: true,
             textContentType: .password

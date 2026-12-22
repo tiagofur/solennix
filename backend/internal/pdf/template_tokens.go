@@ -166,6 +166,15 @@ func asText(s *string) string {
 	return strings.TrimSpace(*s)
 }
 
+// shortTime renders a stored time without seconds: "17:00:00" becomes "17:00".
+func shortTime(s *string) string {
+	t := asText(s)
+	if len(t) > 5 {
+		return t[:5]
+	}
+	return t
+}
+
 // ResolveTokens replaces all [Token] placeholders in a contract template
 // with actual values from the event/client/profile data.
 // Tokens can be in either canonical form [client_name] or label form [Nombre del cliente].
@@ -212,12 +221,12 @@ func resolveTokenValue(token string, data TokenData) string {
 	case "event_date":
 		return FormatDate(data.Event.EventDate)
 	case "event_start_time":
-		return asText(data.Event.StartTime)
+		return shortTime(data.Event.StartTime)
 	case "event_end_time":
-		return asText(data.Event.EndTime)
+		return shortTime(data.Event.EndTime)
 	case "event_time_range":
-		start := asText(data.Event.StartTime)
-		end := asText(data.Event.EndTime)
+		start := shortTime(data.Event.StartTime)
+		end := shortTime(data.Event.EndTime)
 		if start != "" && end != "" {
 			return start + " - " + end
 		}
