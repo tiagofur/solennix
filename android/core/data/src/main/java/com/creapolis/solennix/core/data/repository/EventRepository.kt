@@ -195,7 +195,23 @@ class OfflineFirstEventRepository @Inject constructor(
         if (products != null && extras != null) {
             putItems(event.id, products, extras, equipment, supplies, staff)
         }
-        val saved = putEvent(event, EventTotalsPayload(event))
+        val saved = try {
+            putEvent(event, EventTotalsPayload(event))
+        } catch (e: SolennixException) {
+            // The status can be refused (completing with a pending balance, say) when
+            // the new lines are already stored. Save the totals without it: with the
+            // old total the event could later be completed as fully paid. Without
+            // connection the whole event is already queued.
+            if (e !is SolennixException.Network) {
+                try {
+                    putEvent(event, EventAmountsPayload(event))
+                    syncEventItems(event.id)
+                } catch (totalsError: SolennixException) {
+                    e.addSuppressed(totalsError)
+                }
+            }
+            throw e
+        }
         syncEventItems(event.id)
         return saved
     }
@@ -463,6 +479,15 @@ internal data class EventTotalsPayload(
     @SerialName("total_amount") val totalAmount: Double
 ) {
     constructor(event: Event) : this(event.status, event.taxAmount, event.totalAmount)
+}
+
+/** [EventTotalsPayload] without the status, for when the server refuses it. */
+@Serializable
+internal data class EventAmountsPayload(
+    @SerialName("tax_amount") val taxAmount: Double,
+    @SerialName("total_amount") val totalAmount: Double
+) {
+    constructor(event: Event) : this(event.taxAmount, event.totalAmount)
 }
 
 /**

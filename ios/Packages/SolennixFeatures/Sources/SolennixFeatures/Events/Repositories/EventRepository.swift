@@ -142,14 +142,34 @@ public final class DefaultEventRepository: EventRepository {
                 }
                 throw APIError.queuedOffline
             }
-            event = totals.isEmpty
-                ? saved
-                : try await eventAPI.put(Endpoint.event(id), body: AnyCodable(object: totals))
+            event = totals.isEmpty ? saved : try await putTotals(totals, for: id)
         } else {
             event = try await eventAPI.put(Endpoint.event(id), body: body)
         }
         try await mirror(event)
         return event
+    }
+
+    /// Sends the totals and status that follow the lines. When the server refuses
+    /// the status (completing with a pending balance, say) the new lines are
+    /// already stored, so the totals are saved without it: otherwise the event
+    /// keeps the old total and can later be completed as fully paid.
+    private func putTotals(_ totals: [String: AnyCodableValue], for id: String) async throws -> Event {
+        do {
+            return try await eventAPI.put(Endpoint.event(id), body: AnyCodable(object: totals))
+        } catch APIError.queuedOffline {
+            throw APIError.queuedOffline
+        } catch {
+            var amounts = totals
+            if amounts.removeValue(forKey: "status") != nil, !amounts.isEmpty {
+                // In its own task, so leaving the form does not cancel it.
+                let api = eventAPI
+                let body = AnyCodable(object: amounts)
+                let save = Task { let _: Event = try await api.put(Endpoint.event(id), body: body) }
+                _ = await save.result
+            }
+            throw error
+        }
     }
 
     public func changeStatus(_ id: String, to status: EventStatus) async throws -> Event {
