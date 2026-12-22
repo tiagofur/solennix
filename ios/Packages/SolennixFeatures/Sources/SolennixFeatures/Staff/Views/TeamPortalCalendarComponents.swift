@@ -53,7 +53,7 @@ struct TeamPortalCalendarDayCell: View {
     }
 
     private var accessibilityLabel: String {
-        var parts = [teamPortalTr("team_portal.day_a11y", "Día \(day.dayNumber)")]
+        var parts = [FeatureL10n.format("team_portal.day_a11y", "Día %lld", day.dayNumber)]
         if day.isToday { parts.append(teamPortalTr("calendar.today", "Hoy")) }
         if day.isSelected { parts.append(teamPortalTr("team_portal.selected_a11y", "Seleccionado")) }
         return parts.joined(separator: ", ")

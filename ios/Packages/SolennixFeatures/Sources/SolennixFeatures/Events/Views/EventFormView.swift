@@ -382,9 +382,11 @@ private struct StepDot: View {
     }
 
     private var a11yLabel: String {
-        FeatureL10n.text(
-            "events.form.step.a11y.label.\(stepNumber)",
-            "Paso \(stepNumber): \(meta.label)"
+        FeatureL10n.format(
+            "events.form.step.a11y.label",
+            "Paso %lld: %@",
+            stepNumber,
+            meta.label
         )
     }
 

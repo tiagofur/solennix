@@ -247,7 +247,7 @@ enum RequestsStrings {
     static var conflictBadge: String { FeatureL10n.text("requests.conflict.badge", "Conflicto") }
 
     static func conflictEventsMessage(_ count: Int) -> String {
-        FeatureL10n.plural("requests.conflict.events", "Ya tienes %lld evento(s) en esta fecha.", count: count)
+        FeatureL10n.plural("requests.conflict.events", "Ya tienes %lld eventos en esta fecha.", count: count)
     }
 
     static var conflictUnavailable: String {
