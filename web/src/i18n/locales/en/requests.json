@@ -95,6 +95,14 @@
     "converted": "Event created",
     "error": "Action failed. Try again."
   },
+  "event_types": {
+    "wedding": "Wedding",
+    "birthday": "Birthday",
+    "xv_years": "Quinceañera / XV",
+    "corporate": "Corporate",
+    "graduation": "Graduation",
+    "other": "Other"
+  },
   "tabs": {
     "aria": "Request sections",
     "inbox": "Inbox",

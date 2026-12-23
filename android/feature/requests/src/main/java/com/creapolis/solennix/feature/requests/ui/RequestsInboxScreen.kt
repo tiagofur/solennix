@@ -274,9 +274,10 @@ private fun RequestsList(
 @Composable
 private fun RequestRowCard(request: PublicRequest, onClick: () -> Unit) {
     val unreadLabel = stringResource(R.string.requests_unread)
+    val eventType = request.eventType?.takeIf { it.isNotBlank() }?.let { eventTypeLabel(it) }
     val a11y = buildString {
         append(request.displayName)
-        request.eventType?.let { append(", ").append(it) }
+        eventType?.let { append(", ").append(it) }
         append(", ").append(statusLabel(request.status))
         if (!request.isRead) append(", ").append(unreadLabel)
     }
@@ -309,7 +310,7 @@ private fun RequestRowCard(request: PublicRequest, onClick: () -> Unit) {
                     fontWeight = if (request.isRead) FontWeight.Normal else FontWeight.SemiBold
                 )
                 Text(
-                    text = request.eventType ?: stringResource(R.string.requests_fallback_event),
+                    text = eventType ?: stringResource(R.string.requests_fallback_event),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

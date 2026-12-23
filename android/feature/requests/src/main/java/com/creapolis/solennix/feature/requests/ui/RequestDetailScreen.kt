@@ -188,10 +188,11 @@ fun RequestDetailScreen(
                         LabeledRow(stringResource(R.string.requests_field_name), it)
                     }
 
+                    val eventType = request.eventType?.takeIf { it.isNotBlank() }?.let { eventTypeLabel(it) }
                     SectionTitle(stringResource(R.string.requests_section_event))
                     LabeledRow(
                         stringResource(R.string.requests_field_type),
-                        request.eventType ?: stringResource(R.string.requests_fallback_event)
+                        eventType ?: stringResource(R.string.requests_fallback_event)
                     )
                     request.eventDate?.takeIf { it.isNotBlank() }?.let {
                         LabeledRow(stringResource(R.string.requests_field_date), it)
@@ -311,7 +312,7 @@ fun RequestDetailScreen(
                         }
                         val phoneDigits = request.contactPhone.orEmpty().filter { it.isDigit() }
                         val summaryLines = buildList {
-                            request.eventType?.takeIf { it.isNotBlank() }?.let { add(it) }
+                            eventType?.let { add(it) }
                             request.eventDate?.takeIf { it.isNotBlank() }?.let { add(it) }
                             request.guestCount?.let { add("$it invitados") }
                         }.joinToString(" · ")
@@ -323,7 +324,7 @@ fun RequestDetailScreen(
                         )
                         val replySubject = stringResource(
                             R.string.requests_quick_reply_subject,
-                            request.eventType ?: stringResource(R.string.requests_fallback_event)
+                            eventType ?: stringResource(R.string.requests_fallback_event)
                         )
                         if (phoneDigits.length >= 7 || request.contactEmail.isNotBlank()) {
                             Row(

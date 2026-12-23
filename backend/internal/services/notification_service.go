@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/tiagofur/solennix-backend/internal/i18n"
 	"github.com/tiagofur/solennix-backend/internal/models"
 )
 
@@ -538,7 +539,9 @@ func publicRequestPushBody(req *models.PublicRequest) string {
 		name = strings.TrimSpace(*req.ContactName)
 	}
 	if req.EventType != nil && strings.TrimSpace(*req.EventType) != "" {
-		return fmt.Sprintf("%s — %s. Revisá la solicitud.", name, strings.TrimSpace(*req.EventType))
+		// The push copy is Spanish only, so the label is too.
+		label := eventTypeLabel(i18n.DefaultLocale, strings.TrimSpace(*req.EventType))
+		return fmt.Sprintf("%s — %s. Revisá la solicitud.", name, label)
 	}
 	return fmt.Sprintf("%s envió una solicitud de cotización.", name)
 }

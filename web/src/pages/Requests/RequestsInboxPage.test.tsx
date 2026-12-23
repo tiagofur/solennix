@@ -252,6 +252,49 @@ describe("RequestsInboxPage", () => {
     );
   });
 
+  it("shows translated event types in the list, detail and quick replies", async () => {
+    const base = {
+      contact_email: "ana@example.com",
+      contact_phone: "+52 55 1234 5678",
+      status: "pending" as const,
+      is_read: true,
+      created_at: "2026-08-01T12:00:00Z",
+    };
+    const xv = { ...base, id: "r-xv", contact_name: "Ana", event_type: "xv_years" };
+    const freeText = {
+      ...base,
+      id: "r-free",
+      contact_name: "Luis",
+      event_type: "Boda: jardín",
+    };
+    vi.mocked(organizerRequestsService.list).mockResolvedValue({
+      data: [xv, freeText],
+      total: 2,
+      page: 1,
+      limit: 50,
+      total_pages: 1,
+    });
+    vi.mocked(organizerRequestsService.get).mockResolvedValue({ ...xv, responses: [] });
+
+    render(
+      <MemoryRouter initialEntries={["/requests"]}>
+        <RequestsInboxPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByTestId("request-row-r-xv")).toHaveTextContent("XV Años");
+    expect(screen.getByTestId("request-row-r-free")).toHaveTextContent("Boda: jardín");
+    expect(screen.queryByText("xv_years")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("request-row-r-xv"));
+    expect(await screen.findByTestId("request-detail")).toHaveTextContent("XV Años");
+    for (const action of ["action-whatsapp", "action-email"]) {
+      const href = decodeURIComponent(screen.getByTestId(action).getAttribute("href") ?? "");
+      expect(href).toContain("XV Años");
+      expect(href).not.toContain("xv_years");
+    }
+  });
+
   it("asks for the missing date and guests before converting", async () => {
     const req = {
       id: "r-empty",
