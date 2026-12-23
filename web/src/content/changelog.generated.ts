@@ -40,6 +40,7 @@ export const changelogData = {
           "Datos: corregidos casos en que editar eventos, productos o recetas podía perder cambios, duplicar eventos o alterar totales, precios y descuentos.",
           "Formularios: si un producto, insumo, cliente o integrante del personal no carga, la app ya no deja guardar encima y ofrece reintentar.",
           "Notificaciones y enlaces: tocar una notificación ya no cierra la app, y los enlaces, widgets y resultados de búsqueda abren su pantalla aunque la app estuviera cerrada.",
+          "Notificaciones: la app vuelve a registrarse para recibir avisos push.",
           "Sin conexión: eventos, clientes, productos e inventario muestran los últimos datos guardados, con aviso.",
           "Inventario: las cantidades con decimales se muestran completas, y la lista de compras usa el stock real e incluye los ingredientes de las recetas.",
           "Contrato: la plantilla predeterminada ya no muestra texto de código en lugar de los nombres de las partes.",
