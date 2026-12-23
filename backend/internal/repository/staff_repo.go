@@ -133,7 +133,7 @@ func (r *StaffRepo) GetAllPaginated(ctx context.Context, userID uuid.UUID, offse
 	}
 
 	query := fmt.Sprintf(`SELECT %s, i.status FROM staff s %s WHERE user_id = $1
-		ORDER BY %s %s LIMIT $2 OFFSET $3`, staffColumns, staffPendingInviteJoin, sortCol, order)
+		ORDER BY %s %s, s.id LIMIT $2 OFFSET $3`, staffColumns, staffPendingInviteJoin, sortCol, order)
 	rows, err := r.pool.Query(ctx, query, userID, limit, offset)
 	if err != nil {
 		return nil, 0, err

@@ -81,12 +81,12 @@ func (r *ClientRepo) GetAllPaginated(ctx context.Context, userID uuid.UUID, offs
 			FROM clients
 			WHERE user_id = $1
 			AND (name ILIKE $2 OR email ILIKE $2 OR phone ILIKE $2 OR city ILIKE $2)
-			ORDER BY %s %s LIMIT $3 OFFSET $4`, sortCol, order)
+			ORDER BY %s %s, id LIMIT $3 OFFSET $4`, sortCol, order)
 		rows, err = r.pool.Query(ctx, query, userID, like, limit, offset)
 	} else {
 		query := fmt.Sprintf(`SELECT id, user_id, name, phone, email, address, city, notes, photo_url,
 			total_events, total_spent, created_at, updated_at
-			FROM clients WHERE user_id = $1 ORDER BY %s %s LIMIT $2 OFFSET $3`, sortCol, order)
+			FROM clients WHERE user_id = $1 ORDER BY %s %s, id LIMIT $2 OFFSET $3`, sortCol, order)
 		rows, err = r.pool.Query(ctx, query, userID, limit, offset)
 	}
 	if err != nil {

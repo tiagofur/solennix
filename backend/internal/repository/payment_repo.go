@@ -62,7 +62,7 @@ func (r *PaymentRepo) GetAllPaginated(ctx context.Context, userID uuid.UUID, off
 		return nil, 0, fmt.Errorf("count payments: %w", err)
 	}
 
-	query := fmt.Sprintf(`SELECT %s FROM payments WHERE user_id = $1 ORDER BY %s %s LIMIT $2 OFFSET $3`,
+	query := fmt.Sprintf(`SELECT %s FROM payments WHERE user_id = $1 ORDER BY %s %s, id LIMIT $2 OFFSET $3`,
 		paymentSelectFields, sortCol, order)
 	payments, err := r.queryPayments(ctx, query, userID, limit, offset)
 	if err != nil {

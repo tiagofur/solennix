@@ -76,13 +76,13 @@ func (r *InventoryRepo) GetAllPaginated(ctx context.Context, userID uuid.UUID, o
 		countQuery = `SELECT COUNT(*) FROM inventory WHERE user_id = $1 AND type = $2`
 		countArgs = []any{userID, typeFilter}
 		dataQuery = fmt.Sprintf(`SELECT id, user_id, ingredient_name, current_stock, minimum_stock, unit, unit_cost, type, last_updated
-			FROM inventory WHERE user_id = $1 AND type = $2 ORDER BY %s %s LIMIT $3 OFFSET $4`, sortCol, order)
+			FROM inventory WHERE user_id = $1 AND type = $2 ORDER BY %s %s, id LIMIT $3 OFFSET $4`, sortCol, order)
 		dataArgs = []any{userID, typeFilter, limit, offset}
 	} else {
 		countQuery = `SELECT COUNT(*) FROM inventory WHERE user_id = $1`
 		countArgs = []any{userID}
 		dataQuery = fmt.Sprintf(`SELECT id, user_id, ingredient_name, current_stock, minimum_stock, unit, unit_cost, type, last_updated
-			FROM inventory WHERE user_id = $1 ORDER BY %s %s LIMIT $2 OFFSET $3`, sortCol, order)
+			FROM inventory WHERE user_id = $1 ORDER BY %s %s, id LIMIT $2 OFFSET $3`, sortCol, order)
 		dataArgs = []any{userID, limit, offset}
 	}
 
