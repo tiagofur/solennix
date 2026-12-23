@@ -174,7 +174,7 @@ func TestPaymentSubmissionReviewSubmissionConcurrentApprovalsCreateSinglePayment
 	ctx := context.Background()
 	var paymentCount int
 	var paymentID *uuid.UUID
-	if err := pool.QueryRow(ctx, `SELECT COUNT(*), MIN(id) FROM payments WHERE event_id = $1 AND user_id = $2`, eventID, organizerID).Scan(&paymentCount, &paymentID); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*), (ARRAY_AGG(id))[1] FROM payments WHERE event_id = $1 AND user_id = $2`, eventID, organizerID).Scan(&paymentCount, &paymentID); err != nil {
 		t.Fatalf("load payments: %v", err)
 	}
 	if paymentCount != 1 {

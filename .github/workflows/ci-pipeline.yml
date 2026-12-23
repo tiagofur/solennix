@@ -46,6 +46,21 @@ jobs:
     needs: detect-changes
     if: needs.detect-changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        # ECR mirror of the official image: avoids Docker Hub anonymous pull rate limits (429).
+        image: public.ecr.aws/docker/library/postgres:16-alpine
+        env:
+          POSTGRES_DB: solennix_test
+          POSTGRES_USER: solennix_user
+          POSTGRES_PASSWORD: solennix_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U solennix_user -d solennix_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
     defaults:
       run:
         working-directory: ./backend
@@ -58,9 +73,10 @@ jobs:
       - run: go mod download
       - name: Go tests
         env:
-          # ryuk reaper image is only on Docker Hub (429s in CI); TestMain terminates the Postgres container itself.
-          TESTCONTAINERS_RYUK_DISABLED: "true"
-        run: go test -v -coverprofile=coverage.out ./...
+          # Without this the handlers, router and database integration tests are skipped.
+          TEST_DATABASE_URL: postgres://solennix_user:solennix_password@localhost:5432/solennix_test?sslmode=disable
+        # -race makes the handlers package (password hashing) slow; the default 10m per package is too tight.
+        run: go test -race -timeout 20m -v -coverprofile=coverage.out ./...
 
   frontend:
     name: Frontend Tests

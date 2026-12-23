@@ -55,9 +55,10 @@ func RateLimit(maxRequests int, window time.Duration) func(http.Handler) http.Ha
 	allStopFuncs = append(allStopFuncs, stopThis)
 	stopFuncsMu.Unlock()
 
-	// Background cleanup of stale entries
+	// Background cleanup of stale entries. The ticker is created here, not in the
+	// goroutine, so the mutable RateLimitCleanupInterval is only read by the caller.
+	ticker := time.NewTicker(RateLimitCleanupInterval)
 	go func() {
-		ticker := time.NewTicker(RateLimitCleanupInterval)
 		defer ticker.Stop()
 		for {
 			select {
