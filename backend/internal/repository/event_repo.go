@@ -1276,16 +1276,17 @@ func (r *EventRepo) Search(ctx context.Context, userID uuid.UUID, query string) 
 			e.service_type %% $2 OR
 			e.location %% $2 OR
 			c.name %% $2 OR
-			e.service_type ILIKE '%%' || $2 || '%%' OR
-			e.location ILIKE '%%' || $2 || '%%' OR
-			c.name ILIKE '%%' || $2 || '%%'
+			%s OR
+			%s OR
+			%s
 		)
 		ORDER BY GREATEST(
 			similarity(COALESCE(c.name, ''), $2),
 			similarity(COALESCE(e.service_type, ''), $2),
 			similarity(COALESCE(e.location, ''), $2)
 		) DESC, e.event_date DESC
-		LIMIT 10`, eventSelectFields)
+		LIMIT 10`, eventSelectFields,
+		matchesText("e.service_type", "$2"), matchesText("e.location", "$2"), matchesText("c.name", "$2"))
 
 	rows, err := r.pool.Query(ctx, sqlQuery, userID, query)
 	if err != nil {
@@ -1336,13 +1337,14 @@ func (r *EventRepo) SearchEventsAdvanced(ctx context.Context, userID uuid.UUID, 
 		//   - city          (e.g. "Guadalajara") — previously missing, caused
 		//                   Web searches by city to return no results
 		//   - client name   (ILIKE + pg_trgm similarity for fuzzy match)
-		baseQuery += fmt.Sprintf(` AND (
-			e.service_type ILIKE '%%' || $%d || '%%' OR
-			e.location ILIKE '%%' || $%d || '%%' OR
-			e.city ILIKE '%%' || $%d || '%%' OR
-			c.name ILIKE '%%' || $%d || '%%' OR
-			similarity(c.name, $%d) > 0.3
-		)`, argN, argN, argN, argN, argN)
+		param := fmt.Sprintf("$%d", argN)
+		baseQuery += ` AND (
+			` + matchesText("e.service_type", param) + ` OR
+			` + matchesText("e.location", param) + ` OR
+			` + matchesText("e.city", param) + ` OR
+			` + matchesText("c.name", param) + ` OR
+			similarity(c.name, ` + param + `) > 0.3
+		)`
 		args = append(args, filters.Query)
 		argN++
 	}

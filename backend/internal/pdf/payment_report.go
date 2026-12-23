@@ -58,23 +58,23 @@ func GeneratePaymentReport(data PaymentReportData) ([]byte, error) {
 	// 4 columns: Date | Method | Note | Amount
 	colWidths := []float64{ContentWidth * 0.20, ContentWidth * 0.25, ContentWidth * 0.30, ContentWidth * 0.25}
 	headers := []string{"Fecha", "Método", "Nota", "Monto"}
-	y = drawTableHeader(doc, y, headers, colWidths)
+	y = drawTableHeader(doc, y, headers, colWidths, 1, 2)
 
 	if len(data.Payments) > 0 {
 		for _, p := range data.Payments {
-			y = doc.EnsureSpace(y, 8)
-
 			note := "-"
 			if p.Notes != nil && *p.Notes != "" {
 				note = *p.Notes
 			}
 
-			drawTableRow(doc, y, []string{
-				p.PaymentDate,
+			cells := []string{
+				FormatDate(p.PaymentDate),
 				PaymentMethodLabel(p.PaymentMethod),
 				note,
 				FormatCurrency(p.Amount),
-			}, colWidths)
+			}
+			y = ensureTableSpace(doc, y, cells, headers, colWidths, 1, 2)
+			y = drawTableRow(doc, y, cells, colWidths)
 		}
 	} else {
 		doc.SetFont(FontDejaVuSans, "", 9)

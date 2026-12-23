@@ -109,9 +109,11 @@ public struct EventShoppingListView: View {
                 .solennixCard(border: false)
 
                 // Summary stats
-                if !ingredients.isEmpty {
+                let purchaseSupplies = viewModel.supplies.filter { $0.source == .purchase }
+                if !ingredients.isEmpty || !purchaseSupplies.isEmpty {
                     let needToBuy = ingredients.filter { $0.needsToBuy }
-                    let totalCost = needToBuy.reduce(0.0) { $0 + ($1.toBuyQuantity * $1.unitCost) }
+                    let toBuyCount = needToBuy.count + purchaseSupplies.count
+                    let totalCost = Self.estimatedCost(ingredients: ingredients, supplies: viewModel.supplies)
 
                     HStack(spacing: Spacing.md) {
                         statBadge(
@@ -120,9 +122,9 @@ public struct EventShoppingListView: View {
                             color: SolennixColors.primary
                         )
                         statBadge(
-                            value: "\(needToBuy.count)",
+                            value: "\(toBuyCount)",
                             label: tr("events.shopping.stat_to_buy", "Por Comprar"),
-                            color: needToBuy.isEmpty ? SolennixColors.success : SolennixColors.error
+                            color: toBuyCount == 0 ? SolennixColors.success : SolennixColors.error
                         )
                         statBadge(
                             value: totalCost.asMXN,
@@ -147,7 +149,6 @@ public struct EventShoppingListView: View {
                 }
 
                 // Per-event supplies (purchase)
-                let purchaseSupplies = viewModel.supplies.filter { $0.source == .purchase }
                 if !purchaseSupplies.isEmpty {
                     VStack(alignment: .leading, spacing: Spacing.sm) {
                         Text(tr("events.shopping.purchase_new", "Insumos por Evento — Compra Nueva"))
@@ -315,6 +316,12 @@ public struct EventShoppingListView: View {
         }
 
         isLoadingIngredients = false
+    }
+
+    /// What is left to buy: missing ingredients plus the supplies bought for the event.
+    static func estimatedCost(ingredients: [AggregatedIngredient], supplies: [EventSupply]) -> Double {
+        ingredients.reduce(0) { $0 + $1.toBuyQuantity * $1.unitCost }
+            + supplies.filter { $0.source == .purchase }.reduce(0) { $0 + $1.quantity * $1.unitCost }
     }
 
     static func aggregate(

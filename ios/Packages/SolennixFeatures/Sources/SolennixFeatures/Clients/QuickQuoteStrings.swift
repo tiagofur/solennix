@@ -5,6 +5,7 @@ enum QuickQuoteStrings {
 
     static var title: String { FeatureL10n.text("quick_quote.title", "Cotización Rápida") }
     static var compactTitle: String { FeatureL10n.text("quick_quote.compact_title", "Cotización rápida") }
+    static var discardTitle: String { FeatureL10n.text("quick_quote.discard_title", "¿Descartar la cotización?") }
     static var clientData: String { FeatureL10n.text("quick_quote.client_data", "Datos del cliente (opcional, para el PDF)") }
     static var clientName: String { FeatureL10n.text("quick_quote.client_name", "Nombre del cliente") }
     static var phone: String { FeatureL10n.text("quick_quote.phone", "Teléfono") }

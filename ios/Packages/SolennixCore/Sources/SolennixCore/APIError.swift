@@ -1,4 +1,5 @@
 import Foundation
+import NaturalLanguage
 
 /// Represents errors that can occur during API communication.
 public enum APIError: LocalizedError, Sendable {
@@ -29,13 +30,13 @@ public enum APIError: LocalizedError, Sendable {
         case .unauthorized:
             return "Tu sesión ha expirado. Por favor inicia sesión de nuevo."
         case .networkError(let message):
-            return "Error de red: \(message)"
+            return message
         case .serverError(let statusCode, let message):
-            return "Error del servidor (\(statusCode)): \(message)"
+            return Self.userFacingMessage(forStatusCode: statusCode, serverMessage: message)
         case .decodingError:
             return "Error al procesar la respuesta del servidor."
         case .unknown:
-            return "Ocurrio un error desconocido."
+            return "Ocurrió un error desconocido."
         case .planLimitExceeded(let message, _, _, _):
             return message
         case .accountBlocked:
@@ -99,6 +100,7 @@ public enum APIError: LocalizedError, Sendable {
     /// Maps an HTTP status code to a user-friendly Spanish message.
     /// If the server provided a specific message, it is used for 4xx client errors.
     public static func userFacingMessage(forStatusCode statusCode: Int, serverMessage: String? = nil) -> String {
+        let serverMessage = presentable(serverMessage)
         switch statusCode {
         case 401:
             return "Sesión expirada. Inicia sesión de nuevo."
@@ -119,5 +121,19 @@ public enum APIError: LocalizedError, Sendable {
         default:
             return "Ocurrió un error inesperado. Intenta de nuevo."
         }
+    }
+
+    /// The server message, unless it is empty or an untranslated English text that
+    /// would mean nothing to a Spanish-speaking user.
+    static func presentable(
+        _ message: String?,
+        language: String = Bundle.main.preferredLocalizations.first ?? "es"
+    ) -> String? {
+        guard let message = message?.trimmingCharacters(in: .whitespacesAndNewlines), !message.isEmpty else { return nil }
+        guard !language.hasPrefix("en") else { return message }
+        let recognizer = NLLanguageRecognizer()
+        recognizer.languageConstraints = [.english, .spanish]
+        recognizer.processString(message)
+        return recognizer.dominantLanguage == .english ? nil : message
     }
 }

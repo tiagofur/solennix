@@ -37,7 +37,14 @@ extension EventFormViewModel {
         if fetchSucceeded {
             if let transferData = QuickQuoteDataHolder.shared.pendingData {
                 applyQuickQuoteData(transferData)
+                startedFromQuote = true
                 QuickQuoteDataHolder.shared.pendingData = nil
+            }
+
+            if let initialClientId, clientId.isEmpty,
+               let client = clients.first(where: { $0.id == initialClientId }) {
+                clientId = client.id
+                clientName = client.name
             }
 
             if let prefill = pendingPrefill {
@@ -50,6 +57,10 @@ extension EventFormViewModel {
         // save guard can surface/intercept them. Fault-isolated — a failure
         // leaves the form usable (loadUnavailableDates swallows errors).
         await loadUnavailableDates()
+        if let initialDay, !isEdit {
+            selectPickerDay(initialDay)
+            currentMonth = Calendar.current.dateInterval(of: .month, for: initialDay)?.start ?? currentMonth
+        }
         // New-event default auto-skip (Android #696 parity): create mode only.
         // If today (the default eventDate) is blocked, advance to the first
         // non-blocked day. Edit mode is exempt — see the helper.
@@ -145,6 +156,8 @@ extension EventFormViewModel {
             }
 
             serviceType = event.serviceType
+            startTime = Self.time(fromServer: event.startTime)
+            endTime = Self.time(fromServer: event.endTime)
             numPeople = event.numPeople
             status = event.status
             discount = event.discount

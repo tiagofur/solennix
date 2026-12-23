@@ -205,7 +205,7 @@ public struct ForgotPasswordView: View {
                     .fontWeight(.semibold)
                     .foregroundStyle(SolennixColors.text)
 
-                Text(AuthStrings.forgotPasswordSuccessMessage)
+                Text(AuthStrings.forgotPasswordSuccessMessage(viewModel?.email.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""))
                     .font(.body)
                     .foregroundStyle(SolennixColors.textSecondary)
                     .multilineTextAlignment(.center)

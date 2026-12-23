@@ -292,6 +292,7 @@ private struct MemberPickerList: View {
                                 .foregroundStyle(SolennixColors.success)
                         }
                     }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .disabled(alreadySelected.contains(item.id))

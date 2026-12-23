@@ -34,7 +34,7 @@ enum AuthStrings {
     static var forgotPasswordSubmit: String { FeatureL10n.text("auth.forgot_password.submit", "Enviar enlace") }
     static var forgotPasswordBackToLogin: String { FeatureL10n.text("auth.forgot_password.back_to_login", "Volver al inicio de sesión") }
     static var forgotPasswordSuccessTitle: String { FeatureL10n.text("auth.forgot_password.success_title", "Revisa tu correo") }
-    static var forgotPasswordSuccessMessage: String { FeatureL10n.text("auth.forgot_password.success_message", "Si existe una cuenta con ese correo, recibirás un enlace para restablecer tu contraseña.") }
+    static func forgotPasswordSuccessMessage(_ email: String) -> String { FeatureL10n.format("auth.forgot_password.success_message_email", "Si existe una cuenta con %@, recibirás un enlace para restablecer tu contraseña.", email) }
 
     // MARK: - Reset Password
     static var resetPasswordTitle: String { FeatureL10n.text("auth.reset_password.title", "Restablecer contraseña") }
@@ -115,6 +115,7 @@ enum AuthStrings {
     static var socialAppleError: String { FeatureL10n.text("auth.social.apple.error", "Error al iniciar sesión con Apple") }
 
     // MARK: - Validation & Errors
+    static var errorTooManyAttempts: String { FeatureL10n.text("auth.error.too_many_attempts", "Demasiados intentos. Espera unos minutos e intenta de nuevo.") }
     static var validationEmailRequired: String { FeatureL10n.text("auth.validation.email_required", "El correo es requerido") }
     static var validationPasswordRequired: String { FeatureL10n.text("auth.validation.password_required", "La contraseña es requerida") }
     static var validationNameMin2: String { FeatureL10n.text("auth.validation.name_min_2", "El nombre debe tener al menos 2 caracteres") }

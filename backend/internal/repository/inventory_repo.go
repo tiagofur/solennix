@@ -180,9 +180,9 @@ func (r *InventoryRepo) Search(ctx context.Context, userID uuid.UUID, query stri
 			ingredient_name % $2 OR
 			unit % $2 OR
 			type % $2 OR
-			ingredient_name ILIKE '%' || $2 || '%' OR
-			unit ILIKE '%' || $2 || '%' OR
-			type ILIKE '%' || $2 || '%'
+			` + matchesText("ingredient_name", "$2") + ` OR
+			` + matchesText("unit", "$2") + ` OR
+			` + matchesText("type", "$2") + `
 		)
 		ORDER BY GREATEST(
 			similarity(COALESCE(ingredient_name, ''), $2),

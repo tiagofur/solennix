@@ -314,7 +314,7 @@ struct Step1GeneralView: View {
                 minValue: 1,
                 id: "numPeople",
                 font: .title3,
-                width: 44,
+                width: 72,
                 showTertiaryAtMin: false
             )
 
@@ -427,6 +427,33 @@ private struct OptionalTimePicker: View {
     @State private var draftTime = Date()
 
     var body: some View {
+        HStack(spacing: Spacing.sm) {
+            pickerButton
+            // Beside the row button, not inside it: a nested button never got the tap.
+            if selection != nil {
+                clearButton
+            }
+        }
+        .sheet(isPresented: $showPickerSheet) {
+            pickerSheet
+        }
+    }
+
+    private var clearButton: some View {
+        Button {
+            selection = nil
+        } label: {
+            Image(systemName: "xmark.circle.fill")
+                .font(.body)
+                .foregroundStyle(SolennixColors.textTertiary)
+                .frame(minWidth: 32, minHeight: 32)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(FeatureL10n.text("events.form.general.clear_time_a11y", "Quitar hora"))
+    }
+
+    private var pickerButton: some View {
         Button {
             draftTime = selection ?? Date()
             showPickerSheet = true
@@ -447,9 +474,6 @@ private struct OptionalTimePicker: View {
             }
         }
         .buttonStyle(.plain)
-        .sheet(isPresented: $showPickerSheet) {
-            pickerSheet
-        }
     }
 
     @ViewBuilder
@@ -471,17 +495,7 @@ private struct OptionalTimePicker: View {
                 Spacer()
             }
 
-            if selection != nil {
-                Button {
-                    selection = nil
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.body)
-                        .foregroundStyle(SolennixColors.textTertiary)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(FeatureL10n.text("events.form.general.clear_time_a11y", "Quitar hora"))
-            } else {
+            if selection == nil {
                 Image(systemName: "chevron.right")
                     .font(.caption)
                     .foregroundStyle(SolennixColors.textTertiary)
@@ -489,6 +503,7 @@ private struct OptionalTimePicker: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
     }
 
     private var displayLabel: String {

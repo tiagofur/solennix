@@ -22,7 +22,7 @@ public struct EventPurchaseChecklistView: View {
     }
 
     private var purchaseItems: [ChecklistItem] {
-        viewModel.purchaseItems
+        viewModel.shoppingItems
     }
 
     private var checkedPurchaseCount: Int {
@@ -44,7 +44,7 @@ public struct EventPurchaseChecklistView: View {
                 ContentUnavailableView {
                     Label(tr("events.purchase.empty_title", "Sin compras pendientes"), systemImage: "cart")
                 } description: {
-                    Text(tr("events.purchase.empty_message", "Este evento no tiene insumos marcados para comprar"))
+                    Text(tr("events.purchase.empty_message", "Este evento no tiene nada pendiente de comprar"))
                 }
             } else {
                 ScrollView {

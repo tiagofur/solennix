@@ -472,7 +472,7 @@ public struct ProductListView: View {
                 .font(.subheadline)
                 .fontWeight(.medium)
                 .foregroundStyle(SolennixColors.text)
-                .lineLimit(1)
+                .lineLimit(2)
         }
 
         @ViewBuilder

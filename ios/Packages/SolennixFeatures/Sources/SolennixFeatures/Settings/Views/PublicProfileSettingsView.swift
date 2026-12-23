@@ -15,6 +15,7 @@ public struct PublicProfileSettingsView: View {
 
     @State private var viewModel: PublicProfileSettingsViewModel
     @State private var scoped: ViewScopedTask?
+    @Environment(ToastManager.self) private var toastManager
     @State private var showPricingSheet = false
     @Environment(\.dismiss) private var dismiss
     @Environment(AuthManager.self) private var authManager
@@ -54,7 +55,17 @@ public struct PublicProfileSettingsView: View {
                     title: tr("common.save", "Guardar"),
                     action: {
                         scoped?.start {
-                            _ = await viewModel.save()
+                            let saved = await viewModel.save()
+                            // The form is long: the outcome must be visible wherever the
+                            // user is, not only next to the failing field.
+                            if saved {
+                                toastManager.show(
+                                    message: tr("settings.public_profile.saved", "Perfil público guardado"),
+                                    type: .success
+                                )
+                            } else if let message = viewModel.slugError ?? viewModel.errorMessage {
+                                toastManager.show(message: message, type: .error)
+                            }
                         }
                     },
                     isValid: viewModel.slugError == nil,

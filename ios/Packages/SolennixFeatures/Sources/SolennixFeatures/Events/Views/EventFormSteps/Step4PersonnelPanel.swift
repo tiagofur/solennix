@@ -196,6 +196,7 @@ struct Step4PersonnelPanel: View {
                                         .font(.caption)
                                         .foregroundStyle(SolennixColors.textTertiary)
                                 }
+                                .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .solennixRow()
@@ -524,18 +525,20 @@ private struct StaffRowView: View {
 
                 Spacer()
 
-                statusMenu
-
                 Button {
                     onRemove()
                 } label: {
                     Image(systemName: "trash")
                         .font(.body)
                         .foregroundStyle(SolennixColors.error)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(tr("events.form.staff.delete_a11y", "Quitar personal"))
             }
+
+            statusMenu
 
             // Fee amount
             VStack(alignment: .leading, spacing: 2) {
@@ -624,6 +627,8 @@ private struct StaffRowView: View {
                     .fill(colorFor(assignment.status))
                     .frame(width: 8, height: 8)
                 Text(labelFor(assignment.status))
+                    .lineLimit(1)
+                    .fixedSize()
                     .font(.caption)
                     .fontWeight(.medium)
                     .foregroundStyle(colorFor(assignment.status))

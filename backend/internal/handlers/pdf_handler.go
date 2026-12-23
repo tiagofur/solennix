@@ -30,6 +30,11 @@ type eventCtx struct {
 	profile *models.User
 }
 
+// ProductIngredientReader loads the recipe ingredients of several products.
+type ProductIngredientReader interface {
+	GetIngredientsForProducts(ctx context.Context, productIDs []uuid.UUID) ([]models.ProductIngredient, error)
+}
+
 // PDFHandler serves authenticated PDF downloads for all supported event document types.
 // Endpoints are scoped to /events/{id}/pdf/{type} so ownership is enforced at the
 // event level (the event belongs to the authenticated user).
@@ -38,6 +43,7 @@ type PDFHandler struct {
 	clientRepo  ClientRepository
 	paymentRepo FullPaymentRepository
 	userRepo    FullUserRepository
+	productRepo ProductIngredientReader
 	uploadDir   string // base dir for local uploads (resolves relative logo URLs)
 }
 
@@ -46,6 +52,7 @@ func NewPDFHandler(
 	clientRepo ClientRepository,
 	paymentRepo FullPaymentRepository,
 	userRepo FullUserRepository,
+	productRepo ProductIngredientReader,
 	uploadDir string,
 ) *PDFHandler {
 	return &PDFHandler{
@@ -53,6 +60,7 @@ func NewPDFHandler(
 		clientRepo:  clientRepo,
 		paymentRepo: paymentRepo,
 		userRepo:    userRepo,
+		productRepo: productRepo,
 		uploadDir:   uploadDir,
 	}
 }
@@ -251,6 +259,38 @@ func supplyToIngredients(supplies []models.EventSupply) []models.ProductIngredie
 	return out
 }
 
+// shoppingListItems merges the recipe ingredients of the event products (scaled by
+// the quantity sold) with the event supplies, adding up repeated inventory items.
+func shoppingListItems(products []models.EventProduct, recipe []models.ProductIngredient, supplies []models.EventSupply) []models.ProductIngredient {
+	quantities := make(map[uuid.UUID]float64, len(products))
+	for _, product := range products {
+		quantities[product.ProductID] += product.Quantity
+	}
+
+	rows := make([]models.ProductIngredient, 0, len(recipe)+len(supplies))
+	for _, ingredient := range recipe {
+		// Equipment and per-event supplies are listed on their own.
+		if ingredient.Type == nil || *ingredient.Type != "ingredient" {
+			continue
+		}
+		ingredient.QuantityRequired *= quantities[ingredient.ProductID]
+		rows = append(rows, ingredient)
+	}
+	rows = append(rows, supplyToIngredients(supplies)...)
+
+	merged := make([]models.ProductIngredient, 0, len(rows))
+	positions := make(map[uuid.UUID]int, len(rows))
+	for _, row := range rows {
+		if position, seen := positions[row.InventoryID]; seen {
+			merged[position].QuantityRequired += row.QuantityRequired
+			continue
+		}
+		positions[row.InventoryID] = len(merged)
+		merged = append(merged, row)
+	}
+	return merged
+}
+
 // safeFilename builds a safe ASCII filename from a service type and suffix.
 func safeFilename(serviceType, suffix string) string {
 	name := strings.Map(func(r rune) rune {
@@ -390,8 +430,24 @@ func (h *PDFHandler) GetShoppingListPDF(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	// Convert EventSupply to ProductIngredient shape for the PDF generator
-	ingredients := supplyToIngredients(supplies)
+	products, err := h.eventRepo.GetProducts(r.Context(), ctx.eventID)
+	if err != nil {
+		slog.Error("pdf: get products", "event_id", ctx.eventID, "error", err)
+		writeError(w, http.StatusInternalServerError, "Failed to load event products")
+		return
+	}
+	productIDs := make([]uuid.UUID, 0, len(products))
+	for _, product := range products {
+		productIDs = append(productIDs, product.ProductID)
+	}
+	recipeIngredients, err := h.productRepo.GetIngredientsForProducts(r.Context(), productIDs)
+	if err != nil {
+		slog.Error("pdf: get product ingredients", "event_id", ctx.eventID, "error", err)
+		writeError(w, http.StatusInternalServerError, "Failed to load product ingredients")
+		return
+	}
+
+	ingredients := shoppingListItems(products, recipeIngredients, supplies)
 
 	data, err := pdf.GenerateShoppingList(pdf.ShoppingListData{
 		Event:       *ctx.event,

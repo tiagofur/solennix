@@ -183,10 +183,10 @@ func (r *ClientRepo) Search(ctx context.Context, userID uuid.UUID, query string)
 			email % $2 OR
 			phone % $2 OR
 			city % $2 OR
-			name ILIKE '%' || $2 || '%' OR
-			email ILIKE '%' || $2 || '%' OR
-			phone ILIKE '%' || $2 || '%' OR
-			city ILIKE '%' || $2 || '%'
+			` + matchesText("name", "$2") + ` OR
+			` + matchesText("email", "$2") + ` OR
+			` + matchesText("phone", "$2") + ` OR
+			` + matchesText("city", "$2") + `
 		)
 		ORDER BY GREATEST(
 			similarity(COALESCE(name, ''), $2),

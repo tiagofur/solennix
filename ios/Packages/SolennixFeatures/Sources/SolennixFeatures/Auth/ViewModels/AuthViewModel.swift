@@ -57,7 +57,15 @@ public final class AuthViewModel {
     }
 
     public var isForgotValid: Bool {
-        !email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        email.trimmingCharacters(in: .whitespacesAndNewlines)
+            .range(of: "^[^@\\s]+@[^@\\s]+\\.[^@\\s.]{2,}$", options: .regularExpression) != nil
+    }
+
+    /// Why the new password cannot be used yet, once there is something to correct.
+    public var passwordHint: String? {
+        if !isPasswordComplex(password) { return AuthStrings.validationPasswordMin8 }
+        if !confirmPassword.isEmpty, password != confirmPassword { return AuthStrings.validationPasswordMismatch }
+        return nil
     }
 
     public var isResetValid: Bool {
@@ -455,6 +463,9 @@ public final class AuthViewModel {
             case .serverError(let statusCode, _):
                 if statusCode == 409 {
                     return AuthStrings.errorEmailTaken
+                }
+                if statusCode == 429 {
+                    return AuthStrings.errorTooManyAttempts
                 }
                 // Never surface the raw server message — it may expose account enumeration
                 // or internal error details. Return a generic localized string for all

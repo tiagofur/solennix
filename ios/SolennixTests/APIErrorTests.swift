@@ -1,15 +1,15 @@
 import XCTest
 import Foundation
-import SolennixCore
+@testable import SolennixCore
 
 final class APIErrorTests: XCTestCase {
 
     func testErrorDescriptionForCoreCases() {
         XCTAssertEqual(APIError.unauthorized.errorDescription, "Tu sesión ha expirado. Por favor inicia sesión de nuevo.")
-        XCTAssertEqual(APIError.networkError("timeout").errorDescription, "Error de red: timeout")
-        XCTAssertEqual(APIError.serverError(statusCode: 500, message: "boom").errorDescription, "Error del servidor (500): boom")
+        XCTAssertEqual(APIError.networkError("timeout").errorDescription, "timeout")
+        XCTAssertEqual(APIError.serverError(statusCode: 500, message: "boom").errorDescription, "Error del servidor. Intenta más tarde.")
         XCTAssertEqual(APIError.decodingError.errorDescription, "Error al procesar la respuesta del servidor.")
-        XCTAssertEqual(APIError.unknown.errorDescription, "Ocurrio un error desconocido.")
+        XCTAssertEqual(APIError.unknown.errorDescription, "Ocurrió un error desconocido.")
         XCTAssertEqual(APIError.accountBlocked.errorDescription, "Tu cuenta fue suspendida. Contacta a soporte para más información.")
         XCTAssertEqual(APIError.accountDeleted.errorDescription, "Esta cuenta fue eliminada y ya no está disponible.")
         XCTAssertEqual(APIError.queuedOffline.errorDescription, APIError.queuedOfflineUserMessage)
@@ -76,5 +76,12 @@ final class APIErrorTests: XCTestCase {
     func testServerErrorUserFacingUsesStatusMapping() {
         let error = APIError.serverError(statusCode: 422, message: "Campo inválido")
         XCTAssertEqual(error.userFacingMessage, "Campo inválido")
+    }
+
+    func testServerMessage_HidesUntranslatedEnglishFromSpanishUsers() {
+        XCTAssertNil(APIError.presentable("Invalid request body", language: "es"))
+        XCTAssertNil(APIError.presentable("", language: "es"))
+        XCTAssertEqual(APIError.presentable("El correo ya está registrado", language: "es"), "El correo ya está registrado")
+        XCTAssertEqual(APIError.presentable("Invalid request body", language: "en"), "Invalid request body")
     }
 }

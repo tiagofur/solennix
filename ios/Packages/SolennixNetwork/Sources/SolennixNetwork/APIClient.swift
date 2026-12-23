@@ -76,7 +76,9 @@ public actor APIClient {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 30
         config.timeoutIntervalForResource = 60
-        config.waitsForConnectivity = true
+        // Offline must fail right away: waiting kept lists loading and saves
+        // blocked for minutes instead of reaching the offline queue.
+        config.waitsForConnectivity = false
         self.session = URLSession(configuration: config)
 
         self.decoder = JSONDecoder()
@@ -926,7 +928,7 @@ public actor APIClient {
             let message = extractErrorMessage(from: data)
             let err = APIError.serverError(
                 statusCode: response.statusCode,
-                message: message ?? "Request failed with status \(response.statusCode)"
+                message: message ?? ""
             )
             showErrorToast(for: err)
             throw err
@@ -934,7 +936,7 @@ public actor APIClient {
             let message = extractErrorMessage(from: data)
             let err = APIError.serverError(
                 statusCode: response.statusCode,
-                message: message ?? "Request failed with status \(response.statusCode)"
+                message: message ?? ""
             )
             showErrorToast(for: err)
             throw err
@@ -945,7 +947,7 @@ public actor APIClient {
             let message = extractErrorMessage(from: data)
             let err = APIError.serverError(
                 statusCode: response.statusCode,
-                message: message ?? "Request failed with status \(response.statusCode)"
+                message: message ?? ""
             )
             // Suppress the toast when this is a background refresh-endpoint 429 — the user
             // did not trigger the request and the error is transient noise to them.
@@ -957,7 +959,7 @@ public actor APIClient {
             let message = extractErrorMessage(from: data)
             let err = APIError.serverError(
                 statusCode: response.statusCode,
-                message: message ?? "Error del servidor"
+                message: message ?? ""
             )
             showErrorToast(for: err)
             throw err

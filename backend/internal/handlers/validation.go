@@ -85,6 +85,8 @@ func localizeValidationMessage(ctx context.Context, message string) string {
 		return i18n.Message(ctx, "validation.range_percent")
 	case "must be between 0 and 100 for percentage discounts":
 		return i18n.Message(ctx, "validation.discount_percent_range")
+	case "must not exceed the unit price":
+		return i18n.Message(ctx, "validation.discount_exceeds_price")
 	case "must be greater than 0":
 		return i18n.Message(ctx, "validation.greater_than_zero")
 	case "must be at least 0.01":
@@ -278,6 +280,10 @@ func ValidateEventProduct(ep *models.EventProduct) error {
 	// Validate discount (fixed amount per unit, must be non-negative)
 	if ep.Discount < 0 {
 		return ValidationError{Field: "discount", Message: "must be greater than or equal to 0"}
+	}
+	// Half a cent of tolerance absorbs client-side rounding.
+	if ep.Discount > ep.UnitPrice+0.005 {
+		return ValidationError{Field: "discount", Message: "must not exceed the unit price"}
 	}
 
 	return nil

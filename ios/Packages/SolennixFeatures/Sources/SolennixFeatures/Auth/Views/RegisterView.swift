@@ -257,6 +257,13 @@ public struct RegisterView: View {
                 // confirmation purpose. The first password field keeps .newPassword.
                 textContentType: nil
             )
+
+            if let hint = viewModel?.passwordHint {
+                Text(hint)
+                    .font(.caption)
+                    .foregroundStyle(SolennixColors.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         .onSubmit {
             Task { await viewModel?.signUp() }

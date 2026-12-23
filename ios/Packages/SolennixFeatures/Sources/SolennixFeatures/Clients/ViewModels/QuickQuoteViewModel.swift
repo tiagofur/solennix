@@ -53,6 +53,11 @@ public final class QuickQuoteViewModel {
     // Financials
     public var discountType: DiscountType = .percent
     public var discountValue: Double = 0
+
+    /// Closing loses the quote: it is only kept once shared or turned into an event.
+    var hasUnsavedQuote: Bool {
+        pdfURL == nil && (!selectedProducts.isEmpty || !extras.isEmpty)
+    }
     public var requiresInvoice: Bool = false
     public var taxRate: Double = 16
 

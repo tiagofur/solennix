@@ -259,6 +259,8 @@ public final class EventFormViewModel {
     /// True iff the current form state differs from the post-load snapshot.
     /// Pure computed — no side effects, no race conditions.
     public var isDirty: Bool {
+        // A converted quote exists nowhere else until the event is saved.
+        if startedFromQuote { return true }
         guard let snap = formSnapshot else { return false }
         return currentSnapshot != snap
     }
@@ -384,6 +386,12 @@ public final class EventFormViewModel {
     }
 
     var pendingPrefill: PrefillData?
+    var startedFromQuote = false
+
+    /// Client and day (local) a new event starts with, when opened from a client or
+    /// from a day of the calendar.
+    public var initialClientId: String?
+    public var initialDay: Date?
 
     /// Queues event data to be applied after initial data loads.
     /// Date is NOT copied — user picks a new one. Payments are NOT copied.
@@ -402,6 +410,8 @@ public final class EventFormViewModel {
         clientId = event.clientId
         clientName = clients.first(where: { $0.id == event.clientId })?.name ?? ""
         serviceType = event.serviceType
+        startTime = Self.time(fromServer: event.startTime)
+        endTime = Self.time(fromServer: event.endTime)
         numPeople = event.numPeople
         discount = event.discount
         discountType = event.discountType
@@ -433,6 +443,13 @@ public final class EventFormViewModel {
         selectedSupplies = data.supplies.map { s in
             SelectedSupplyItem(inventoryId: s.inventoryId, name: s.supplyName ?? "", quantity: s.quantity, unitCost: s.unitCost, source: s.source, excludeCost: s.excludeCost)
         }
+    }
+
+    /// Hour of day from a server time ("17:00:00" or "17:00"), as today's local time.
+    static func time(fromServer value: String?) -> Date? {
+        let parts = (value ?? "").split(separator: ":").compactMap { Int($0) }
+        guard parts.count >= 2 else { return nil }
+        return Calendar.current.date(bySettingHour: parts[0], minute: parts[1], second: 0, of: Date())
     }
 
     // MARK: - Init
@@ -733,6 +750,20 @@ public final class EventFormViewModel {
 
     public var depositAmount: Double {
         total * depositPercent / 100
+    }
+
+    /// What step 1 still needs before moving on, or nil when it is complete.
+    public var step1MissingMessage: String? {
+        if clientId.isEmpty {
+            return tr("events.form.missing.client", "Elige un cliente para continuar.")
+        }
+        if serviceType.trimmingCharacters(in: .whitespacesAndNewlines).count < 2 {
+            return tr("events.form.missing.service", "Escribe el tipo de evento para continuar.")
+        }
+        if numPeople < 1 {
+            return tr("events.form.missing.people", "Indica el número de personas para continuar.")
+        }
+        return nil
     }
 
     public var isStep1Valid: Bool {

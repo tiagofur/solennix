@@ -13,21 +13,57 @@ import SwiftUI
 ///     .keyboardDoneToolbar()
 /// ```
 struct KeyboardDoneToolbarModifier: ViewModifier {
+
+    @State private var isKeyboardVisible = false
+
+    @ViewBuilder
     func body(content: Content) -> some View {
-        content
-            .toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button(action: dismissKeyboard) {
-                        // "Done" toolbar label. Resolved as an explicit
-                        // LocalizedStringKey against the app catalog
-                        // (common.action.done) so it localizes per locale.
-                        Text(LocalizedStringKey("common.action.done"))
-                            .fontWeight(.semibold)
+        if #available(iOS 26.0, *) {
+            // The system keyboard toolbar floats over the content from iOS 26: it
+            // covered the control right above the keyboard, and lost its label (an
+            // empty circle that did nothing) once the form had changed step. A row
+            // of our own takes its space and always shows the button.
+            content
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if isKeyboardVisible {
+                        HStack {
+                            Spacer()
+                            doneButton
+                                .padding(.horizontal, Spacing.md)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .background(SolennixColors.card)
                     }
-                    .foregroundStyle(SolennixColors.primary)
                 }
-            }
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { note in
+                    // A hardware keyboard only shows a short bar, with no keys to hide.
+                    let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
+                    isKeyboardVisible = (frame?.height ?? 0) > 120
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                    isKeyboardVisible = false
+                }
+        } else {
+            content
+                .toolbar {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        doneButton
+                    }
+                }
+        }
+    }
+
+    private var doneButton: some View {
+        Button(action: dismissKeyboard) {
+            // "Done" toolbar label. Resolved as an explicit
+            // LocalizedStringKey against the app catalog
+            // (common.action.done) so it localizes per locale.
+            Text(LocalizedStringKey("common.action.done"))
+                .fontWeight(.semibold)
+        }
+        .foregroundStyle(SolennixColors.primary)
     }
 
     private func dismissKeyboard() {

@@ -18,10 +18,20 @@ public struct EventFormView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(PlanLimitsManager.self) private var planLimitsManager
 
-    public init(eventId: String? = nil, initialStep: Int? = nil, apiClient: APIClient) {
+    /// `clientId` and `day` (local) preselect the client and the date of a new event.
+    public init(
+        eventId: String? = nil,
+        clientId: String? = nil,
+        day: Date? = nil,
+        initialStep: Int? = nil,
+        apiClient: APIClient
+    ) {
         self.eventId = eventId
         self.initialStep = initialStep
-        _viewModel = State(initialValue: EventFormViewModel(apiClient: apiClient))
+        let viewModel = EventFormViewModel(apiClient: apiClient)
+        viewModel.initialClientId = clientId
+        viewModel.initialDay = day
+        _viewModel = State(initialValue: viewModel)
     }
 
     /// Init for duplicating an existing event. The viewModel should have `prefill(from:)` called
@@ -201,6 +211,22 @@ public struct EventFormView: View {
     // MARK: - Navigation Buttons
 
     private var navigationButtons: some View {
+        VStack(spacing: Spacing.xs) {
+            if let missing = viewModel.step1MissingMessage, !viewModel.isLoading,
+               viewModel.currentStep == 1 || viewModel.currentStep == 5 {
+                Text(missing)
+                    .font(.caption)
+                    .foregroundStyle(SolennixColors.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            navigationButtonRow
+        }
+        .padding(.horizontal, Spacing.md)
+        .padding(.vertical, Spacing.sm)
+        .background(SolennixColors.background)
+    }
+
+    private var navigationButtonRow: some View {
         HStack(spacing: Spacing.md) {
             if viewModel.currentStep > 1 {
                 PremiumButton(
@@ -256,9 +282,6 @@ public struct EventFormView: View {
                 }
             }
         }
-        .padding(.horizontal, Spacing.md)
-        .padding(.vertical, Spacing.sm)
-        .background(SolennixColors.background)
     }
 
     private func tr(_ key: String, _ value: String) -> String {

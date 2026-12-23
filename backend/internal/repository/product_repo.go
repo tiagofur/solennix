@@ -351,8 +351,8 @@ func (r *ProductRepo) Search(ctx context.Context, userID uuid.UUID, query string
 		AND (
 			name % $2 OR
 			category % $2 OR
-			name ILIKE '%' || $2 || '%' OR
-			category ILIKE '%' || $2 || '%'
+			` + matchesText("name", "$2") + ` OR
+			` + matchesText("category", "$2") + `
 		)
 		ORDER BY GREATEST(
 			similarity(COALESCE(name, ''), $2),

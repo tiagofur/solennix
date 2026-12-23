@@ -18,6 +18,7 @@ public struct EventDetailView: View {
     @State private var showClientPortalSheet = false
     @State private var duplicateHapticTrigger: Int = 0
     @State private var showBalanceAlert = false
+    @State private var isGeneratingPDF = false
     @Environment(AuthManager.self) private var authManager
     @Environment(ToastManager.self) private var toastManager
     @Environment(CacheManager.self) private var cacheManager: CacheManager?
@@ -61,6 +62,14 @@ public struct EventDetailView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(SolennixColors.surfaceGrouped)
+        .overlay {
+            if isGeneratingPDF {
+                ProgressView(tr("events.detail.generating_pdf", "Generando PDF..."))
+                    .padding(Spacing.lg)
+                    .background(.regularMaterial)
+                    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.md))
+            }
+        }
         .sensoryFeedback(.success, trigger: viewModel.paymentSavedCounter)
         .sensoryFeedback(.impact(weight: .medium), trigger: duplicateHapticTrigger)
         .navigationTitle(tr("events.detail.title", "Detalle del evento"))
@@ -508,6 +517,10 @@ public struct EventDetailView: View {
         ) else {
             return
         }
+
+        guard !isGeneratingPDF else { return }
+        isGeneratingPDF = true
+        defer { isGeneratingPDF = false }
 
         do {
             let tempURL = try await EventPDFFileService.download(

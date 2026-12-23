@@ -59,22 +59,22 @@ func GenerateChecklist(data ChecklistData) ([]byte, error) {
 		y = doc.DrawSectionHeader(y, "Productos y Servicios")
 		colW := []float64{ContentWidth * 0.07, ContentWidth * 0.63, ContentWidth * 0.30}
 		headers := []string{"✓", "Descripción", "Cantidad"}
-		y = drawTableHeader(doc, y, headers, colW)
+		y = drawTableHeader(doc, y, headers, colW, 1)
 
 		for _, p := range data.Products {
-			y = doc.EnsureSpace(y, 8)
 			name := "Producto"
 			if p.ProductName != nil {
 				name = *p.ProductName
 			}
-			drawTableRow(doc, y, []string{"☐", name, fmt.Sprintf("%.0f", p.Quantity)}, colW)
-			y += 7
+			cells := []string{"☐", name, fmt.Sprintf("%.0f", p.Quantity)}
+			y = ensureTableSpace(doc, y, cells, headers, colW, 1)
+			y = drawTableRow(doc, y, cells, colW)
 		}
 		for _, e := range data.Extras {
-			y = doc.EnsureSpace(y, 8)
 			if e.IncludeInChecklist {
-				drawTableRow(doc, y, []string{"☐", e.Description, "1"}, colW)
-				y += 7
+				cells := []string{"☐", e.Description, "1"}
+				y = ensureTableSpace(doc, y, cells, headers, colW, 1)
+				y = drawTableRow(doc, y, cells, colW)
 			}
 		}
 		y += 3
@@ -86,16 +86,16 @@ func GenerateChecklist(data ChecklistData) ([]byte, error) {
 		y = doc.DrawSectionHeader(y, "Equipo")
 		colW := []float64{ContentWidth * 0.07, ContentWidth * 0.63, ContentWidth * 0.30}
 		headers := []string{"✓", "Artículo", "Cantidad"}
-		y = drawTableHeader(doc, y, headers, colW)
+		y = drawTableHeader(doc, y, headers, colW, 1)
 
 		for _, eq := range data.Equipment {
-			y = doc.EnsureSpace(y, 8)
 			name := "Equipo"
 			if eq.EquipmentName != nil {
 				name = *eq.EquipmentName
 			}
-			drawTableRow(doc, y, []string{"☐", name, fmt.Sprintf("%d", eq.Quantity)}, colW)
-			y += 7
+			cells := []string{"☐", name, fmt.Sprintf("%d", eq.Quantity)}
+			y = ensureTableSpace(doc, y, cells, headers, colW, 1)
+			y = drawTableRow(doc, y, cells, colW)
 		}
 		y += 3
 	}
@@ -106,10 +106,9 @@ func GenerateChecklist(data ChecklistData) ([]byte, error) {
 		y = doc.DrawSectionHeader(y, "Insumos")
 		colW := []float64{ContentWidth * 0.07, ContentWidth * 0.63, ContentWidth * 0.30}
 		headers := []string{"✓", "Insumo", "Cantidad / Unidad"}
-		y = drawTableHeader(doc, y, headers, colW)
+		y = drawTableHeader(doc, y, headers, colW, 1)
 
 		for _, s := range data.Supplies {
-			y = doc.EnsureSpace(y, 8)
 			name := "Insumo"
 			if s.SupplyName != nil {
 				name = *s.SupplyName
@@ -118,8 +117,9 @@ func GenerateChecklist(data ChecklistData) ([]byte, error) {
 			if s.Unit != nil {
 				unit = " " + *s.Unit
 			}
-			drawTableRow(doc, y, []string{"☐", name, fmt.Sprintf("%.2f%s", s.Quantity, unit)}, colW)
-			y += 7
+			cells := []string{"☐", name, fmt.Sprintf("%.2f%s", s.Quantity, unit)}
+			y = ensureTableSpace(doc, y, cells, headers, colW, 1)
+			y = drawTableRow(doc, y, cells, colW)
 		}
 	}
 

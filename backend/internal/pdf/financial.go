@@ -158,7 +158,7 @@ func (d *PDFDoc) EstimateFinancialSummaryHeight(fs FinancialSummary) float64 {
 // DrawFinancialSummary renders the financial summary block (subtotal, discount, IVA, total).
 // Returns the Y position after the summary.
 func (d *PDFDoc) DrawFinancialSummary(y float64, fs FinancialSummary) float64 {
-	summaryX := PageWidth - MarginRight - 65
+	summaryX := PageWidth - MarginRight - summaryWidth
 
 	// Separator line
 	d.SetDrawColor(200, 200, 200)

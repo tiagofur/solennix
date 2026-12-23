@@ -166,7 +166,7 @@ enum RequestsStrings {
     static var linkSheetLabelPlaceholder: String {
         FeatureL10n.text(
             "requests.links.sheet.label_placeholder",
-            "Ej: Boda Rodriguez, Evento Mayo"
+            "Ej: Boda Rodríguez, Evento Mayo"
         )
     }
     static var linkSheetTtlSection: String {
@@ -176,7 +176,7 @@ enum RequestsStrings {
         FeatureL10n.text("requests.links.sheet.ttl_label", "Días de vigencia")
     }
     static var linkSheetMaxUsesSection: String {
-        FeatureL10n.text("requests.links.sheet.max_uses_section", "Usos maximos")
+        FeatureL10n.text("requests.links.sheet.max_uses_section", "Usos máximos")
     }
     static var linkSheetMaxUsesPlaceholder: String {
         FeatureL10n.text("requests.links.sheet.max_uses_placeholder", "Vacio = ilimitado")
@@ -210,12 +210,12 @@ enum RequestsStrings {
         FeatureL10n.text("requests.links.toast.copied", "Link copiado")
     }
     static var linkErrorUnexpected: String {
-        FeatureL10n.text("requests.links.error.unexpected", "Ocurrio un error inesperado.")
+        FeatureL10n.text("requests.links.error.unexpected", "Ocurrió un error inesperado.")
     }
     static var linkErrorUnexpectedRetry: String {
         FeatureL10n.text(
             "requests.links.error.unexpected_retry",
-            "Ocurrio un error inesperado. Intenta de nuevo."
+            "Ocurrió un error inesperado. Intenta de nuevo."
         )
     }
 

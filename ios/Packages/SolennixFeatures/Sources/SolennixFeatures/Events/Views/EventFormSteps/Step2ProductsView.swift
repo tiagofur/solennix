@@ -255,6 +255,8 @@ struct Step2ProductsView: View {
                     Image(systemName: "trash")
                         .font(.body)
                         .foregroundStyle(SolennixColors.error)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(tr("events.form.products.delete_a11y", "Eliminar producto"))
@@ -358,16 +360,27 @@ private struct ProductDiscountField: View {
     @State private var discountText: String = ""
 
     var body: some View {
-        TextField(
-            tr("events.form.finances.discount", "Descuento"),
-            text: $discountText,
-            prompt: Text("0")
-        )
-        .keyboardType(.decimalPad)
-        .frame(maxWidth: 140)
+        VStack(alignment: .leading, spacing: 2) {
+            // Without it the row showed a lone gray "0".
+            Text(tr("events.form.finances.discount", "Descuento"))
+                .font(.caption)
+                .foregroundStyle(SolennixColors.textSecondary)
+                .accessibilityHidden(true)
+            TextField(
+                tr("events.form.finances.discount", "Descuento"),
+                text: $discountText,
+                prompt: Text("0")
+            )
+            .keyboardType(.decimalPad)
+        }
+        .frame(maxWidth: 140, alignment: .leading)
         .onChange(of: discountText) { _, newValue in
             let d = DecimalInput.parse(newValue) ?? 0
             viewModel.updateProductDiscount(at: index, discount: d)
+            // Capped at the unit price: show the amount that really applies.
+            if viewModel.selectedProducts.indices.contains(index), d > viewModel.selectedProducts[index].unitPrice {
+                hydrate()
+            }
         }
         .onAppear { hydrate() }
         .onChange(of: itemId) { _, _ in hydrate() }

@@ -23,6 +23,8 @@ public struct EventListView: View {
     @State private var showShareSheet = false
     @State private var csvFileURL: URL?
     @State private var showQuickQuote = false
+    @State private var isConvertingQuote = false
+    @State private var showConvertedEvent = false
 
     /// Presents the `Personalizado` start-then-end custom-range picker (task
     /// 4.5). Flipped by `EventListPeriodFilterActions.presentCustomRangePicker`
@@ -163,7 +165,7 @@ public struct EventListView: View {
                 HStack(spacing: Spacing.sm) {
                     // 1. Create (event or quick quote)
                     Menu {
-                        NavigationLink(value: planLimitsManager.canCreateEvent ? Route.eventForm() : Route.pricing) {
+                        NavigationLink(value: planLimitsManager.canCreateEvent ? Route.eventForm(date: viewModel.selectedDay) : Route.pricing) {
                             Label(tr("events.list.new_event", "Nuevo evento"), systemImage: "calendar.badge.plus")
                         }
 
@@ -252,8 +254,11 @@ public struct EventListView: View {
                     ShareSheet(items: [url])
                 }
             }
-            .sheet(isPresented: $showQuickQuote) {
-                QuickQuoteView(apiClient: apiClient)
+            .sheet(isPresented: $showQuickQuote, onDismiss: openConvertedEvent) {
+                QuickQuoteView(apiClient: apiClient) { isConvertingQuote = true }
+            }
+            .navigationDestination(isPresented: $showConvertedEvent) {
+                EventFormView(apiClient: apiClient)
             }
             .sheet(item: $blockSheetAnchor) { anchor in
                 // Long-press → BlockDateSheet (task 4.4). The anchor carries the
@@ -441,6 +446,13 @@ public struct EventListView: View {
     }
 
     // MARK: - Calendario Grid (Phase 4.3) + Day Interactions (Phase 4.4)
+
+    /// The event form opens once the quote sheet is gone; it picks up the quote data.
+    private func openConvertedEvent() {
+        guard isConvertingQuote else { return }
+        isConvertingQuote = false
+        showConvertedEvent = true
+    }
 
     /// The reused `CalendarGridView`, driven by the unified ViewModel's grid
     /// derivations (`daysInMonth`, `eventDotsForDay`, `eventOverflowForDay`,

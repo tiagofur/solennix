@@ -341,6 +341,8 @@ struct SupplyRowView: View {
                     Image(systemName: "trash")
                         .font(.body)
                         .foregroundStyle(SolennixColors.error)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(tr("events.form.inventory.delete_a11y", "Eliminar"))
@@ -436,7 +438,7 @@ struct SupplyRowView: View {
                 quantity: intBinding,
                 minValue: 1,
                 id: item.id,
-                width: 32
+                width: 52
             )
 
             Button {
@@ -505,27 +507,42 @@ struct EquipmentRowView: View {
     }
 
     var body: some View {
-        let content = HStack(spacing: Spacing.md) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.name)
-                    .font(.body)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(SolennixColors.text)
+        let content = VStack(alignment: .leading, spacing: Spacing.xs) {
+            HStack(alignment: .top, spacing: Spacing.md) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.name)
+                        .font(.body)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(SolennixColors.text)
 
-                HStack(spacing: Spacing.xs) {
-                    if overstock {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.caption2)
-                            .foregroundStyle(SolennixColors.error)
-                            .accessibilityHidden(true)
+                    HStack(spacing: Spacing.xs) {
+                        if overstock {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .font(.caption2)
+                                .foregroundStyle(SolennixColors.error)
+                                .accessibilityHidden(true)
+                        }
+                        Text(Step4SuppliesEquipmentView.stockLabel(stock: stock, unit: unit))
+                            .font(.caption)
+                            .foregroundStyle(overstock ? SolennixColors.error : SolennixColors.textSecondary)
                     }
-                    Text(Step4SuppliesEquipmentView.stockLabel(stock: stock, unit: unit))
-                        .font(.caption)
-                        .foregroundStyle(overstock ? SolennixColors.error : SolennixColors.textSecondary)
                 }
-            }
 
-            Spacer()
+                Spacer()
+
+                Button {
+                    onRemove()
+                } label: {
+                    Image(systemName: "trash")
+                        .font(.body)
+                        .foregroundStyle(SolennixColors.error)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.leading, Spacing.xs)
+                .accessibilityLabel(tr("events.form.inventory.delete_a11y", "Eliminar"))
+            }
 
             HStack(spacing: 0) {
                 Button {
@@ -549,7 +566,7 @@ struct EquipmentRowView: View {
                     ),
                     minValue: 1,
                     id: item.id,
-                    width: 44,
+                    width: 56,
                     colorOverride: overstock ? SolennixColors.error : nil
                 )
 
@@ -566,17 +583,6 @@ struct EquipmentRowView: View {
                 .accessibilityLabel(tr("common.stepper.increase_a11y", "Agregar uno"))
                 .accessibilityValue(trf("events.form.inventory.quantity_value_a11y", "%@ unidades", String(item.quantity)))
             }
-
-            Button {
-                onRemove()
-            } label: {
-                Image(systemName: "trash")
-                    .font(.body)
-                    .foregroundStyle(SolennixColors.error)
-            }
-            .buttonStyle(.plain)
-            .padding(.leading, Spacing.xs)
-            .accessibilityLabel(tr("events.form.inventory.delete_a11y", "Eliminar"))
         }
 
         Group {
