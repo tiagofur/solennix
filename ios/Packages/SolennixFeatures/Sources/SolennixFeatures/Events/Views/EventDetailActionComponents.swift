@@ -73,8 +73,12 @@ struct EventDetailPaymentSheetContent: View {
     let methods: [(key: String, label: String)]
     let isSaving: Bool
     let isSaveDisabled: Bool
+    let balance: Double
+    let currency: String?
     let onSave: () -> Void
     let onCancel: () -> Void
+
+    @State private var showOverpaymentAlert = false
 
     var body: some View {
         NavigationStack {
@@ -150,10 +154,21 @@ struct EventDetailPaymentSheetContent: View {
                     isLoading: isSaving,
                     isDisabled: isSaveDisabled
                 ) {
-                    onSave()
+                    if Overpayment.excess(amount: amount, balance: balance) != nil {
+                        showOverpaymentAlert = true
+                    } else {
+                        onSave()
+                    }
                 }
             }
             .padding(Spacing.lg)
+            .overpaymentConfirmation(
+                isPresented: $showOverpaymentAlert,
+                amount: amount,
+                balance: balance,
+                currency: currency,
+                onConfirm: onSave
+            )
             .background(SolennixColors.background)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

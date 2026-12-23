@@ -11,6 +11,9 @@ import UIKit
 /// Ordering axis for the events list. Each case pairs with `sortAscending`
 /// to derive the final comparator.
 public enum EventSortField: String, CaseIterable, Sendable {
+    /// Today's and future events first, soonest on top; past ones below, most
+    /// recent first. Has no direction: `sortAscending` does not apply.
+    case upcoming
     case eventDate
     case serviceType
     case clientName
@@ -68,7 +71,8 @@ public final class EventListViewModel {
     /// `CalendarViewModel.swift` (moved to `Events/Models` in Phase 6).
     public var calendarError: CalendarError? = nil
 
-    public var sortField: EventSortField = .eventDate
+    /// The next event is what an organizer looks for when opening the list.
+    public var sortField: EventSortField = .upcoming
     /// For `eventDate` and `totalAmount` we default to DESC (latest / highest
     /// first — that's how organizers scan a list). For string fields we
     /// default to ASC (A → Z). Changed via the toolbar Menu.
@@ -545,6 +549,8 @@ public final class EventListViewModel {
     private var comparator: (Event, Event) -> Bool {
         let ascending = sortAscending
         switch sortField {
+        case .upcoming:
+            return Self.upcomingFirst(today: Date.localTodayString())
         case .eventDate:
             return { lhs, rhs in
                 ascending ? lhs.eventDate < rhs.eventDate : lhs.eventDate > rhs.eventDate
@@ -569,10 +575,25 @@ public final class EventListViewModel {
         }
     }
 
+    static func upcomingFirst(today: String) -> (Event, Event) -> Bool {
+        { lhs, rhs in
+            let lhsDay = lhs.eventDate.prefix(10), rhsDay = rhs.eventDate.prefix(10)
+            let lhsIsPast = lhsDay < today, rhsIsPast = rhsDay < today
+            if lhsIsPast != rhsIsPast { return rhsIsPast }
+            if lhsDay != rhsDay { return lhsIsPast ? lhsDay > rhsDay : lhsDay < rhsDay }
+            // Same day: by start time, events without one at the end.
+            return (lhs.startTime ?? "~") < (rhs.startTime ?? "~")
+        }
+    }
+
     /// Apply sort. If the same field is re-selected, flip the direction —
     /// matches Web's sortable-column behavior. A fresh field resets to the
     /// field's natural default (DESC for numeric/date, ASC for strings).
     public func applySort(_ field: EventSortField) {
+        guard field != .upcoming else {
+            sortField = .upcoming
+            return
+        }
         if sortField == field {
             sortAscending.toggle()
         } else {

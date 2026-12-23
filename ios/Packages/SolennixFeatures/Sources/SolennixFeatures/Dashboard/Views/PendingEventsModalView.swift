@@ -325,6 +325,8 @@ public struct PendingEventsModalView: View {
             amount: $viewModel.paymentAmount,
             method: $viewModel.paymentMethod,
             notes: $viewModel.paymentNotes,
+            balance: pendingEvent.pendingAmount,
+            currency: pendingEvent.event.currency,
             title: title,
             confirmLabel: confirmLabel,
             isSaving: viewModel.isSavingPayment,

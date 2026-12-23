@@ -20,6 +20,47 @@ final class EventListViewModelTests: XCTestCase {
         try await super.tearDown()
     }
 
+    // MARK: - 0. Upcoming first (default)
+
+    private func event(_ id: String, _ day: String, start: String? = nil) -> Event {
+        Event(
+            id: id, userId: "user-1", clientId: "c-1", eventDate: day, startTime: start,
+            serviceType: "Boda", numPeople: 50, status: .confirmed, discount: 0,
+            discountType: .percent, requiresInvoice: false, taxRate: 0, taxAmount: 0,
+            totalAmount: 0, createdAt: "2026-07-09T00:00:00Z", updatedAt: "2026-07-09T00:00:00Z"
+        )
+    }
+
+    func testUpcomingFirst_TodayAndFutureSoonestFirst_ThenPastMostRecentFirst() {
+        let events = [
+            event("far", "2027-05-15"), event("old", "2026-01-10"),
+            event("today", "2026-12-22T00:00:00Z"), event("next", "2027-01-03"),
+            event("yesterday", "2026-12-21"),
+        ]
+        let sorted = events.sorted(by: EventListViewModel.upcomingFirst(today: "2026-12-22"))
+        XCTAssertEqual(sorted.map(\.id), ["today", "next", "far", "yesterday", "old"])
+    }
+
+    func testUpcomingFirst_SameDay_SortsByStartTimeWithUntimedLast() {
+        let events = [
+            event("untimed", "2027-01-03"), event("night", "2027-01-03", start: "19:00"),
+            event("noon", "2027-01-03", start: "13:00"),
+        ]
+        let sorted = events.sorted(by: EventListViewModel.upcomingFirst(today: "2026-12-22"))
+        XCTAssertEqual(sorted.map(\.id), ["noon", "night", "untimed"])
+    }
+
+    func testUpcomingFirst_IsTheDefault_AndSelectingItAgainKeepsIt() {
+        viewModel.events = [event("far", "2999-05-15"), event("past", "2000-01-01"), event("near", "2999-01-01")]
+        XCTAssertEqual(viewModel.filteredEvents.map(\.id), ["near", "far", "past"])
+        viewModel.applySort(.upcoming)
+        XCTAssertEqual(viewModel.filteredEvents.map(\.id), ["near", "far", "past"])
+        viewModel.applySort(.eventDate)
+        XCTAssertEqual(viewModel.filteredEvents.map(\.id), ["far", "near", "past"])
+        viewModel.applySort(.upcoming)
+        XCTAssertEqual(viewModel.filteredEvents.map(\.id), ["near", "far", "past"])
+    }
+
     // MARK: - 1. Sorting Directions
     func testSortingDirections() {
         let event1 = Event(
