@@ -37,9 +37,10 @@ func TestAuthHandlerIntegration(t *testing.T) {
 	emailService := services.NewEmailService(testCfg)
 	h := NewAuthHandler(userRepo, authService, emailService, nil)
 
+	const testPassword = "Test-Pass-123" // satisfies validatePasswordStrength
 	status, body := performHandlerJSONRequest(t, http.MethodPost, "/api/auth/register", map[string]interface{}{
 		"email":    "handlers.auth@test.dev",
-		"password": "123456",
+		"password": testPassword,
 		"name":     "Auth User",
 	}, h.Register)
 	if status != http.StatusCreated {
@@ -48,16 +49,42 @@ func TestAuthHandlerIntegration(t *testing.T) {
 
 	status, _ = performHandlerJSONRequest(t, http.MethodPost, "/api/auth/register", map[string]interface{}{
 		"email":    "handlers.auth@test.dev",
-		"password": "123456",
+		"password": testPassword,
 		"name":     "Auth User",
 	}, h.Register)
 	if status != http.StatusConflict {
 		t.Fatalf("register duplicate status=%d", status)
 	}
 
+	var user models.User
+	err := pool.QueryRow(context.Background(), "SELECT id, email FROM users WHERE email=$1", "handlers.auth@test.dev").Scan(&user.ID, &user.Email)
+	if err != nil {
+		t.Fatalf("failed to fetch created user: %v", err)
+	}
+
 	status, body = performHandlerJSONRequest(t, http.MethodPost, "/api/auth/login", map[string]interface{}{
 		"email":    "handlers.auth@test.dev",
-		"password": "123456",
+		"password": testPassword,
+	}, h.Login)
+	if status != http.StatusForbidden {
+		t.Fatalf("login before email verification status=%d body=%s", status, string(body))
+	}
+
+	// Register only emails its token, so store a known one to go through VerifyEmail.
+	const verificationToken = "handlers-auth-verification-token"
+	now := time.Now().UTC()
+	if err := userRepo.SetEmailVerificationToken(context.Background(), user.ID, hashToken(verificationToken), now, now.Add(time.Hour)); err != nil {
+		t.Fatalf("failed to store verification token: %v", err)
+	}
+	verifyRR := httptest.NewRecorder()
+	h.VerifyEmail(verifyRR, httptest.NewRequest(http.MethodGet, "/api/auth/verify-email?token="+verificationToken, nil))
+	if verifyRR.Code != http.StatusOK {
+		t.Fatalf("verify email status=%d body=%s", verifyRR.Code, verifyRR.Body.String())
+	}
+
+	status, body = performHandlerJSONRequest(t, http.MethodPost, "/api/auth/login", map[string]interface{}{
+		"email":    "handlers.auth@test.dev",
+		"password": testPassword,
 	}, h.Login)
 	if status != http.StatusOK {
 		t.Fatalf("login status=%d body=%s", status, string(body))
@@ -70,12 +97,6 @@ func TestAuthHandlerIntegration(t *testing.T) {
 	}, h.Login)
 	if status != http.StatusUnauthorized {
 		t.Fatalf("login wrong password status=%d", status)
-	}
-
-	var user models.User
-	err := pool.QueryRow(context.Background(), "SELECT id, email FROM users WHERE email=$1", "handlers.auth@test.dev").Scan(&user.ID, &user.Email)
-	if err != nil {
-		t.Fatalf("failed to fetch created user: %v", err)
 	}
 
 	req := httptest.NewRequest(http.MethodGet, "/api/auth/me", nil)
@@ -313,21 +334,24 @@ func TestCRUDHandlerIntegration(t *testing.T) {
 	h.GetEvent(rr, req)
 	assertStatusAllowed(t, rr.Code, http.StatusOK, http.StatusNotFound)
 
-	req = withURLParamHandler(ctxWithUser(httptest.NewRequest(http.MethodPut, "/api/events/"+eventID, bytes.NewReader([]byte(`{"client_id":"`+clientID+`","event_date":"2026-12-02","service_type":"catering","num_people":40,"status":"confirmed","discount":5,"requires_invoice":false,"tax_rate":16,"tax_amount":32,"total_amount":200}`)))), "id", eventID)
+	// total_amount must match the line items above: 100 (product) + 15 (extra), less the discount.
+	req = withURLParamHandler(ctxWithUser(httptest.NewRequest(http.MethodPut, "/api/events/"+eventID, bytes.NewReader([]byte(`{"client_id":"`+clientID+`","event_date":"2026-12-02","service_type":"catering","num_people":40,"status":"confirmed","discount":5,"discount_type":"percent","requires_invoice":false,"tax_rate":16,"tax_amount":0,"total_amount":109.25}`)))), "id", eventID)
 	rr = httptest.NewRecorder()
 	h.UpdateEvent(rr, req)
-	assertStatusAllowed(t, rr.Code, http.StatusOK, http.StatusNotFound, http.StatusInternalServerError)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("update event status=%d body=%s", rr.Code, rr.Body.String())
+	}
 	req = withURLParamHandler(ctxWithUser(httptest.NewRequest(http.MethodPut, "/api/events/"+eventID, bytes.NewReader([]byte(`{"client_id":}`)))), "id", eventID)
 	rr = httptest.NewRecorder()
 	h.UpdateEvent(rr, req)
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("update event bad body status=%d", rr.Code)
 	}
-	req = withURLParamHandler(ctxWithUser(httptest.NewRequest(http.MethodPut, "/api/events/"+eventID, bytes.NewReader([]byte(`{"client_id":"`+clientID+`","event_date":"2026-12-05","service_type":"catering","num_people":40,"status":"invalid_status","discount":0,"requires_invoice":false,"tax_rate":16,"tax_amount":16,"total_amount":200}`)))), "id", eventID)
+	req = withURLParamHandler(ctxWithUser(httptest.NewRequest(http.MethodPut, "/api/events/"+eventID, bytes.NewReader([]byte(`{"client_id":"`+clientID+`","event_date":"2026-12-05","service_type":"catering","num_people":40,"status":"invalid_status","discount":0,"requires_invoice":false,"tax_rate":16,"tax_amount":0,"total_amount":115}`)))), "id", eventID)
 	rr = httptest.NewRecorder()
 	h.UpdateEvent(rr, req)
-	if rr.Code != http.StatusInternalServerError {
-		t.Fatalf("update event invalid status expected 500 got %d", rr.Code)
+	if rr.Code != http.StatusBadRequest {
+		t.Fatalf("update event invalid status expected 400 got %d", rr.Code)
 	}
 
 	secondClientReq := ctxWithUser(httptest.NewRequest(http.MethodPost, "/api/clients", bytes.NewReader([]byte(`{"name":"Cliente C","phone":"555-0012"}`))))
@@ -335,10 +359,12 @@ func TestCRUDHandlerIntegration(t *testing.T) {
 	h.CreateClient(rr, secondClientReq)
 	if rr.Code == http.StatusCreated {
 		secondClientID := extractIDFromJSON(t, rr.Body.Bytes())
-		req = withURLParamHandler(ctxWithUser(httptest.NewRequest(http.MethodPut, "/api/events/"+eventID, bytes.NewReader([]byte(`{"client_id":"`+secondClientID+`","event_date":"2026-12-03","service_type":"catering","num_people":35,"status":"confirmed","discount":0,"requires_invoice":false,"tax_rate":16,"tax_amount":16,"total_amount":120}`)))), "id", eventID)
+		req = withURLParamHandler(ctxWithUser(httptest.NewRequest(http.MethodPut, "/api/events/"+eventID, bytes.NewReader([]byte(`{"client_id":"`+secondClientID+`","event_date":"2026-12-03","service_type":"catering","num_people":35,"status":"confirmed","discount":0,"requires_invoice":false,"tax_rate":16,"tax_amount":0,"total_amount":115}`)))), "id", eventID)
 		rr = httptest.NewRecorder()
 		h.UpdateEvent(rr, req)
-		assertStatusAllowed(t, rr.Code, http.StatusOK, http.StatusNotFound, http.StatusInternalServerError)
+		if rr.Code != http.StatusOK {
+			t.Fatalf("update event client status=%d body=%s", rr.Code, rr.Body.String())
+		}
 	}
 
 	// Payments (create may fail due date scan mismatch, so seed for update/delete success)

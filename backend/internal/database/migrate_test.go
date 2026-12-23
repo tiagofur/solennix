@@ -7,16 +7,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func TestMigrateIntegration(t *testing.T) {
-	pool := openDBPoolForTest(t)
-	defer pool.Close()
-
-	if _, err := pool.Exec(context.Background(), "DROP TABLE IF EXISTS schema_migrations"); err != nil {
-		t.Fatalf("failed to drop schema_migrations: %v", err)
-	}
+	pool := openEmptyDBPoolForTest(t)
 
 	if err := Migrate(pool); err != nil {
 		t.Fatalf("Migrate() first run error = %v", err)
@@ -101,15 +97,8 @@ func TestMigrateCreateTableFails(t *testing.T) {
 // TestMigrateIdempotency verifies that running Migrate twice in a row
 // succeeds and produces the same number of applied migrations.
 func TestMigrateIdempotency(t *testing.T) {
-	pool := openDBPoolForTest(t)
-	defer pool.Close()
-
+	pool := openEmptyDBPoolForTest(t)
 	ctx := context.Background()
-
-	// Drop schema_migrations to ensure a clean slate
-	if _, err := pool.Exec(ctx, "DROP TABLE IF EXISTS schema_migrations"); err != nil {
-		t.Fatalf("failed to drop schema_migrations: %v", err)
-	}
 
 	// First run
 	if err := Migrate(pool); err != nil {
@@ -177,6 +166,41 @@ func TestMigrateQueryMigrationsFailsAfterCreateTable(t *testing.T) {
 	if !strings.Contains(err.Error(), "failed to create migrations table") {
 		t.Logf("got error: %v (acceptable — closed pool)", err)
 	}
+}
+
+// openEmptyDBPoolForTest returns a pool on a new, empty database that is dropped
+// when the test ends. Dropping only schema_migrations is not a clean slate: the
+// tables stay, so Migrate replays migrations such as 012 (a column rename) that
+// cannot run twice. TEST_DATABASE_URL's role needs CREATEDB; that database
+// itself is not modified.
+func openEmptyDBPoolForTest(t *testing.T) *pgxpool.Pool {
+	t.Helper()
+
+	admin := openDBPoolForTest(t)
+	t.Cleanup(admin.Close)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	name := "migrate_test_" + strings.ReplaceAll(uuid.NewString(), "-", "")
+	if _, err := admin.Exec(ctx, "CREATE DATABASE "+name); err != nil {
+		t.Fatalf("failed to create empty test database: %v", err)
+	}
+	t.Cleanup(func() {
+		if _, err := admin.Exec(context.Background(), "DROP DATABASE IF EXISTS "+name); err != nil {
+			t.Errorf("failed to drop test database %s: %v", name, err)
+		}
+	})
+
+	cfg := admin.Config()
+	cfg.ConnConfig.Database = name
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatalf("failed to open empty test database: %v", err)
+	}
+	t.Cleanup(pool.Close)
+
+	return pool
 }
 
 func openDBPoolForTest(t *testing.T) *pgxpool.Pool {
