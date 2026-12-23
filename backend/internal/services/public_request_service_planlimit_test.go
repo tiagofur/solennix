@@ -38,6 +38,7 @@ type fakePlanGateTx struct {
 	execErr     error
 	countErr    error
 	inserts     []string
+	insertArgs  [][]any
 	locks       int
 }
 
@@ -51,11 +52,12 @@ func (t *fakePlanGateTx) Exec(_ context.Context, sql string, _ ...any) (pgconn.C
 	return pgconn.NewCommandTag("SELECT 1"), nil
 }
 
-func (t *fakePlanGateTx) QueryRow(_ context.Context, sql string, _ ...any) pgx.Row {
+func (t *fakePlanGateTx) QueryRow(_ context.Context, sql string, args ...any) pgx.Row {
 	lower := strings.ToLower(sql)
 	switch {
 	case strings.Contains(lower, "insert into"):
 		t.inserts = append(t.inserts, sql)
+		t.insertArgs = append(t.insertArgs, args)
 		return &fakePlanGateRow{}
 	case strings.Contains(lower, "count("):
 		if t.countErr != nil {
@@ -210,6 +212,81 @@ func TestConvertToEventInTx_GateInfraError_WrappedAsGateFailure(t *testing.T) {
 
 	require.ErrorIs(t, err, errConvertGateFailed, "gate infra failures must be distinguishable from conversion failures")
 	assert.Empty(t, tx.inserts)
+}
+
+// --- event title (service_type) ---
+
+func TestConvertToEventInTx_ServiceTypeIsReadableLabel(t *testing.T) {
+	tests := []struct {
+		name      string
+		language  string
+		eventType string
+		want      string
+	}{
+		{"wedding es", "es", "wedding", "Boda"},
+		{"birthday es", "es", "birthday", "Cumpleaños"},
+		{"xv_years es", "es", "xv_years", "XV Años"},
+		{"corporate es", "es", "corporate", "Corporativo"},
+		{"graduation es", "es", "graduation", "Graduación"},
+		{"other es", "es", "other", "Evento"},
+		{"wedding en", "en", "wedding", "Wedding"},
+		{"xv_years en", "en", "xv_years", "Quinceañera"},
+		{"other en", "en", "other", "Event"},
+		{"language not set falls back to es", "", "wedding", "Boda"},
+		{"unsupported language falls back to es", "fr", "wedding", "Boda"},
+		{"free text unchanged", "en", "Boda en la playa", "Boda en la playa"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			org := uuid.New()
+			svc := newGateSvc(t, &models.User{ID: org, Plan: "pro", PreferredLanguage: tt.language})
+			tx := &fakePlanGateTx{}
+			req := gateTestRequest(org)
+			req.EventType = &tt.eventType
+
+			_, err := svc.convertToEventInTx(context.Background(), tx, req)
+
+			require.NoError(t, err)
+			assertInsertedServiceType(t, tx, tt.want)
+			assert.Equal(t, tt.eventType, *req.EventType, "the request keeps the key it was sent with")
+		})
+	}
+}
+
+func TestConvertToEventInTx_ServiceTypeOnBasicPlanUsesOwnerLanguage(t *testing.T) {
+	org := uuid.New()
+	svc := newGateSvc(t, &models.User{ID: org, Plan: "basic", PreferredLanguage: "en"})
+	tx := &fakePlanGateTx{}
+	req := gateTestRequest(org)
+	eventType := "birthday"
+	req.EventType = &eventType
+
+	_, err := svc.convertToEventInTx(context.Background(), tx, req)
+
+	require.NoError(t, err)
+	assertInsertedServiceType(t, tx, "Birthday")
+}
+
+func TestConvertToEventInTx_ServiceTypeWithoutLookupIsSpanish(t *testing.T) {
+	svc := newGateSvc(t, nil)
+	tx := &fakePlanGateTx{}
+	req := gateTestRequest(uuid.New())
+	eventType := "wedding"
+	req.EventType = &eventType
+
+	_, err := svc.convertToEventInTx(context.Background(), tx, req)
+
+	require.NoError(t, err)
+	assertInsertedServiceType(t, tx, "Boda")
+}
+
+// assertInsertedServiceType checks the service_type argument ($6) of the
+// INSERT INTO events that repository.CreateEventTx issued.
+func assertInsertedServiceType(t *testing.T, tx *fakePlanGateTx, want string) {
+	t.Helper()
+	require.Len(t, tx.inserts, 2)
+	require.Contains(t, tx.inserts[1], "INSERT INTO events")
+	assert.Equal(t, want, tx.insertArgs[1][5])
 }
 
 // --- autoEventConvertTx (auto_event submit mode) ---

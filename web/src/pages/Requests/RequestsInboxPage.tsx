@@ -23,6 +23,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Modal } from "@/components/Modal";
 import { Pagination } from "@/components/Pagination";
 import { useToast } from "@/hooks/useToast";
+import { requestEventTypeLabel } from "@/lib/requestEventType";
 import {
   organizerRequestsService,
   type ConvertPublicRequestRequest,
@@ -438,7 +439,7 @@ export const RequestsInboxPage: React.FC = () => {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-sm text-text-secondary whitespace-nowrap">
-                      {req.event_type || "—"}
+                      {req.event_type ? requestEventTypeLabel(req.event_type, t) : "—"}
                     </td>
                     <td className="px-4 py-3 text-sm text-text-secondary whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
@@ -763,12 +764,15 @@ function RequestDetail({
     "responses" in req && Array.isArray(req.responses) ? req.responses : [];
   const phoneDigits = (req.contact_phone || "").replace(/\D/g, "");
   const hasWhatsapp = phoneDigits.length >= 7;
+  const eventTypeLabel = req.event_type
+    ? requestEventTypeLabel(req.event_type, t)
+    : null;
   const replySummary = [
     t("requests:quick_reply.greeting", {
       name: req.contact_name || req.contact_email || "",
     }),
-    req.event_type
-      ? t("requests:quick_reply.summary_type", { eventType: req.event_type })
+    eventTypeLabel
+      ? t("requests:quick_reply.summary_type", { eventType: eventTypeLabel })
       : null,
     req.event_date
       ? t("requests:quick_reply.summary_date", {
@@ -792,7 +796,7 @@ function RequestDetail({
     ? `https://wa.me/${phoneDigits}?text=${encodeURIComponent(replySummary)}`
     : null;
   const emailSubject = t("requests:quick_reply.subject", {
-    eventType: req.event_type || t("requests:title"),
+    eventType: eventTypeLabel || t("requests:title"),
   });
   const mailtoUrl = req.contact_email
     ? `mailto:${req.contact_email}?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(replySummary)}`
@@ -836,7 +840,7 @@ function RequestDetail({
         {req.contact_phone && (
           <DetailRow label={t("requests:fields.phone")} value={req.contact_phone} />
         )}
-        <DetailRow label={t("requests:fields.event_type")} value={req.event_type || "—"} />
+        <DetailRow label={t("requests:fields.event_type")} value={eventTypeLabel || "—"} />
         <DetailRow label={t("requests:fields.event_date")} value={formatDate(req.event_date)} />
         <DetailRow label={t("requests:fields.location")} value={req.location || "—"} />
         <DetailRow
