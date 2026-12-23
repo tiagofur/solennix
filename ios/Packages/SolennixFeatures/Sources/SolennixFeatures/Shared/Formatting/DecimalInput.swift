@@ -33,14 +33,23 @@ enum DecimalInput {
                 && whole.first != "0"
         }
 
-        var normalized = cleaned.filter { $0 != other }
         if isGrouping {
-            normalized.removeAll { $0 == last }
-        } else {
-            guard normalized.filter({ $0 == last }).count == 1 else { return nil }
-            normalized = normalized.replacingOccurrences(of: String(last), with: ".")
+            return hasThousandsGroups(cleaned, separator: last) ? Double(cleaned.filter { $0 != last }) : nil
         }
-        return Double(normalized)
+        let whole = cleaned.prefix { $0 != last }
+        guard cleaned.filter({ $0 == last }).count == 1,
+              !whole.contains(other) || hasThousandsGroups(String(whole), separator: other)
+        else { return nil }
+        return Double(
+            cleaned.filter { $0 != other }.replacingOccurrences(of: String(last), with: ".")
+        )
+    }
+
+    /// Thousands must come in groups of three, so a slip such as "1.5.0" is rejected.
+    private static func hasThousandsGroups(_ text: String, separator: Character) -> Bool {
+        let digits = text.hasPrefix("-") ? text.dropFirst() : Substring(text)
+        let groups = digits.split(separator: separator, omittingEmptySubsequences: false)
+        return (1...3).contains(groups[0].count) && groups.dropFirst().allSatisfy { $0.count == 3 }
     }
 
     /// Text for an editable field: no thousands separators, and empty for zero

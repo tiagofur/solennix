@@ -118,6 +118,10 @@ class EventDetailViewModel @Inject constructor(
     val shoppingIngredients: StateFlow<ShoppingIngredientsState> = _shoppingIngredients.asStateFlow()
     internal var shoppingJob: Job? = null
 
+    /** The last download of the supplies failed, so [EventDetailUiState.supplies] may be incomplete. */
+    internal var suppliesFailed = false
+        private set
+
     val uiState: StateFlow<EventDetailUiState> = combine(
         combine(
             _event,
@@ -259,7 +263,7 @@ class EventDetailViewModel @Inject constructor(
         }
     }
 
-    private suspend fun loadEquipmentAndSupplies() {
+    internal suspend fun loadEquipmentAndSupplies() {
         coroutineScope {
             val equipmentDeferred = async {
                 try {
@@ -272,11 +276,13 @@ class EventDetailViewModel @Inject constructor(
                 try {
                     apiService.get<List<EventSupply>>(Endpoints.eventSupplies(eventId))
                 } catch (_: Exception) {
-                    emptyList()
+                    null
                 }
             }
             _equipment.value = equipmentDeferred.await()
-            _supplies.value = suppliesDeferred.await()
+            val supplies = suppliesDeferred.await()
+            suppliesFailed = supplies == null
+            if (supplies != null) _supplies.value = supplies
         }
     }
 

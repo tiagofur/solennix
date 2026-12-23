@@ -129,7 +129,7 @@ fun CalendarEventItem(
                             tint = SolennixTheme.colors.secondaryText
                         )
                         Text(
-                            text = "$${event.numPeople}",
+                            text = "${event.numPeople}",
                             style = MaterialTheme.typography.bodySmall,
                             color = SolennixTheme.colors.secondaryText
                         )

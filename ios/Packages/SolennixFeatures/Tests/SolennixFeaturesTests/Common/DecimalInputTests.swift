@@ -10,6 +10,7 @@ final class DecimalInputTests: XCTestCase {
         XCTAssertEqual(DecimalInput.parse("1,500", locale: mexico), 1500)
         XCTAssertEqual(DecimalInput.parse("$ 12,500.75", locale: mexico), 12500.75)
         XCTAssertEqual(DecimalInput.parse("1,234,567", locale: mexico), 1_234_567)
+        XCTAssertEqual(DecimalInput.parse("-1,500.50", locale: mexico), -1500.5)
         XCTAssertEqual(DecimalInput.parse("1.500", locale: spain), 1500)
         XCTAssertEqual(DecimalInput.parse("1.500,50", locale: spain), 1500.5)
         XCTAssertEqual(DecimalInput.parse("1.500,50", locale: mexico), 1500.5)
@@ -28,7 +29,7 @@ final class DecimalInputTests: XCTestCase {
     }
 
     func testRejectsTextThatIsNotAnAmount() {
-        for text in ["", ".", "$", "abc", "12a", "1.2,3.4", "1e5"] {
+        for text in ["", ".", "$", "abc", "12a", "1.2,3.4", "1e5", "1.5.0", "1,5,0", "12.5.0", "1,50.5", "1,2345.6", ",500.5"] {
             XCTAssertNil(DecimalInput.parse(text, locale: mexico), text)
         }
     }

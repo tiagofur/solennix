@@ -75,6 +75,7 @@ import com.creapolis.solennix.feature.events.ui.EventEquipmentScreen
 import com.creapolis.solennix.feature.events.ui.EventExtrasScreen
 import com.creapolis.solennix.feature.events.ui.EventFinancesScreen
 import com.creapolis.solennix.feature.events.ui.EventFormScreen
+import com.creapolis.solennix.feature.events.ui.EventViewMode
 import com.creapolis.solennix.feature.events.ui.EventsScreen
 import com.creapolis.solennix.feature.events.ui.EventPaymentsScreen
 import com.creapolis.solennix.feature.events.ui.EventPhotosScreen
@@ -275,6 +276,20 @@ fun CompactBottomNavLayout(initialDeepLinkRoute: String? = null) {
                     onUpgradeClick = { navController.navigate("pricing") },
                     onCreateEventClick = { date -> tryCreateEvent("event_form?eventId=&date=${date}") },
                     showBackButton = false
+                )
+            }
+
+            // Opened from the launcher shortcut, the widget and notifications.
+            composable("calendar") {
+                EventsScreen(
+                    viewModel = hiltViewModel(),
+                    onEventClick = { id -> navController.navigate("event_detail/$id") },
+                    onEventEdit = { id -> navController.navigate("event_form?eventId=$id") },
+                    onNavigateBack = { navController.popBackStack() },
+                    onSearchClick = openGlobalSearch,
+                    onUpgradeClick = { navController.navigate("pricing") },
+                    onCreateEventClick = { date -> tryCreateEvent("event_form?eventId=&date=${date}") },
+                    initialViewMode = EventViewMode.CALENDAR
                 )
             }
 

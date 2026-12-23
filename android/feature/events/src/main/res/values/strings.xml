@@ -23,7 +23,7 @@
     <string name="events_list_empty_results_message">No se encontraron eventos con ese filtro</string>
     <string name="events_list_empty_events_message">Crea tu primer evento para comenzar</string>
     <string name="events_list_delete_title">Eliminar evento</string>
-    <string name="events_list_delete_description">Se eliminará "%1$s". Podrás deshacerlo durante unos segundos.</string>
+    <string name="events_list_delete_description">Se eliminará \"%1$s\". Podrás deshacerlo durante unos segundos.</string>
     <string name="events_list_delete">Eliminar</string>
     <string name="events_list_delete_undone">Evento eliminado</string>
     <string name="events_list_delete_undo">Deshacer</string>
@@ -170,7 +170,7 @@
     <string name="events_detail_shopping_required_stock">Necesario: %1$s %2$s · En stock: %3$s</string>
     <string name="events_detail_shopping_buy">Comprar %1$s %2$s</string>
     <string name="events_detail_shopping_enough_a11y">Stock suficiente</string>
-    <string name="events_detail_shopping_ingredients_error">No se pudieron cargar los ingredientes de los productos</string>
+    <string name="events_detail_shopping_ingredients_error">No se pudo cargar la lista completa. Revisa tu conexión e inténtalo de nuevo.</string>
     <string name="events_detail_shopping_empty">Sin compras requeridas</string>
     <string name="events_detail_quantity_unit">%1$s %2$s</string>
     <string name="events_detail_quantity_multiplier">x%1$s</string>

@@ -2,6 +2,10 @@ package com.creapolis.solennix.feature.events.viewmodel
 
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
+import com.creapolis.solennix.core.network.get
+import com.creapolis.solennix.core.network.Endpoints
+import com.creapolis.solennix.core.model.EventSupply
+import com.creapolis.solennix.core.model.EventEquipment
 import com.creapolis.solennix.core.data.repository.ClientRepository
 import com.creapolis.solennix.core.data.repository.EventRepository
 import com.creapolis.solennix.core.data.repository.PaymentRepository
@@ -280,6 +284,28 @@ class EventDetailViewModelTest {
         assertNull(vm.uiState.value.event)
         assertEquals("No se pudo cargar", vm.uiState.value.errorMessage)
         assertEquals(false, vm.uiState.value.isLoading)
+        collector.cancel()
+    }
+
+    @Test
+    fun `retrying the shopping list also brings back the supplies`() = runTest {
+        val supply = EventSupply(inventoryId = "oil", quantity = 2.0, unitCost = 45.5, supplyName = "Aceite")
+        coEvery { apiService.get<List<EventEquipment>>(Endpoints.eventEquipment("event-1"), any(), any()) } returns emptyList()
+        coEvery { apiService.get<List<EventSupply>>(Endpoints.eventSupplies("event-1"), any(), any()) } throws
+            java.io.IOException() andThen listOf(supply)
+
+        val vm = buildViewModel()
+        val collector = backgroundScope.launch { vm.uiState.collect { } }
+        advanceUntilIdle()
+        vm.loadShoppingIngredients(emptyList())
+        advanceUntilIdle()
+        assertEquals(ShoppingIngredientsState.Failed, vm.shoppingIngredients.value)
+
+        vm.retryShoppingList()
+        advanceUntilIdle()
+
+        assertEquals(listOf(supply), vm.uiState.value.supplies)
+        assertEquals(ShoppingIngredientsState.Loaded(emptyList()), vm.shoppingIngredients.value)
         collector.cancel()
     }
 }

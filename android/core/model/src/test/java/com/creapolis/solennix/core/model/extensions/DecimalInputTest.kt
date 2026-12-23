@@ -17,6 +17,7 @@ class DecimalInputTest {
         assertEquals(1500.5, DecimalInput.parse("1,500.50", mexico))
         assertEquals(12500.75, DecimalInput.parse("$ 12,500.75", mexico))
         assertEquals(1_234_567.0, DecimalInput.parse("1,234,567", mexico))
+        assertEquals(-1500.5, DecimalInput.parse("-1,500.50", mexico))
         assertEquals(1500.0, DecimalInput.parse("1.500", spain))
         assertEquals(1500.5, DecimalInput.parse("1.500,50", spain))
         assertEquals(1500.5, DecimalInput.parse("1.500,50", mexico))
@@ -52,7 +53,7 @@ class DecimalInputTest {
 
     @Test
     fun `rejects text that is not an amount`() {
-        listOf("", ".", "$", "abc", "12a", "1.2,3.4", "1e5", "1-2").forEach {
+        listOf("", ".", "$", "abc", "12a", "1.2,3.4", "1e5", "1-2", "1.5.0", "1,5,0", "12.5.0", "1,50.5", "1,2345.6", ",500.5").forEach {
             assertNull(DecimalInput.parse(it, mexico), it)
         }
     }
