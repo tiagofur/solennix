@@ -11,6 +11,9 @@ export type PublicResponse = components["schemas"]["PublicResponse"];
 export type CreatePublicResponseRequest =
   components["schemas"]["CreatePublicResponseRequest"];
 
+export type ConvertPublicRequestRequest =
+  components["schemas"]["ConvertPublicRequestRequest"];
+
 export type PaginatedPublicRequests = {
   data: PublicRequest[];
   total: number;
@@ -131,12 +134,18 @@ export const organizerRequestsService = {
     );
   },
 
-  /** POST /api/organizers/me/requests/{id}/convert-to-event */
-  async convertToEvent(id: string): Promise<{ event_id: string }> {
+  /**
+   * POST /api/organizers/me/requests/{id}/convert-to-event
+   * `details` carries what the visitor left empty.
+   */
+  async convertToEvent(
+    id: string,
+    details: ConvertPublicRequestRequest = {},
+  ): Promise<{ event_id: string }> {
     const res = await api.post<{
       data?: { event_id?: string };
       event_id?: string;
-    }>(`/organizers/me/requests/${encodeURIComponent(id)}/convert-to-event`, {});
+    }>(`/organizers/me/requests/${encodeURIComponent(id)}/convert-to-event`, details);
     const eventId = res?.data?.event_id ?? res?.event_id;
     if (!eventId) {
       throw new Error("Missing event_id from convert-to-event response");

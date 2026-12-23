@@ -53,8 +53,8 @@ func (m *mockPublicRequestService) MarkRead(ctx context.Context, requestID, orga
 func (m *mockPublicRequestService) ClientAction(ctx context.Context, requestID uuid.UUID, clientToken uuid.UUID, action string) error {
 	return m.Called(ctx, requestID, clientToken, action).Error(0)
 }
-func (m *mockPublicRequestService) ConvertToEvent(ctx context.Context, requestID, organizerUserID uuid.UUID) (*uuid.UUID, error) {
-	args := m.Called(ctx, requestID, organizerUserID)
+func (m *mockPublicRequestService) ConvertToEvent(ctx context.Context, requestID, organizerUserID uuid.UUID, details services.ConvertDetails) (*uuid.UUID, error) {
+	args := m.Called(ctx, requestID, organizerUserID, details)
 	var eid *uuid.UUID
 	if args.Get(0) != nil {
 		eid = args.Get(0).(*uuid.UUID)
@@ -335,7 +335,7 @@ func TestConvertToEvent_PlanLimit_MapsTo403(t *testing.T) {
 	h := newReqHandler(svc, new(mockPublicRequestInboxStore))
 	uid := uuid.New()
 	rid := uuid.New()
-	svc.On("ConvertToEvent", mock.Anything, rid, uid).Return(nil, &services.PlanLimitError{Resource: "events", Current: 4, Limit: 4})
+	svc.On("ConvertToEvent", mock.Anything, rid, uid, services.ConvertDetails{}).Return(nil, &services.PlanLimitError{Resource: "events", Current: 4, Limit: 4})
 
 	req := httptest.NewRequest(http.MethodPost, "/api/organizers/me/requests/"+rid.String()+"/convert-to-event", nil)
 	req = req.WithContext(context.WithValue(req.Context(), middleware.UserIDKey, uid))
@@ -355,7 +355,7 @@ func TestConvertToEvent_AlreadyConverted_MapsTo409WithEventID(t *testing.T) {
 	uid := uuid.New()
 	rid := uuid.New()
 	existing := uuid.New()
-	svc.On("ConvertToEvent", mock.Anything, rid, uid).Return(&existing, services.ErrAlreadyConverted)
+	svc.On("ConvertToEvent", mock.Anything, rid, uid, services.ConvertDetails{}).Return(&existing, services.ErrAlreadyConverted)
 
 	req := httptest.NewRequest(http.MethodPost, "/api/organizers/me/requests/"+rid.String()+"/convert-to-event", nil)
 	req = req.WithContext(context.WithValue(req.Context(), middleware.UserIDKey, uid))
@@ -366,6 +366,37 @@ func TestConvertToEvent_AlreadyConverted_MapsTo409WithEventID(t *testing.T) {
 	assert.Equal(t, http.StatusConflict, w.Code)
 	assert.Contains(t, w.Body.String(), "already_converted")
 	assert.Contains(t, w.Body.String(), existing.String())
+}
+
+func TestConvertToEvent_PassesOrganizerDetails(t *testing.T) {
+	svc := new(mockPublicRequestService)
+	h := newReqHandler(svc, new(mockPublicRequestInboxStore))
+	uid, rid, eventID := uuid.New(), uuid.New(), uuid.New()
+	date, guests := "2027-02-14", 80
+	svc.On("ConvertToEvent", mock.Anything, rid, uid, services.ConvertDetails{EventDate: &date, GuestCount: &guests}).Return(&eventID, nil)
+
+	req := httptest.NewRequest(http.MethodPost, "/convert-to-event", bytes.NewBufferString(`{"event_date":"2027-02-14","guest_count":80}`))
+	req = req.WithContext(context.WithValue(req.Context(), middleware.UserIDKey, uid))
+	req.SetPathValue("id", rid.String())
+	w := httptest.NewRecorder()
+	h.ConvertToEvent(w, req)
+
+	assert.Equal(t, http.StatusCreated, w.Code)
+	svc.AssertExpectations(t)
+}
+
+func TestConvertToEvent_MalformedBody_Returns400(t *testing.T) {
+	svc := new(mockPublicRequestService)
+	h := newReqHandler(svc, new(mockPublicRequestInboxStore))
+
+	req := httptest.NewRequest(http.MethodPost, "/convert-to-event", bytes.NewBufferString(`{"guest_count":"many"}`))
+	req = req.WithContext(context.WithValue(req.Context(), middleware.UserIDKey, uuid.New()))
+	req.SetPathValue("id", uuid.New().String())
+	w := httptest.NewRecorder()
+	h.ConvertToEvent(w, req)
+
+	assert.Equal(t, http.StatusBadRequest, w.Code)
+	svc.AssertNotCalled(t, "ConvertToEvent")
 }
 
 // --- ClientAction (public, X-Request-Token) ---

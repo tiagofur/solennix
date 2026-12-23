@@ -31,6 +31,11 @@ private struct DeclineBody: Encodable {
     let reason: String?
 }
 
+private struct ConvertBody: Encodable {
+    let eventDate: String?
+    let guestCount: Int?
+}
+
 private struct ConvertPayload: Decodable {
     let eventId: String?
 }
@@ -210,26 +215,9 @@ public final class RequestsInboxViewModel {
     }
 
     private func withRead(_ old: PublicRequest) -> PublicRequest {
-        PublicRequest(
-            id: old.id,
-            contactEmail: old.contactEmail,
-            contactName: old.contactName,
-            eventType: old.eventType,
-            eventDate: old.eventDate,
-            location: old.location,
-            guestCount: old.guestCount,
-            budget: old.budget,
-            currency: old.currency,
-            services: old.services,
-            message: old.message,
-            status: old.status,
-            isRead: true,
-            eventId: old.eventId,
-            declinedReason: old.declinedReason,
-            lastStatusChange: old.lastStatusChange,
-            createdAt: old.createdAt,
-            updatedAt: old.updatedAt
-        )
+        var updated = old
+        updated.isRead = true
+        return updated
     }
 
     // MARK: - Actions
@@ -316,15 +304,21 @@ public final class RequestsInboxViewModel {
         }
     }
 
+    /// `eventDate` (YYYY-MM-DD) and `guestCount` are the values the organizer
+    /// completes when the visitor left them empty.
     @MainActor
-    public func convertToEvent(id: String) async -> String? {
+    public func convertToEvent(
+        id: String,
+        eventDate: String? = nil,
+        guestCount: Int? = nil
+    ) async -> String? {
         guard !actionInFlight else { return nil }
         actionInFlight = true
         defer { actionInFlight = false }
         do {
             let envelope: DataEnvelope<ConvertPayload> = try await apiClient.post(
                 Endpoint.publicRequestConvert(id),
-                body: EmptyBody()
+                body: ConvertBody(eventDate: eventDate, guestCount: guestCount)
             )
             await loadDetail(id: id)
             await refresh()

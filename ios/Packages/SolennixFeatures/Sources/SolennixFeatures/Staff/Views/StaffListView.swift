@@ -220,7 +220,7 @@ public struct StaffListView: View {
                                 Label(StaffStrings.deleteAction, systemImage: "trash")
                             }
                         }
-                        .task {
+                        .task(id: viewModel.listRevision) {
                             if item == viewModel.paginatedStaff.last {
                                 await viewModel.loadMore()
                             }
@@ -468,7 +468,7 @@ public struct StaffListView: View {
                 Label(StaffStrings.deleteAction, systemImage: "trash")
             }
         }
-        .task {
+        .task(id: viewModel.listRevision) {
             if item == viewModel.paginatedStaff.last {
                 await viewModel.loadMore()
             }

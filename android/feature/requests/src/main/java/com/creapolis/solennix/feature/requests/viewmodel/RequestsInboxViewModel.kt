@@ -3,6 +3,7 @@ package com.creapolis.solennix.feature.requests.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.creapolis.solennix.core.model.ConvertEventEnvelope
+import com.creapolis.solennix.core.model.ConvertPublicRequestBody
 import com.creapolis.solennix.core.model.CursorPaginatedPublicRequests
 import com.creapolis.solennix.core.model.DeclinePublicRequestBody
 import com.creapolis.solennix.core.model.EmptyJsonBody
@@ -281,16 +282,17 @@ class RequestsInboxViewModel @Inject constructor(
 
     /**
      * Converts request to Event. On success sets [RequestsInboxUiState.convertedEventId]
-     * so the UI can navigate to event detail (#1125).
+     * so the UI can navigate to event detail (#1125). [eventDate] (YYYY-MM-DD) and
+     * [guestCount] are the values the organizer completes when the request lacks them.
      */
-    fun convertToEvent(id: String) {
+    fun convertToEvent(id: String, eventDate: String? = null, guestCount: Int? = null) {
         if (_uiState.value.actionInFlight) return
         viewModelScope.launch {
             _uiState.update { it.copy(actionInFlight = true, actionError = null, convertedEventId = null) }
             try {
                 val envelope = apiService.post<ConvertEventEnvelope>(
                     "organizers/me/requests/$id/convert-to-event",
-                    EmptyJsonBody()
+                    ConvertPublicRequestBody(eventDate = eventDate, guestCount = guestCount)
                 )
                 loadDetail(id)
                 refresh()

@@ -25,6 +25,7 @@ import { Pagination } from "@/components/Pagination";
 import { useToast } from "@/hooks/useToast";
 import {
   organizerRequestsService,
+  type ConvertPublicRequestRequest,
   type OrganizerRequestDetail,
   type PublicRequest,
   type PublicRequestStatus,
@@ -71,6 +72,9 @@ export const RequestsInboxPage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [respondOpen, setRespondOpen] = useState(false);
+  const [convertOpen, setConvertOpen] = useState(false);
+  const [convertDate, setConvertDate] = useState("");
+  const [convertGuests, setConvertGuests] = useState("");
   const [declineOpen, setDeclineOpen] = useState(false);
   const [quoteAmount, setQuoteAmount] = useState("");
   const [currency, setCurrency] = useState("MXN");
@@ -167,8 +171,10 @@ export const RequestsInboxPage: React.FC = () => {
   });
 
   const convertMutation = useMutation({
-    mutationFn: (id: string) => organizerRequestsService.convertToEvent(id),
+    mutationFn: ({ id, ...details }: { id: string } & ConvertPublicRequestRequest) =>
+      organizerRequestsService.convertToEvent(id, details),
     onSuccess: (data) => {
+      setConvertOpen(false);
       invalidateAll();
       addToast(t("requests:toast.converted"), "success");
       if (data.event_id) {
@@ -230,6 +236,34 @@ export const RequestsInboxPage: React.FC = () => {
       ),
     [selected],
   );
+
+  const needsDate = Boolean(selected && !selected.event_date);
+  const needsGuests = Boolean(selected && !(Number(selected.guest_count) > 0));
+  const convertGuestCount = Number(convertGuests);
+  const canSubmitConvert =
+    (!needsDate || Boolean(convertDate)) &&
+    (!needsGuests ||
+      (Number.isInteger(convertGuestCount) && convertGuestCount > 0));
+
+  const handleConvert = () => {
+    if (!selected?.id) return;
+    if (needsDate || needsGuests) {
+      setConvertDate("");
+      setConvertGuests("");
+      setConvertOpen(true);
+      return;
+    }
+    convertMutation.mutate({ id: selected.id });
+  };
+
+  const handleConvertSubmit = () => {
+    if (!selected?.id || !canSubmitConvert) return;
+    convertMutation.mutate({
+      id: selected.id,
+      ...(needsDate ? { event_date: convertDate } : {}),
+      ...(needsGuests ? { guest_count: convertGuestCount } : {}),
+    });
+  };
 
   const handleRespondSubmit = () => {
     if (!selectedId) return;
@@ -448,6 +482,7 @@ export const RequestsInboxPage: React.FC = () => {
           setSelectedId(null);
           setRespondOpen(false);
           setDeclineOpen(false);
+          setConvertOpen(false);
         }}
         title={t("requests:detail_title")}
         maxWidth="lg"
@@ -479,7 +514,7 @@ export const RequestsInboxPage: React.FC = () => {
             onRequestInfo={() =>
               selected.id && requestInfoMutation.mutate(selected.id)
             }
-            onConvert={() => selected.id && convertMutation.mutate(selected.id)}
+            onConvert={handleConvert}
             onViewEvent={(eventId) => navigate(`/events/${eventId}/summary`)}
           />
         ) : null}
@@ -567,6 +602,71 @@ export const RequestsInboxPage: React.FC = () => {
               {respondMutation.isPending
                 ? t("requests:actions.responding")
                 : t("requests:respond_form.submit")}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Convert form — only when the visitor left the date or guests empty */}
+      <Modal
+        isOpen={convertOpen}
+        onClose={() => setConvertOpen(false)}
+        title={t("requests:actions.convert")}
+        maxWidth="sm"
+        titleId="request-convert-title"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-text-secondary">
+            {t("requests:convert_form.hint")}
+          </p>
+          {needsDate && (
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-text-secondary" htmlFor="convert-date">
+                {t("requests:convert_form.date")}
+              </label>
+              <input
+                id="convert-date"
+                type="date"
+                value={convertDate}
+                onChange={(e) => setConvertDate(e.target.value)}
+                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text"
+              />
+            </div>
+          )}
+          {needsGuests && (
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-text-secondary" htmlFor="convert-guests">
+                {t("requests:convert_form.guests")}
+              </label>
+              <input
+                id="convert-guests"
+                type="number"
+                min="1"
+                step="1"
+                value={convertGuests}
+                onChange={(e) => setConvertGuests(e.target.value)}
+                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text"
+              />
+            </div>
+          )}
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setConvertOpen(false)}
+              className="px-4 py-2 rounded-xl border border-border text-sm font-medium text-text"
+            >
+              {t("common:actions.cancel", { defaultValue: "Cancel" })}
+            </button>
+            <button
+              type="button"
+              onClick={handleConvertSubmit}
+              disabled={convertMutation.isPending || !canSubmitConvert}
+              className="px-4 py-2 rounded-xl bg-primary text-on-primary text-sm font-bold disabled:opacity-50"
+              data-testid="convert-submit"
+            >
+              {convertMutation.isPending
+                ? t("requests:actions.converting")
+                : t("requests:convert_form.submit")}
             </button>
           </div>
         </div>

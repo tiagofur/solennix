@@ -103,6 +103,32 @@ final class RequestsInboxViewModelTests: XCTestCase {
     }
 
     @MainActor
+    func testLoadDetail_MarkingAsRead_KeepsContactAndConflict() async {
+        var row = requestJSON(id: "a")
+        row["contact_phone"] = "5511112222"
+        row["city"] = "Puebla"
+        row["date_conflict"] = ["events_count": 2, "is_unavailable": false]
+        let detail = try! JSONSerialization.data(withJSONObject: ["data": ["request": row, "responses": [] as [Any]]])
+        let ok = Data(#"{"data":{"ok":true}}"#.utf8)
+        MockURLProtocol.requestHandler = { request in
+            let isRead = request.url?.path.hasSuffix("/read") ?? false
+            return (
+                HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil,
+                                headerFields: ["Content-Type": "application/json"])!,
+                isRead ? ok : detail
+            )
+        }
+
+        await viewModel.loadDetail(id: "a")
+
+        let request = viewModel.selectedDetail?.request
+        XCTAssertEqual(request?.isRead, true)
+        XCTAssertEqual(request?.contactPhone, "5511112222")
+        XCTAssertEqual(request?.city, "Puebla")
+        XCTAssertEqual(request?.dateConflict?.eventsCount, 2)
+    }
+
+    @MainActor
     func testRefresh_SetsError_OnNetworkFailure() async {
         MockURLProtocol.requestHandler = { request in
             throw URLError(.notConnectedToInternet)

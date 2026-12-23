@@ -2676,6 +2676,16 @@ components:
           nullable: true
         currency:
           type: string
+    ConvertPublicRequestRequest:
+      type: object
+      description: Event data the organizer completes when converting a request
+      properties:
+        event_date:
+          type: string
+          format: date
+        guest_count:
+          type: integer
+          minimum: 1
     PublicFaqItem:
       type: object
       properties:
@@ -8454,7 +8464,10 @@ paths:
       summary: Convert an accepted/responded request into an Event (status=quoted, v2.0)
       description: >
         Idempotent: returns 409 already_converted with the existing event_id if
-        the request was already converted.
+        the request was already converted. The body is optional: clients send
+        event_date and guest_count when the visitor left them empty, and the
+        values sent win over the request's own. Without any date the event is
+        created for the current business day.
       parameters:
         - name: id
           in: path
@@ -8462,7 +8475,15 @@ paths:
           schema:
             type: string
             format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConvertPublicRequestRequest"
       responses:
+        "400":
+          description: Invalid event_date or guest_count
         "201":
           description: Event created
           content:

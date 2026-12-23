@@ -293,8 +293,8 @@ func (r *EventReviewRepo) UpdateOrganizerReply(ctx context.Context, reviewID uui
 	now := time.Now().UTC()
 	tag, err := r.pool.Exec(ctx, `
 		UPDATE event_reviews
-		SET organizer_response = $2,
-			responded_at = CASE WHEN $2 IS NULL OR $2 = '' THEN NULL ELSE $3 END,
+		SET organizer_response = $2::text,
+			responded_at = CASE WHEN $2::text IS NULL OR $2::text = '' THEN NULL ELSE $3::timestamptz END,
 			updated_at = NOW()
 		WHERE id = $1 AND user_id = $4`, reviewID, response, now, userID)
 	if err != nil {

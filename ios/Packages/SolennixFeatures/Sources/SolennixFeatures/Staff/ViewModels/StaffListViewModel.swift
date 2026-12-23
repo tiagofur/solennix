@@ -104,13 +104,21 @@ public final class StaffListViewModel {
 
     // MARK: - Data Loading
 
+    /// Bumped by every full reload. Responses that belong to an older reload
+    /// are dropped, so a reload and an infinite-scroll page never mix.
+    private var loadGeneration = 0
+    /// Changes when a reload finishes; rows use it to re-check whether they are
+    /// the last one, because their `.task` does not run again by itself.
+    public private(set) var listRevision = 0
+
     @MainActor
     public func loadStaff() async {
+        loadGeneration += 1
+        let generation = loadGeneration
+        currentPage = 1
+        isLoadingMore = false
         isLoading = true
         errorMessage = nil
-        // Full reload always restarts pagination — without this, pull-to-refresh
-        // after paginating re-fetches the CURRENT page and appends duplicates.
-        currentPage = 1
 
         do {
             // Seat quota refreshes on every load; a failure must not block the
@@ -124,6 +132,7 @@ public final class StaffListViewModel {
                     Endpoint.staff,
                     params: ["q": trimmed]
                 )
+                guard generation == loadGeneration else { return }
                 staff = result
                 currentPage = 1
                 totalPages = 1
@@ -136,7 +145,7 @@ public final class StaffListViewModel {
                 case .createdAt: sortParam = "created_at"
                 }
                 let params: [String: String] = [
-                    "page": "\(currentPage)",
+                    "page": "1",
                     "limit": "\(pageSize)",
                     "sort": sortParam,
                     "order": sortAscending ? "asc" : "desc"
@@ -145,28 +154,28 @@ public final class StaffListViewModel {
                     Endpoint.staff,
                     params: params
                 )
-                if currentPage == 1 {
-                    staff = paginated.data
-                } else {
-                    staff.append(contentsOf: paginated.data)
-                }
+                guard generation == loadGeneration else { return }
+                staff = paginated.data
                 totalPages = paginated.totalPages
                 totalItems = paginated.total
             }
             applyFilters()
         } catch {
+            guard generation == loadGeneration else { return }
             errorMessage = mapError(error)
         }
 
         isLoading = false
+        listRevision += 1
     }
 
     /// Load the next page (infinite scroll).
     @MainActor
     public func loadMore() async {
-        guard !isLoadingMore, hasMorePages, !isFiltering else { return }
+        guard !isLoading, !isLoadingMore, hasMorePages, !isFiltering else { return }
         isLoadingMore = true
-        currentPage += 1
+        let generation = loadGeneration
+        let page = currentPage + 1
 
         do {
             let sortParam: String
@@ -176,7 +185,7 @@ public final class StaffListViewModel {
             case .createdAt: sortParam = "created_at"
             }
             let params: [String: String] = [
-                "page": "\(currentPage)",
+                "page": "\(page)",
                 "limit": "\(pageSize)",
                 "sort": sortParam,
                 "order": sortAscending ? "asc" : "desc"
@@ -185,13 +194,19 @@ public final class StaffListViewModel {
                 Endpoint.staff,
                 params: params
             )
-            staff.append(contentsOf: paginated.data)
+            guard generation == loadGeneration else { return }
+            let loaded = Set(staff.map(\.id))
+            staff.append(contentsOf: paginated.data.filter { !loaded.contains($0.id) })
+            currentPage = page
             totalPages = paginated.totalPages
             totalItems = paginated.total
             applyFilters()
         } catch {
-            currentPage -= 1
-            errorMessage = mapError(error)
+            guard generation == loadGeneration else { return }
+            // A row leaving the screen cancels its page request: not a failure.
+            if !Task.isCancelled {
+                errorMessage = mapError(error)
+            }
         }
         isLoadingMore = false
     }

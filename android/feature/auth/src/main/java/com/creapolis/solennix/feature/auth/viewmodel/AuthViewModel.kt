@@ -234,7 +234,7 @@ class AuthViewModel @Inject constructor(
                 runCatchingApi {
                     apiService.post<Unit>(
                         Endpoints.RESET_PASSWORD,
-                        mapOf("token" to resetToken, "password" to newPassword)
+                        mapOf("token" to resetToken, "new_password" to newPassword)
                     )
                 }
                 resetSuccess = true

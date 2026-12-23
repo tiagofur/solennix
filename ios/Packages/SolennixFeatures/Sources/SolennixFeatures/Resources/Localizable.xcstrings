@@ -28336,6 +28336,22 @@
         }
       }
     },
+    "requests.field.city" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "City"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciudad"
+          }
+        }
+      }
+    },
     "requests.field.guests" : {
       "localizations" : {
         "en" : {
@@ -30884,6 +30900,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fecha no disponible: %@."
+          }
+        }
+      }
+    },
+    "requests.convert.hint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The request arrived without this information. Fill it in to create the event."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La solicitud llegó sin estos datos. Complétalos para crear el evento."
+          }
+        }
+      }
+    },
+    "requests.convert.submit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear"
           }
         }
       }

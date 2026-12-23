@@ -46,6 +46,9 @@
     <string name="requests_respond_valid_until">Válida hasta (YYYY-MM-DD)</string>
     <string name="requests_respond_inclusions">Incluye (una por línea)</string>
     <string name="requests_respond_message">Mensaje (opcional)</string>
+    <string name="requests_convert_hint">La solicitud llegó sin estos datos. Complétalos para crear el evento.</string>
+    <string name="requests_convert_pick_date">Elegir fecha del evento</string>
+    <string name="requests_convert_submit">Crear evento</string>
     <string name="requests_decline_title">Declinar solicitud</string>
     <string name="requests_decline_reason">Motivo (opcional)</string>
     <string name="requests_toast_responded">Cotización enviada</string>

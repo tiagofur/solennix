@@ -332,7 +332,7 @@ public final class AuthViewModel {
             guard let client = authManager.apiClient else {
                 throw APIError.unknown
             }
-            let body: [String: String] = ["token": token, "password": password]
+            let body: [String: String] = ["token": token, "new_password": password]
             let _: EmptyResponse = try await client.post(Endpoint.resetPassword, body: body)
             showSuccess = true
         } catch {

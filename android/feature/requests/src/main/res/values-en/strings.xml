@@ -46,6 +46,9 @@
     <string name="requests_respond_valid_until">Valid until (YYYY-MM-DD)</string>
     <string name="requests_respond_inclusions">Includes (one per line)</string>
     <string name="requests_respond_message">Message (optional)</string>
+    <string name="requests_convert_hint">The request arrived without this information. Fill it in to create the event.</string>
+    <string name="requests_convert_pick_date">Choose event date</string>
+    <string name="requests_convert_submit">Create event</string>
     <string name="requests_decline_title">Decline request</string>
     <string name="requests_decline_reason">Reason (optional)</string>
     <string name="requests_toast_responded">Quote sent</string>

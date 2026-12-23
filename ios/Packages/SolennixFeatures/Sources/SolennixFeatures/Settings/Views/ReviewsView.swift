@@ -271,11 +271,14 @@ public struct ReviewsView: View {
                 .foregroundStyle(selected ? SolennixColors.onPrimary : SolennixColors.textSecondary)
                 .background(selected ? SolennixColors.primary : SolennixColors.surfaceGrouped)
                 .clipShape(Capsule())
+                // B7: ≥44pt tap target
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
+        // Without an explicit style, List turns the whole row into one tap
+        // target that fires every button in it.
+        .buttonStyle(.borderless)
         .disabled(disabled)
-        // B7: ≥44pt tap target
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
         // B7: selected trait for VoiceOver
         .accessibilityAddTraits(selected ? .isSelected : [])
     }

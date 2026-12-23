@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -21,6 +22,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -33,6 +36,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.creapolis.solennix.core.designsystem.component.SolennixTopAppBar
@@ -53,6 +58,9 @@ import com.creapolis.solennix.core.designsystem.util.rememberHapticFeedback
 import com.creapolis.solennix.core.model.PublicRequest
 import com.creapolis.solennix.feature.requests.R
 import com.creapolis.solennix.feature.requests.viewmodel.RequestsInboxViewModel
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,6 +76,7 @@ fun RequestDetailScreen(
     val context = LocalContext.current
     var showRespond by remember { mutableStateOf(false) }
     var showDecline by remember { mutableStateOf(false) }
+    var showConvert by remember { mutableStateOf(false) }
     var amountText by remember { mutableStateOf("") }
     var currencyText by remember { mutableStateOf("MXN") }
     var validUntilText by remember { mutableStateOf(RequestsInboxViewModel.defaultValidUntil()) }
@@ -90,6 +99,7 @@ fun RequestDetailScreen(
             viewModel.clearActionMessages()
             showRespond = false
             showDecline = false
+            showConvert = false
         }
     }
     LaunchedEffect(uiState.actionError) {
@@ -278,7 +288,13 @@ fun RequestDetailScreen(
                         }
                         if (canConvert(request)) {
                             Button(
-                                onClick = { viewModel.convertToEvent(request.id) },
+                                onClick = {
+                                    if (needsDate(request) || needsGuests(request)) {
+                                        showConvert = true
+                                    } else {
+                                        viewModel.convertToEvent(request.id)
+                                    }
+                                },
                                 enabled = !uiState.actionInFlight,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -438,6 +454,19 @@ fun RequestDetailScreen(
         )
     }
 
+    val convertRequest = uiState.detail?.request
+    if (showConvert && convertRequest != null) {
+        ConvertRequestDialog(
+            needsDate = needsDate(convertRequest),
+            needsGuests = needsGuests(convertRequest),
+            enabled = !uiState.actionInFlight,
+            onDismiss = { showConvert = false },
+            onConfirm = { date, guests ->
+                viewModel.convertToEvent(convertRequest.id, eventDate = date, guestCount = guests)
+            }
+        )
+    }
+
     if (showDecline) {
         AlertDialog(
             onDismissRequest = { showDecline = false },
@@ -478,6 +507,100 @@ fun RequestDetailScreen(
 
 private fun canAct(request: PublicRequest): Boolean =
     request.status in setOf("pending", "info_requested", "responded", "accepted_by_client")
+
+private fun needsDate(request: PublicRequest): Boolean = request.eventDate.isNullOrBlank()
+
+private fun needsGuests(request: PublicRequest): Boolean = (request.guestCount ?: 0) < 1
+
+/** Asks for the date and guest count the visitor left empty before creating the event. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ConvertRequestDialog(
+    needsDate: Boolean,
+    needsGuests: Boolean,
+    enabled: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (date: String?, guests: Int?) -> Unit
+) {
+    var date by remember { mutableStateOf<LocalDate?>(null) }
+    var guestsText by remember { mutableStateOf("") }
+    var showPicker by remember { mutableStateOf(false) }
+    val guests = guestsText.toIntOrNull()?.takeIf { it > 0 }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.requests_action_convert)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.requests_convert_hint))
+                if (needsDate) {
+                    OutlinedButton(
+                        onClick = { showPicker = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            date?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG))
+                                ?: stringResource(R.string.requests_convert_pick_date)
+                        )
+                    }
+                }
+                if (needsGuests) {
+                    OutlinedTextField(
+                        value = guestsText,
+                        onValueChange = { guestsText = it.filter(Char::isDigit) },
+                        label = { Text(stringResource(R.string.requests_field_guests)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(date?.toString(), if (needsGuests) guests else null) },
+                enabled = enabled && (!needsDate || date != null) && (!needsGuests || guests != null)
+            ) {
+                Text(stringResource(R.string.requests_convert_submit))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.requests_action_cancel))
+            }
+        }
+    )
+
+    if (showPicker) {
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = (date ?: LocalDate.now()).toEpochDay() * MILLIS_PER_DAY
+        )
+        DatePickerDialog(
+            onDismissRequest = { showPicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pickerState.selectedDateMillis?.let {
+                            date = LocalDate.ofEpochDay(it / MILLIS_PER_DAY)
+                        }
+                        showPicker = false
+                    }
+                ) {
+                    Text(stringResource(android.R.string.ok))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPicker = false }) {
+                    Text(stringResource(R.string.requests_action_cancel))
+                }
+            }
+        ) {
+            DatePicker(state = pickerState)
+        }
+    }
+}
+
+private const val MILLIS_PER_DAY = 86_400_000L
 
 private fun canConvert(request: PublicRequest): Boolean =
     request.eventId == null &&

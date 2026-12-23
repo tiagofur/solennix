@@ -180,7 +180,7 @@ public struct ProductListView: View {
                                 Label(ProductStrings.deleteAction, systemImage: "trash")
                             }
                         }
-                        .task {
+                        .task(id: viewModel.listRevision) {
                             if product == viewModel.filteredProducts.last {
                                 await viewModel.loadNextPage()
                             }
@@ -335,7 +335,7 @@ public struct ProductListView: View {
                             }
                         }
                         // Fix 4: infinite scroll — trigger loadNextPage on last row
-                        .task {
+                        .task(id: viewModel.listRevision) {
                             if product == viewModel.filteredProducts.last {
                                 await viewModel.loadNextPage()
                             }

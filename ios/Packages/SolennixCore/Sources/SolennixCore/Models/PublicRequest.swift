@@ -30,7 +30,7 @@ public struct PublicRequest: Codable, Identifiable, Sendable, Hashable {
     public let services: [PublicRequestServiceSnapshot]
     public let message: String?
     public let status: PublicRequestStatus
-    public let isRead: Bool
+    public var isRead: Bool
     public let eventId: String?
     public let dateConflict: RequestDateConflict?
     public let declinedReason: String?

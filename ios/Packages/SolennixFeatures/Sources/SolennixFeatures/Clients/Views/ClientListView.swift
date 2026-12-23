@@ -233,7 +233,7 @@ public struct ClientListView: View {
                             Label(tr("clients.delete.confirm", "Eliminar"), systemImage: "trash")
                         }
                     }
-                    .task {
+                    .task(id: viewModel.listRevision) {
                         if client == viewModel.paginatedClients.last {
                             await viewModel.loadMore()
                         }
@@ -374,7 +374,7 @@ public struct ClientListView: View {
                             Label(tr("clients.delete.confirm", "Eliminar"), systemImage: "trash")
                         }
                     }
-                    .task {
+                    .task(id: viewModel.listRevision) {
                         if client == viewModel.paginatedClients.last {
                             await viewModel.loadMore()
                         }

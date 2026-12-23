@@ -299,6 +299,25 @@ class AuthViewModelTest {
     }
 
     @Test
+    fun `resetPassword sends the field the backend expects`() = runTest(dispatcher) {
+        val fixture = createFixture()
+        fixture.viewModel.resetToken = "reset-token"
+        fixture.viewModel.newPassword = "Secret123!"
+        fixture.viewModel.confirmNewPassword = "Secret123!"
+
+        fixture.viewModel.resetPassword()
+        advanceUntilIdle()
+
+        coVerify {
+            fixture.apiService.post<Any>(
+                eq(Endpoints.RESET_PASSWORD),
+                eq(mapOf("token" to "reset-token", "new_password" to "Secret123!")),
+                any()
+            )
+        }
+    }
+
+    @Test
     fun `loginWithGoogle success stores tokens and emits loginSuccess`() = runTest(dispatcher) {
         val fixture = createFixture()
         coEvery {

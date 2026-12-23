@@ -119,6 +119,13 @@ data class DeclinePublicRequestBody(
     val reason: String? = null
 )
 
+/** What the organizer completes when the visitor left it empty. */
+@Serializable
+data class ConvertPublicRequestBody(
+    @SerialName("event_date") val eventDate: String? = null,
+    @SerialName("guest_count") val guestCount: Int? = null
+)
+
 @Serializable
 data class ConvertEventData(
     @SerialName("event_id") val eventId: String? = null
