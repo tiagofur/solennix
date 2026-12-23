@@ -201,7 +201,7 @@ public struct InventoryListView: View {
                     .padding(.horizontal, Spacing.xs)
             }
 
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 250))], spacing: Spacing.sm) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 250), alignment: .top)], spacing: Spacing.sm) {
                 ForEach(items) { item in
                     NavigationLink(value: Route.inventoryDetail(id: item.id)) {
                         inventoryCardRow(item)
@@ -252,7 +252,9 @@ public struct InventoryListView: View {
                         .font(.subheadline)
                         .fontWeight(.medium)
                         .foregroundStyle(SolennixColors.text)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     if showTypeChip {
                         ipadTypeChip(item.type)
@@ -271,15 +273,18 @@ public struct InventoryListView: View {
                             .font(.caption2)
                             .foregroundStyle(SolennixColors.textTertiary)
                     }
+
+                    Spacer(minLength: 0)
+
+                    // Next to the stock, so the name keeps the full width.
+                    if let cost = item.unitCost, cost > 0 {
+                        Text(cost.formatted(.currency(code: "MXN")))
+                            .font(.caption)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .foregroundStyle(SolennixColors.textSecondary)
+                    }
                 }
-            }
-
-            Spacer()
-
-            if let cost = item.unitCost, cost > 0 {
-                Text(cost.formatted(.currency(code: "MXN")))
-                    .font(.caption)
-                    .foregroundStyle(SolennixColors.textSecondary)
             }
         }
         .padding(Spacing.md)

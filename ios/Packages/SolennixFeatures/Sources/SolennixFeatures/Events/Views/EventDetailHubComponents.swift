@@ -309,31 +309,9 @@ struct EventDetailHeaderCard: View {
             if let phone = clientPhone, !phone.isEmpty {
                 Divider().background(SolennixColors.border)
 
-                let contactLayout = dynamicTypeSize >= .accessibility1
-                    ? AnyLayout(VStackLayout(spacing: Spacing.sm))
-                    : AnyLayout(HStackLayout(spacing: Spacing.sm))
-                contactLayout {
-                    actionChip(
-                        icon: "phone.fill",
-                        label: FeatureL10n.text("events.detail.client.action.call", "Llamar"),
-                        url: URL(string: "tel:\(phone.filter { $0.isNumber || $0 == "+" })")
-                    )
-
-                    if let digits = whatsappDigits {
-                        actionChip(
-                            icon: "message.fill",
-                            label: FeatureL10n.text("events.detail.client.action.whatsapp", "WhatsApp"),
-                            url: URL(string: "https://wa.me/\(digits)")
-                        )
-                    }
-
-                    if let email = clientEmail, !email.isEmpty {
-                        actionChip(
-                            icon: "envelope.fill",
-                            label: FeatureL10n.text("events.detail.client.action.email", "Email"),
-                            url: URL(string: "mailto:\(email)")
-                        )
-                    }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Spacing.sm) { contactChips(phone: phone) }
+                    VStack(spacing: Spacing.xxs) { contactChips(phone: phone) }
                 }
                 .padding(.top, Spacing.xs)
             }
@@ -361,6 +339,31 @@ struct EventDetailHeaderCard: View {
     }
 
     @ViewBuilder
+    private func contactChips(phone: String) -> some View {
+        actionChip(
+            icon: "phone.fill",
+            label: FeatureL10n.text("events.detail.client.action.call", "Llamar"),
+            url: URL(string: "tel:\(phone.filter { $0.isNumber || $0 == "+" })")
+        )
+
+        if let digits = whatsappDigits {
+            actionChip(
+                icon: "message.fill",
+                label: FeatureL10n.text("events.detail.client.action.whatsapp", "WhatsApp"),
+                url: URL(string: "https://wa.me/\(digits)")
+            )
+        }
+
+        if let email = clientEmail, !email.isEmpty {
+            actionChip(
+                icon: "envelope.fill",
+                label: FeatureL10n.text("events.detail.client.action.email", "Email"),
+                url: URL(string: "mailto:\(email)")
+            )
+        }
+    }
+
+    @ViewBuilder
     private func actionChip(icon: String, label: String, url: URL?) -> some View {
         Button {
             if let url { openURL(url) }
@@ -370,6 +373,8 @@ struct EventDetailHeaderCard: View {
                     .font(.caption.weight(.semibold))
                 Text(label)
                     .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+                    .fixedSize()
             }
             .foregroundStyle(SolennixColors.primary)
             .padding(.horizontal, 10)
@@ -442,7 +447,7 @@ struct EventDetailFinanceSummaryCard: View {
 
             Divider().background(SolennixColors.border)
 
-            HStack(spacing: Spacing.md) {
+            AdaptiveValueRow {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(totalLabel)
                         .font(.caption2)
@@ -450,11 +455,11 @@ struct EventDetailFinanceSummaryCard: View {
                         .textCase(.uppercase)
                     Text(totalValue)
                         .font(.title3.weight(.bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
                         .foregroundStyle(SolennixColors.primary)
                 }
-
-                Spacer()
-
+            } value: {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(profitLabel)
                         .font(.caption2)
@@ -721,6 +726,8 @@ struct EventDetailContentGridSection: View {
     let photosCount: Int
     let eventId: String
 
+    @ScaledMetric(relativeTo: .caption) private var iconChipSize: CGFloat = 32
+
     var body: some View {
         contentRow(
             icon: "bag.fill", title: productsTitle, count: productsCount,
@@ -785,7 +792,7 @@ struct EventDetailContentGridSection: View {
                 ZStack {
                     RoundedRectangle(cornerRadius: CornerRadius.sm)
                         .fill(color.opacity(0.12))
-                        .frame(width: 32, height: 32)
+                        .frame(width: iconChipSize, height: iconChipSize)
                     Image(systemName: icon)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(color)

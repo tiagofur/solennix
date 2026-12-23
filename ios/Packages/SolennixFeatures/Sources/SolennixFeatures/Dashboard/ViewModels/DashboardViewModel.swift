@@ -128,6 +128,7 @@ public final class DashboardViewModel {
     private let isBasicPlan: Bool
     private var allEvents: [Event] = []
     private var allPayments: [Payment] = []
+    private var loadGeneration = 0
 
     // MARK: - Init
 
@@ -169,6 +170,8 @@ public final class DashboardViewModel {
 
     @MainActor
     public func loadDashboard() async {
+        loadGeneration += 1
+        let generation = loadGeneration
         isLoading = true
         errorMessage = nil
 
@@ -194,12 +197,15 @@ public final class DashboardViewModel {
         do {
             if isBasicPlan {
                 let kpisOnly: DashboardKPIs = try await apiClient.get(Endpoint.dashboardKpis)
+                guard !isAbandoned(generation) else { return }
                 applyKPIs(kpisOnly, now: now)
             } else {
                 let summary: DashboardSummary = try await apiClient.get(Endpoint.dashboardSummary)
+                guard !isAbandoned(generation) else { return }
                 applySummary(summary, now: now)
             }
         } catch {
+            guard !isAbandoned(generation) else { return }
             logger.error("dashboard header load failed: \(String(describing: error), privacy: .public)")
             // Non-fatal — the body-list loaders below still populate the
             // dashboard; we just lose the header/charts/widgets until the next
@@ -270,6 +276,7 @@ public final class DashboardViewModel {
         )
         let upcomingLoad = await upcomingFetch
         let paymentsLoad = await paymentsFetch
+        guard !isAbandoned(generation) else { return }
 
         let clients = clientsLoad.values
         let loadedAllEvents = eventsLoad.values
@@ -334,6 +341,16 @@ public final class DashboardViewModel {
 
         hasLoadedOnce = true
         isLoading = false
+    }
+
+    /// True when this load must not touch the screen: a newer one replaced it, or
+    /// the view that asked for it went away. Its cancelled requests look like
+    /// failures and would show "Error al cargar" over good data.
+    private func isAbandoned(_ generation: Int) -> Bool {
+        guard generation == loadGeneration else { return true }
+        guard Task.isCancelled else { return false }
+        isLoading = false
+        return true
     }
 
     /// Applies only the core KPIs (counts all plans need). Shared by the

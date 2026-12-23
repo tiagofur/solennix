@@ -247,6 +247,7 @@ public struct ClientDetailView: View {
             VStack(spacing: Spacing.xs) {
                 Text(client.name)
                     .font(.title2.weight(.bold))
+                    .multilineTextAlignment(.center)
                     .foregroundStyle(SolennixColors.text)
 
                 if let city = client.city, !city.isEmpty {
@@ -498,33 +499,43 @@ public struct ClientDetailView: View {
 
     // MARK: - Event Row
 
+    private var eventRowLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
+            : AnyLayout(HStackLayout(spacing: Spacing.sm))
+    }
+
     private func eventRow(_ event: Event) -> some View {
         HStack(spacing: Spacing.md) {
             dateBox(event.eventDate)
 
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(event.serviceType)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(SolennixColors.text)
+            eventRowLayout {
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Text(event.serviceType)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(SolennixColors.text)
 
-                HStack(spacing: Spacing.sm) {
-                    HStack(spacing: Spacing.xxs) {
-                        Image(systemName: "person.2")
-                            .font(.caption2)
-                        Text("\(event.numPeople)")
-                            .font(.caption)
+                    HStack(spacing: Spacing.sm) {
+                        HStack(spacing: Spacing.xxs) {
+                            Image(systemName: "person.2")
+                                .font(.caption2)
+                            Text("\(event.numPeople)")
+                                .font(.caption)
+                        }
+                        .foregroundStyle(SolennixColors.textSecondary)
+
+                        StatusBadge(status: event.status.rawValue)
                     }
-                    .foregroundStyle(SolennixColors.textSecondary)
-
-                    StatusBadge(status: event.status.rawValue)
                 }
+
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Text(event.totalAmount.formattedCurrency(code: event.currency))
+                    .font(.subheadline.weight(.medium))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .foregroundStyle(SolennixColors.text)
             }
-
-            Spacer()
-
-            Text(event.totalAmount.formattedCurrency(code: event.currency))
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(SolennixColors.text)
         }
         .padding(Spacing.md)
     }
@@ -646,11 +657,16 @@ public struct ClientDetailView: View {
                             .font(.caption2)
                     }
                 }
+                // One label per event on the axis: larger text would overlap.
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .frame(height: 130)
                 .blur(radius: isPremium ? 0 : 10)
 
                 if isPremium && !topServiceType.isEmpty {
-                    HStack(spacing: Spacing.md) {
+                    let badgeLayout = dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(spacing: Spacing.md))
+                        : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.md))
+                    badgeLayout {
                         insightBadge(
                             icon: "star.fill",
                             label: tr("clients.insights.top_service", "Servicio más solicitado"),

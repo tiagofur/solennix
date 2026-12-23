@@ -12,6 +12,8 @@ public struct StatusBadge: View {
         Text(displayLabel)
             .font(.caption)
             .fontWeight(.semibold)
+            .lineLimit(1)
+            .fixedSize()
             .foregroundStyle(foregroundColor)
             .padding(.horizontal, Spacing.sm)
             .padding(.vertical, Spacing.xs)

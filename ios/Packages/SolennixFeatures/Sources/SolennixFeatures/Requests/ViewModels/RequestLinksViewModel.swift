@@ -44,7 +44,8 @@ public final class RequestLinksViewModel {
             let result: [PublicRequestLink] = try await apiClient.getAll(Endpoint.publicRequestLinks)
             links = result.sorted { $0.createdAt > $1.createdAt }
         } catch {
-            errorMessage = mapError(error)
+            // Leaving the screen cancels the request: not a failure.
+            if !Task.isCancelled { errorMessage = mapError(error) }
         }
 
         isLoading = false

@@ -31,6 +31,7 @@ public struct SettingsView: View {
 
     @AppStorage("appearance") private var appearance: String = "system"
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var isRegularWidth: Bool { sizeClass == .regular }
     private var sectionHorizontalPadding: CGFloat { isRegularWidth ? Spacing.xl : Spacing.md }
 
@@ -88,19 +89,19 @@ public struct SettingsView: View {
                         .padding(.horizontal, sectionHorizontalPadding)
                 }
 
-                LazyVGrid(
-                    columns: [
-                        GridItem(.flexible(), spacing: Spacing.md),
-                        GridItem(.flexible(), spacing: Spacing.md)
-                    ],
-                    spacing: Spacing.md
-                ) {
-                    appearanceCard
-                    accountCard
-                    subscriptionCard
-                    businessCard
-                    legalCard
-                    sessionCard
+                // Two independent columns: cards have very different heights and
+                // a grid would leave gaps between them.
+                HStack(alignment: .top, spacing: Spacing.md) {
+                    VStack(spacing: Spacing.md) {
+                        appearanceCard
+                        subscriptionCard
+                        legalCard
+                    }
+                    VStack(spacing: Spacing.md) {
+                        accountCard
+                        businessCard
+                        sessionCard
+                    }
                 }
                 .padding(.horizontal, sectionHorizontalPadding)
 
@@ -177,18 +178,40 @@ public struct SettingsView: View {
 
     private var appearanceCard: some View {
         SettingsCardContainer(title: SettingsStrings.sectionAppearance) {
-            HStack(spacing: Spacing.sm) {
-                Label(SettingsStrings.themeLabel, systemImage: "paintbrush")
-                Spacer()
-                Picker("", selection: $appearance) {
-                    ForEach(AppearanceTheme.allCases) { theme in
-                        Text(theme.displayName).tag(theme.rawValue)
-                    }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.sm) {
+                    Label(SettingsStrings.themeLabel, systemImage: "paintbrush")
+                    Spacer(minLength: 0)
+                    themeMenu.lineLimit(1)
                 }
-                .pickerStyle(.menu)
-                .labelsHidden()
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Label(SettingsStrings.themeLabel, systemImage: "paintbrush")
+                    themeMenu
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+    }
+
+    private var themeMenu: some View {
+        Menu {
+            Picker(SettingsStrings.themeLabel, selection: $appearance) {
+                ForEach(AppearanceTheme.allCases) { theme in
+                    Text(theme.displayName).tag(theme.rawValue)
+                }
+            }
+        } label: {
+            HStack(spacing: Spacing.xs) {
+                Text(AppearanceTheme(rawValue: appearance)?.displayName ?? "")
+                    .multilineTextAlignment(.leading)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption)
+            }
+            .foregroundStyle(SolennixColors.primary)
+            .frame(minHeight: 44)
+        }
+        .accessibilityLabel(SettingsStrings.themeLabel)
+        .accessibilityValue(AppearanceTheme(rawValue: appearance)?.displayName ?? "")
     }
 
     private var accountCard: some View {
@@ -362,9 +385,17 @@ public struct SettingsView: View {
 
     @ViewBuilder
     private var appearanceContent: some View {
-        Picker(selection: $appearance, label: Label(SettingsStrings.themeLabel, systemImage: "paintbrush")) {
-            ForEach(AppearanceTheme.allCases) { theme in
-                Text(theme.displayName).tag(theme.rawValue)
+        if dynamicTypeSize.isAccessibilitySize {
+            // The system picker cuts the selected value at these sizes.
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Label(SettingsStrings.themeLabel, systemImage: "paintbrush")
+                themeMenu
+            }
+        } else {
+            Picker(selection: $appearance, label: Label(SettingsStrings.themeLabel, systemImage: "paintbrush")) {
+                ForEach(AppearanceTheme.allCases) { theme in
+                    Text(theme.displayName).tag(theme.rawValue)
+                }
             }
         }
     }
@@ -536,6 +567,8 @@ public struct PlanBadge: View {
         Text(planLabel)
             .font(.caption2)
             .fontWeight(.semibold)
+            .lineLimit(1)
+            .fixedSize()
             .foregroundStyle(plan.isPaid ? SolennixColors.onPrimary : SolennixColors.text)
             .padding(.horizontal, Spacing.sm)
             .padding(.vertical, 2)

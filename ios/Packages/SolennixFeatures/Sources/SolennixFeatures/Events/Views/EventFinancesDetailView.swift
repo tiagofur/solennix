@@ -61,6 +61,8 @@ public struct EventFinancesDetailView: View {
                     Text(event.totalAmount.formattedCurrency(code: event.currency))
                         .font(.largeTitle)
                         .fontWeight(.black)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
                         .foregroundStyle(SolennixColors.primary)
                 }
                 .frame(maxWidth: .infinity)
@@ -184,11 +186,11 @@ public struct EventFinancesDetailView: View {
                         }
                         .frame(height: 12)
 
-                        HStack {
+                        AdaptiveValueRow {
                             Text(viewModel.totalPaid.formattedCurrency(code: event.currency))
                                 .font(.caption)
                                 .foregroundStyle(SolennixColors.success)
-                            Spacer()
+                        } value: {
                             Text(event.totalAmount.formattedCurrency(code: event.currency))
                                 .font(.caption)
                                 .foregroundStyle(SolennixColors.textSecondary)
@@ -249,20 +251,20 @@ public struct EventFinancesDetailView: View {
     }
 
     private func financialMetricRow(label: String, value: String, color: Color, isBold: Bool = false, icon: String? = nil) -> some View {
-        HStack {
-            if let icon {
-                Image(systemName: icon)
-                    .font(.caption)
-                    .foregroundStyle(color)
+        AdaptiveValueRow {
+            HStack(spacing: Spacing.sm) {
+                if let icon {
+                    Image(systemName: icon)
+                        .font(.caption)
+                        .foregroundStyle(color)
+                }
+
+                Text(label)
+                    .font(isBold ? .body : .subheadline)
+                    .fontWeight(isBold ? .semibold : .regular)
+                    .foregroundStyle(SolennixColors.textSecondary)
             }
-
-            Text(label)
-                .font(isBold ? .body : .subheadline)
-                .fontWeight(isBold ? .semibold : .regular)
-                .foregroundStyle(SolennixColors.textSecondary)
-
-            Spacer()
-
+        } value: {
             Text(value)
                 .font(isBold ? .body : .subheadline)
                 .fontWeight(isBold ? .bold : .medium)

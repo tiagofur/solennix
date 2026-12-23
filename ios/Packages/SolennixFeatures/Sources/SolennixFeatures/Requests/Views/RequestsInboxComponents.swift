@@ -10,6 +10,8 @@ struct PublicRequestStatusBadge: View {
     var body: some View {
         Text(RequestsStrings.statusLabel(status))
             .font(.caption2.weight(.semibold))
+            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
             .foregroundStyle(foreground)
@@ -35,8 +37,14 @@ struct PublicRequestStatusBadge: View {
 struct PublicRequestRow: View {
     let request: PublicRequest
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private var isLargeText: Bool { dynamicTypeSize.isAccessibilitySize }
+
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        let rowLayout = isLargeText
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        rowLayout {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     if !request.isRead {
@@ -48,13 +56,16 @@ struct PublicRequestRow: View {
                     Text(request.displayName)
                         .font(.body.weight(request.isRead ? .regular : .semibold))
                         .foregroundStyle(SolennixColors.text)
-                        .lineLimit(1)
+                        .lineLimit(isLargeText ? 2 : 1)
                 }
                 Text(request.eventType ?? RequestsStrings.noEventType)
                     .font(.subheadline)
                     .foregroundStyle(SolennixColors.textSecondary)
-                    .lineLimit(1)
-                HStack(spacing: 8) {
+                    .lineLimit(isLargeText ? 2 : 1)
+                let metadataLayout = isLargeText
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                    : AnyLayout(HStackLayout(spacing: 8))
+                metadataLayout {
                     if let date = request.eventDate, !date.isEmpty {
                         Label(CommonFormatting.serverDay(date), systemImage: "calendar")
                     }
@@ -68,13 +79,14 @@ struct PublicRequestRow: View {
                 if request.dateConflict != nil {
                     Label(RequestsStrings.conflictBadge, systemImage: "exclamationmark.triangle.fill")
                         .font(.caption2.weight(.semibold))
+                        .lineLimit(1)
                         .foregroundStyle(SolennixColors.warning)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 2)
                         .background(SolennixColors.warning.opacity(0.14), in: Capsule())
                 }
             }
-            Spacer(minLength: 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
             PublicRequestStatusBadge(status: request.status)
         }
         .padding(.vertical, 4)

@@ -179,14 +179,12 @@ struct Step4SuppliesCostSummary: View {
     var embeddedInForm: Bool = false
 
     var body: some View {
-        let content = HStack {
+        let content = AdaptiveValueRow {
             Text(tr("events.form.inventory.supplies_cost", "Costo insumos"))
                 .font(.subheadline)
                 .fontWeight(.medium)
                 .foregroundStyle(SolennixColors.textSecondary)
-
-            Spacer()
-
+        } value: {
             Text(formatCurrency(total))
                 .font(.headline)
                 .foregroundStyle(SolennixColors.primary)
@@ -314,6 +312,7 @@ struct SupplyRowView: View {
     var embeddedInForm: Bool = false
 
     @State private var qtyText: String = ""
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var isInteger: Bool {
         Step4SuppliesEquipmentView.isIntegerUnit(unit)
@@ -348,7 +347,10 @@ struct SupplyRowView: View {
                 .accessibilityLabel(tr("events.form.inventory.delete_a11y", "Eliminar"))
             }
 
-            HStack(spacing: Spacing.md) {
+            let detailsLayout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
+                : AnyLayout(HStackLayout(spacing: Spacing.md))
+            detailsLayout {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(tr("events.form.inventory.quantity", "Cantidad"))
                         .font(.caption2)
@@ -379,9 +381,8 @@ struct SupplyRowView: View {
                     .pickerStyle(.segmented)
                     .frame(width: 140)
                 }
-
-                Spacer()
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             if item.source == .stock {
                 Toggle(isOn: Binding<Bool>(

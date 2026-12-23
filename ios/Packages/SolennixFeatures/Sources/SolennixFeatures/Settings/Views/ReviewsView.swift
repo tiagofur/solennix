@@ -229,6 +229,7 @@ public struct ReviewsView: View {
             Text(review.clientName ?? tr("reviews.organizer.unknown_client", "Cliente"))
                 .font(.headline)
                 .foregroundStyle(SolennixColors.text)
+                .fixedSize(horizontal: false, vertical: true)
 
             Text(review.eventLabel ?? tr("reviews.organizer.unknown_event", "Evento"))
                 .font(.caption)

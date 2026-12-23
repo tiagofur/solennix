@@ -185,7 +185,9 @@ public struct EventFormView: View {
                 .progressViewStyle(.linear)
                 .tint(SolennixColors.primary)
 
-            HStack(spacing: 0) {
+            // Top-aligned: the active step's label sits below the row of
+            // circles instead of over its neighbour.
+            HStack(alignment: .top, spacing: 0) {
                 ForEach(Array(steps.enumerated()), id: \.offset) { index, meta in
                     let stepNumber = index + 1
                     let isActive = stepNumber == current
@@ -360,6 +362,7 @@ private struct StepDot: View {
     let onTap: () -> Void
 
     @ScaledMetric(relativeTo: .caption) private var dotSize: CGFloat = 28
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(spacing: 4) {
@@ -387,7 +390,10 @@ private struct StepDot: View {
                     .fontWeight(.semibold)
                     .foregroundStyle(SolennixColors.primary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    // Wider than its fifth of the row at large sizes: the
+                    // neighbours have no text, so it may extend over them.
+                    .fixedSize()
+                    .frame(width: dotSize, alignment: labelAlignment)
             }
         }
         .frame(maxWidth: .infinity)
@@ -401,6 +407,16 @@ private struct StepDot: View {
         )
         .onTapGesture {
             if isTappable { onTap() }
+        }
+    }
+
+    /// Edge steps grow inwards so the label never leaves the screen.
+    private var labelAlignment: Alignment {
+        guard dynamicTypeSize.isAccessibilitySize else { return .center }
+        switch stepNumber {
+        case 1: return .leading
+        case 5: return .trailing
+        default: return .center
         }
     }
 

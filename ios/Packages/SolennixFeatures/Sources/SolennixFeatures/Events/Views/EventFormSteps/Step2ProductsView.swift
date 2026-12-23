@@ -87,14 +87,12 @@ struct Step2ProductsView: View {
 
                 // Subtotal
                 Section {
-                    HStack {
+                    AdaptiveValueRow {
                         Text(tr("events.form.products.subtotal", "Subtotal productos"))
                             .font(.subheadline)
                             .fontWeight(.medium)
                             .foregroundStyle(SolennixColors.textSecondary)
-
-                        Spacer()
-
+                    } value: {
                         Text(formatCurrency(viewModel.productsSubtotal))
                             .font(.headline)
                             .foregroundStyle(SolennixColors.primary)
@@ -227,11 +225,9 @@ struct Step2ProductsView: View {
 
             // Descuento + Total — parity con Android. Descuento como monto
             // por unidad ($ subtraído, no %) — igual que backend/web/Android.
-            HStack(alignment: .center, spacing: Spacing.sm) {
+            AdaptiveValueRow {
                 ProductDiscountField(viewModel: viewModel, index: index, itemId: item.id)
-
-                Spacer()
-
+            } value: {
                 Text(trf("events.form.products.total", "Total: %@", formatCurrency(lineTotal)))
                     .font(.subheadline)
                     .fontWeight(.bold)

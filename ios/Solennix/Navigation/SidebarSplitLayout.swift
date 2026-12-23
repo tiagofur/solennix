@@ -235,7 +235,8 @@ struct SidebarSplitLayout: View {
                 Image(systemName: section.iconName)
                     .font(.body.weight(isActive ? .semibold : .regular))
                     .symbolVariant(isActive ? .fill : .none)
-                    .frame(width: 20, alignment: .center)
+                    // Wide enough for the three-person icon of "Personal".
+                    .frame(width: 32, alignment: .center)
 
                 Text(section.title)
                     .font(.body.weight(isActive ? .semibold : .regular))

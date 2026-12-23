@@ -159,6 +159,8 @@ public final class ClientListViewModel {
             try? cacheManager?.cacheClients(clients)
         } catch {
             guard generation == loadGeneration else { return }
+            // Leaving the screen cancels the request: not a failure.
+            guard !Task.isCancelled else { isLoading = false; return }
             // If we have no data at all, try cache as fallback
             if clients.isEmpty, let cached = try? cacheManager?.getCachedClients(maxAge: cacheMaxAge), !cached.isEmpty {
                 clients = cached

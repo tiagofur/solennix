@@ -156,10 +156,10 @@ public struct ProductListView: View {
                     productFilteredEmptyState
                 }
             } else {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 250))], spacing: Spacing.sm) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 250), alignment: .top)], spacing: Spacing.sm) {
                     ForEach(viewModel.filteredProducts) { product in
                         NavigationLink(value: Route.productDetail(id: product.id)) {
-                            ProductRow(product: product, dynamicTypeSize: dynamicTypeSize)
+                            ProductRow(product: product, dynamicTypeSize: dynamicTypeSize, stacked: true)
                                 .padding(Spacing.md)
                                 .solennixCard(radius: CornerRadius.lg, border: false)
                         }
@@ -404,15 +404,18 @@ public struct ProductListView: View {
     struct ProductRow: View {
         let product: Product
         let dynamicTypeSize: DynamicTypeSize
+        /// Name above, category and price below: for narrow iPad cards.
+        var stacked = false
 
         var body: some View {
             Group {
                 // Fix 10: stack vertically at accessibility1+ (mirrors ClientListView pattern)
-                if dynamicTypeSize >= .accessibility1 {
+                if stacked || dynamicTypeSize >= .accessibility1 {
                     VStack(alignment: .leading, spacing: Spacing.sm) {
                         HStack(spacing: Spacing.md) {
                             productIcon
                             productName
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         HStack {
                             categoryAndStatusBadge
@@ -473,12 +476,16 @@ public struct ProductListView: View {
                 .fontWeight(.medium)
                 .foregroundStyle(SolennixColors.text)
                 .lineLimit(2)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
         }
 
         @ViewBuilder
         private var categoryAndStatusBadge: some View {
             HStack(spacing: Spacing.xs) {
                 Text(product.category)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .font(.caption2)
                     .fontWeight(.semibold)
                     .foregroundStyle(SolennixColors.textSecondary)
@@ -505,6 +512,8 @@ public struct ProductListView: View {
         // DashboardFormatting.currencyMXN formatter (business currency).
         private var priceText: some View {
             Text(DashboardFormatting.currencyMXN(product.basePrice))
+                .lineLimit(1)
+                .fixedSize()
                 .font(.subheadline)
                 .fontWeight(.semibold)
                 .foregroundStyle(SolennixColors.primary)

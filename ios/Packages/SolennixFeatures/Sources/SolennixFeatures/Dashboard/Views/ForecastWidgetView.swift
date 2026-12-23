@@ -6,6 +6,8 @@ struct ForecastWidgetView: View {
     let forecast: [ForecastDataPoint]
     let isLoading: Bool
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     private func tr(_ key: String, _ value: String) -> String {
         FeatureL10n.text(key, value)
     }
@@ -36,7 +38,10 @@ struct ForecastWidgetView: View {
                     .padding(.vertical, Spacing.xl)
             } else {
                 // Summary grid
-                HStack(spacing: Spacing.sm) {
+                let summaryLayout = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: Spacing.sm))
+                    : AnyLayout(HStackLayout(spacing: Spacing.sm))
+                summaryLayout {
                     VStack(alignment: .leading, spacing: Spacing.xs) {
                         Text(tr("dashboard.widgets.forecast.projected_revenue", "Ingresos proyectados"))
                             .font(.caption)
@@ -44,9 +49,11 @@ struct ForecastWidgetView: View {
                         Text(DashboardFormatting.currencyMXN(forecast.reduce(0) { $0 + $1.confirmedRevenue }))
                             .font(.headline)
                             .fontWeight(.semibold)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                             .foregroundStyle(SolennixColors.text)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .padding(Spacing.md)
                     .background(SolennixColors.surfaceAlt)
                     .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg))
@@ -58,23 +65,27 @@ struct ForecastWidgetView: View {
                         Text("\(forecast.reduce(0) { $0 + $1.confirmedEvents })")
                             .font(.headline)
                             .fontWeight(.semibold)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                             .foregroundStyle(SolennixColors.text)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .padding(Spacing.md)
                     .background(SolennixColors.surfaceAlt)
                     .clipShape(RoundedRectangle(cornerRadius: CornerRadius.lg))
                 }
+                // Both tiles as tall as the taller one.
+                .fixedSize(horizontal: false, vertical: true)
 
                 VStack(spacing: Spacing.sm) {
                     ForEach(forecast.prefix(6), id: \.month) { point in
                         VStack(alignment: .leading, spacing: Spacing.xs) {
-                            HStack {
+                            AdaptiveValueRow {
                                 Text(DashboardFormatting.monthYear(from: point.month))
                                     .font(.subheadline)
                                     .fontWeight(.medium)
                                     .foregroundStyle(SolennixColors.text)
-                                Spacer()
+                            } value: {
                                 Text(DashboardFormatting.currencyMXN(point.confirmedRevenue))
                                     .font(.subheadline)
                                     .fontWeight(.semibold)

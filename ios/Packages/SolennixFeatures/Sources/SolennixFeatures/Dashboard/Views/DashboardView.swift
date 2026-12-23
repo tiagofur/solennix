@@ -13,6 +13,7 @@ public struct DashboardView: View {
     @Environment(PlanLimitsManager.self) private var planLimitsManager
     @Environment(\.apiClient) private var apiClient
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var viewModel: DashboardViewModel?
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
     @State private var showQuickQuote = false
@@ -103,7 +104,7 @@ public struct DashboardView: View {
                 // Analytics Widgets (premium — same gate as premiumReportsCard, #820)
                 if let vm = viewModel, !planLimitsManager.isBasicPlan {
                     let columns = sizeClass == .regular
-                        ? [GridItem(.flexible(), spacing: Spacing.md), GridItem(.flexible(), spacing: Spacing.md)]
+                        ? [GridItem(.flexible(), spacing: Spacing.md, alignment: .top), GridItem(.flexible(), spacing: Spacing.md, alignment: .top)]
                         : [GridItem(.flexible())]
 
                     LazyVGrid(columns: columns, spacing: Spacing.md) {
@@ -550,7 +551,10 @@ public struct DashboardView: View {
     }
 
     private func upcomingEventRow(event: Event) -> some View {
-        HStack(spacing: Spacing.md) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
+            : AnyLayout(HStackLayout(spacing: Spacing.md))
+        return layout {
             NavigationLink(value: Route.eventDetail(id: event.id)) {
                 HStack(spacing: Spacing.md) {
                     // Date box
@@ -691,12 +695,21 @@ public struct DashboardView: View {
                     }
                 }
                 .chartXAxis {
-                    AxisMarks { _ in
-                        AxisValueLabel()
-                            .font(.caption2)
-                            .foregroundStyle(SolennixColors.textTertiary)
+                    AxisMarks { value in
+                        AxisValueLabel {
+                            // "Jul 2026" ×6 does not fit; six months in a row
+                            // are clear without the year.
+                            if let month = value.as(String.self) {
+                                Text(month.prefix { $0 != " " })
+                                    .font(.caption2)
+                                    .foregroundStyle(SolennixColors.textTertiary)
+                            }
+                        }
                     }
                 }
+                // Six month labels share the axis: larger text would overlap.
+                // VoiceOver reads every value below.
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .frame(height: 140)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(tr("dashboard.revenue_last_6_months", "Ingresos — últimos 6 meses"))

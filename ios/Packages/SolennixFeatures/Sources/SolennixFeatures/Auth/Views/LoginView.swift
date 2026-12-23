@@ -108,6 +108,7 @@ public struct LoginView: View {
                 .font(.caption)
                 .fontWeight(.light)
                 .tracking(5.5)
+                .multilineTextAlignment(.center)
                 .foregroundStyle(SolennixColors.textSecondary)
         }
         .padding(.top, Spacing.xxl)
@@ -268,7 +269,7 @@ public struct LoginView: View {
                         .foregroundStyle(SolennixColors.text)
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: 50)
+                .frame(minHeight: 50)
                 .background(SolennixColors.surface)
                 .overlay(
                     RoundedRectangle(cornerRadius: CornerRadius.md)

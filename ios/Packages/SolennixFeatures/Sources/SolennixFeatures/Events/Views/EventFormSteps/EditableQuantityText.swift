@@ -28,6 +28,8 @@ struct EditableQuantityText: View {
     /// estado (overstock rojo en equipamiento).
     var colorOverride: Color? = nil
 
+    /// The field grows with the text size: a fixed width showed "200" as "2…".
+    @ScaledMetric(relativeTo: .body) private var widthScale: CGFloat = 1
     @State private var text: String = ""
     @FocusState private var focused: Bool
 
@@ -45,7 +47,7 @@ struct EditableQuantityText: View {
                         : SolennixColors.text)
             )
             .focused($focused)
-            .frame(width: width)
+            .frame(width: width * widthScale)
             .accessibilityLabel(tr("common.quantity.a11y_label", "Cantidad"))
             .accessibilityValue(String(quantity))
             .onAppear { text = String(quantity) }
@@ -91,6 +93,8 @@ struct EditableQuantityTextDouble: View {
     var width: CGFloat = 56
     var colorOverride: Color? = nil
 
+    /// The field grows with the text size: a fixed width showed "200" as "2…".
+    @ScaledMetric(relativeTo: .body) private var widthScale: CGFloat = 1
     @State private var text: String = ""
     @FocusState private var focused: Bool
 
@@ -103,7 +107,7 @@ struct EditableQuantityTextDouble: View {
             .monospacedDigit()
             .foregroundStyle(colorOverride ?? SolennixColors.text)
             .focused($focused)
-            .frame(width: width)
+            .frame(width: width * widthScale)
             .accessibilityLabel(tr("common.quantity.a11y_label", "Cantidad"))
             .accessibilityValue(formatQuantity(quantity))
             .onAppear { text = formatQuantity(quantity) }

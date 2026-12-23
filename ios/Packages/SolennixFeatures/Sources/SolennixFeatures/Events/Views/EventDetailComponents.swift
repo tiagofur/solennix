@@ -8,12 +8,14 @@ struct EventDetailQuickInfoItem: View {
     let value: String
     var lineLimit: Int? = 1
 
+    @ScaledMetric(relativeTo: .caption) private var iconWidth: CGFloat = 20
+
     var body: some View {
         HStack(spacing: Spacing.sm) {
             Image(systemName: icon)
                 .font(.caption)
                 .foregroundStyle(SolennixColors.primary)
-                .frame(width: 16)
+                .frame(width: iconWidth)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(label)
@@ -42,11 +44,11 @@ struct EventDetailMiniKPI: View {
     var body: some View {
         VStack(spacing: Spacing.xs) {
             Text(value)
-                .font(.caption)
+                .font(.subheadline)
                 .fontWeight(.bold)
                 .foregroundStyle(color)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.6)
 
             Text(label)
                 .font(.caption2)
