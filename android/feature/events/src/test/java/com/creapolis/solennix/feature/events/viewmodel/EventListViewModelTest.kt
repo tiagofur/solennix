@@ -1,6 +1,9 @@
 package com.creapolis.solennix.feature.events.viewmodel
 
 import android.content.Context
+import androidx.compose.material3.SnackbarHostState
+import androidx.lifecycle.viewModelScope
+import com.creapolis.solennix.core.data.delete.PendingDeletes
 import com.creapolis.solennix.core.data.plan.LimitCheckResult
 import com.creapolis.solennix.core.data.plan.PlanLimitsManager
 import com.creapolis.solennix.core.data.repository.ClientRepository
@@ -14,16 +17,20 @@ import com.creapolis.solennix.core.network.AuthManager
 import com.creapolis.solennix.core.network.log.SolennixLogger
 import com.creapolis.solennix.core.designsystem.R as DesignSystemR
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
@@ -98,7 +105,7 @@ class EventListViewModelTest {
 
         val vm = EventListViewModel(
             appContext, eventRepository, clientRepository, apiService, logger,
-            widgetSyncTrigger, planLimitsManager, authManager
+            widgetSyncTrigger, planLimitsManager, authManager, PendingDeletes()
         )
         advanceUntilIdle()
 
@@ -116,7 +123,7 @@ class EventListViewModelTest {
 
         val vm = EventListViewModel(
             appContext, eventRepository, clientRepository, apiService, logger,
-            widgetSyncTrigger, planLimitsManager, authManager
+            widgetSyncTrigger, planLimitsManager, authManager, PendingDeletes()
         )
         advanceUntilIdle()
 
@@ -130,7 +137,7 @@ class EventListViewModelTest {
 
         val vm = EventListViewModel(
             appContext, eventRepository, clientRepository, apiService, logger,
-            widgetSyncTrigger, planLimitsManager, authManager
+            widgetSyncTrigger, planLimitsManager, authManager, PendingDeletes()
         )
         advanceUntilIdle()
 
@@ -148,7 +155,7 @@ class EventListViewModelTest {
 
         val vm = EventListViewModel(
             appContext, eventRepository, clientRepository, apiService, logger,
-            widgetSyncTrigger, planLimitsManager, authManager
+            widgetSyncTrigger, planLimitsManager, authManager, PendingDeletes()
         )
         advanceUntilIdle()
         assertTrue(vm.limitCheckResult is LimitCheckResult.NearLimit)
@@ -162,7 +169,7 @@ class EventListViewModelTest {
         assertEquals(false, vm.isLimitReached)
     }
 
-    private fun event(id: String, date: String, startTime: String? = null) = Event(
+    private fun event(id: String, date: String = "2026-12-30", startTime: String? = null) = Event(
         id = id, userId = "user-1", clientId = "client-1", eventDate = date, startTime = startTime,
         serviceType = "Boda", numPeople = 10, status = EventStatus.CONFIRMED
     )
@@ -205,7 +212,7 @@ class EventListViewModelTest {
         )
         val vm = EventListViewModel(
             appContext, eventRepository, clientRepository, apiService, logger,
-            widgetSyncTrigger, planLimitsManager, authManager
+            widgetSyncTrigger, planLimitsManager, authManager, PendingDeletes()
         )
         backgroundScope.launch { vm.uiState.collect {} }
         advanceUntilIdle()
@@ -225,5 +232,32 @@ class EventListViewModelTest {
         vm.applySort(EventSortField.UPCOMING)
         advanceUntilIdle()
         assertEquals(upcoming, vm.uiState.value.sortedEvents.map { it.id })
+    }
+
+    @Test
+    fun `a deleted event is hidden and deleted even after leaving the screen`() = runTest {
+        val events = listOf(event("e1"), event("e2"), event("e3"))
+        every { eventRepository.getEvents() } returns flowOf(events)
+        val pendingDeletes = PendingDeletes(this)
+        val snackbar = mockk<SnackbarHostState>()
+        coEvery { snackbar.showSnackbar(any(), any(), any(), any()) } coAnswers { awaitCancellation() }
+        val vm = EventListViewModel(
+            appContext, eventRepository, clientRepository, apiService, logger,
+            widgetSyncTrigger, planLimitsManager, authManager, pendingDeletes
+        )
+        val collector = backgroundScope.launch { vm.uiState.collect { } }
+        runCurrent()
+
+        vm.deleteEvent(events[0], snackbar)
+        vm.deleteEvent(events[1], snackbar)
+        runCurrent()
+        assertEquals(listOf("e3"), vm.uiState.value.events.map { it.id })
+
+        collector.cancel()
+        vm.viewModelScope.cancel()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { eventRepository.deleteEvent("e1") }
+        coVerify(exactly = 1) { eventRepository.deleteEvent("e2") }
     }
 }

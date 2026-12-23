@@ -1,5 +1,6 @@
 package com.creapolis.solennix.feature.inventory.viewmodel
 
+import com.creapolis.solennix.core.data.delete.PendingDeletes
 import com.creapolis.solennix.core.data.repository.InventoryRepository
 import com.creapolis.solennix.core.model.InventoryItem
 import com.creapolis.solennix.core.model.InventoryType
@@ -62,7 +63,7 @@ class InventoryListViewModelTest {
             )
         )
 
-        val vm = InventoryListViewModel(repo)
+        val vm = InventoryListViewModel(repo, PendingDeletes(this))
         val collector = backgroundScope.launch { vm.uiState.collect { } }
 
         vm.onLowStockToggle(true)
@@ -83,7 +84,7 @@ class InventoryListViewModelTest {
             )
         )
 
-        val vm = InventoryListViewModel(repo)
+        val vm = InventoryListViewModel(repo, PendingDeletes(this))
         val collector = backgroundScope.launch { vm.uiState.collect { } }
 
         vm.onSortChange(InventorySortKey.CURRENT_STOCK)
@@ -102,7 +103,7 @@ class InventoryListViewModelTest {
     @Test
     fun `default scope is ALL and shows items of every type`() = runTest {
         val repo = makeRepo()
-        val vm = InventoryListViewModel(repo)
+        val vm = InventoryListViewModel(repo, PendingDeletes(this))
         val collector = backgroundScope.launch { vm.uiState.collect { } }
         advanceUntilIdle()
 
@@ -115,7 +116,7 @@ class InventoryListViewModelTest {
     @Test
     fun `scope INGREDIENT triggers filtered sync and shows only ingredients`() = runTest {
         val repo = makeRepo()
-        val vm = InventoryListViewModel(repo)
+        val vm = InventoryListViewModel(repo, PendingDeletes(this))
         val collector = backgroundScope.launch { vm.uiState.collect { } }
         advanceUntilIdle()
 
@@ -133,7 +134,7 @@ class InventoryListViewModelTest {
     @Test
     fun `scope EQUIPMENT triggers filtered sync and shows only equipment`() = runTest {
         val repo = makeRepo()
-        val vm = InventoryListViewModel(repo)
+        val vm = InventoryListViewModel(repo, PendingDeletes(this))
         val collector = backgroundScope.launch { vm.uiState.collect { } }
         advanceUntilIdle()
 
@@ -151,7 +152,7 @@ class InventoryListViewModelTest {
     @Test
     fun `scope SUPPLY triggers filtered sync and shows only supplies`() = runTest {
         val repo = makeRepo()
-        val vm = InventoryListViewModel(repo)
+        val vm = InventoryListViewModel(repo, PendingDeletes(this))
         val collector = backgroundScope.launch { vm.uiState.collect { } }
         advanceUntilIdle()
 
@@ -169,7 +170,7 @@ class InventoryListViewModelTest {
     @Test
     fun `scope change to ALL syncs without type param`() = runTest {
         val repo = makeRepo()
-        val vm = InventoryListViewModel(repo)
+        val vm = InventoryListViewModel(repo, PendingDeletes(this))
         val collector = backgroundScope.launch { vm.uiState.collect { } }
         advanceUntilIdle()
 
@@ -196,7 +197,7 @@ class InventoryListViewModelTest {
         every { repo.getInventoryItems() } returns itemsFlow
         coEvery { repo.syncInventory(any()) } returns Unit // sync doesn't mutate the flow
 
-        val vm = InventoryListViewModel(repo)
+        val vm = InventoryListViewModel(repo, PendingDeletes(this))
         val collector = backgroundScope.launch { vm.uiState.collect { } }
         advanceUntilIdle()
 
@@ -214,7 +215,7 @@ class InventoryListViewModelTest {
     @Test
     fun `changing scope again before first sync completes uses latest scope`() = runTest {
         val repo = makeRepo()
-        val vm = InventoryListViewModel(repo)
+        val vm = InventoryListViewModel(repo, PendingDeletes(this))
         val collector = backgroundScope.launch { vm.uiState.collect { } }
         advanceUntilIdle()
 

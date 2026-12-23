@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.creapolis.solennix.core.data.delete.PendingDeletes
 import com.creapolis.solennix.core.data.locale.AppLocaleManager
 import com.creapolis.solennix.core.data.locale.LanguageReporter
 import com.creapolis.solennix.core.data.repository.SettingsRepository
@@ -36,6 +37,9 @@ class MainActivity : AppCompatActivity() {
 
     @Inject
     lateinit var languageReporter: LanguageReporter
+
+    @Inject
+    lateinit var pendingDeletes: PendingDeletes
 
     private var deepLinkIntent by mutableStateOf<Intent?>(null)
 
@@ -102,6 +106,12 @@ class MainActivity : AppCompatActivity() {
                 MainNavHost(deepLinkIntent = deepLinkIntent)
             }
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // The system may close the app from here on: finish the deletes already shown as done.
+        if (!isChangingConfigurations) pendingDeletes.flush()
     }
 
     override fun onNewIntent(intent: Intent) {

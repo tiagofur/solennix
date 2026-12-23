@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.creapolis.solennix.core.model.ApiError
+import com.creapolis.solennix.core.data.delete.PendingDeletes
 import com.creapolis.solennix.core.data.plan.LimitCheckResult
 import com.creapolis.solennix.core.data.plan.PlanLimitsManager
 import com.creapolis.solennix.core.data.repository.ClientRepository
@@ -38,7 +39,6 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -94,7 +94,8 @@ class EventListViewModel @Inject constructor(
     private val logger: SolennixLogger,
     private val widgetSyncTrigger: WidgetSyncTrigger,
     private val planLimitsManager: PlanLimitsManager,
-    private val authManager: AuthManager
+    private val authManager: AuthManager,
+    private val pendingDeletes: PendingDeletes
 ) : ViewModel() {
 
     private fun tr(@StringRes id: Int, vararg args: Any): String = appContext.getString(id, *args)
@@ -125,11 +126,10 @@ class EventListViewModel @Inject constructor(
     private val _isRefreshing = MutableStateFlow(false)
     private val _error = MutableStateFlow<String?>(null)
     private val _updatingStatusEventId = MutableStateFlow<String?>(null)
-    /** Local events list for soft-delete modifications. */
-    private val _localEvents = MutableStateFlow<List<Event>>(emptyList())
     /** Cached unavailable date ranges for the current month context. */
     private val _unavailableDates = MutableStateFlow<List<UnavailableDate>>(emptyList())
     private var refreshJob: Job? = null
+    private var undoSnackbarJob: Job? = null
 
     private data class FilterState(
         val query: String,
@@ -170,17 +170,13 @@ class EventListViewModel @Inject constructor(
     }
 
     val uiState: StateFlow<EventListUiState> = combine(
-        _localEvents,
+        pendingDeletes.ids,
         eventRepository.getEvents(),
         clientRepository.getClients(),
         filterState,
         sortStatusAndUnavailableFlow
-    ) { localEvents, repoEvents, clients, filters, sortInfo ->
-        // Merge local modifications with repo events - local overrides take precedence
-        // but new repo updates are still visible (except for soft-deleted IDs)
-        val softDeletedIds = localEvents.map { it.id }.toSet()
-        val mergedRepo = repoEvents.filter { it.id !in softDeletedIds }
-        val events = localEvents + mergedRepo
+    ) { pendingDeleteIds, repoEvents, clients, filters, sortInfo ->
+        val events = repoEvents.filter { it.id !in pendingDeleteIds }
         val clientMap = clients.associateBy { it.id }
         val statusFilters = buildStatusFilters(events)
         val sorted = applyFiltersAndSort(
@@ -352,78 +348,31 @@ class EventListViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Soft-delete an event — removes from the local UI list immediately.
-     * Returns the removed event and its index so the UI can show an undo snackbar.
-     * The caller should call `confirmDelete` after the undo window expires.
-     */
-    fun softDeleteEvent(event: Event): Pair<Event, Int>? {
-        val events = _localEvents.value.ifEmpty { uiState.value.events }
-        val index = events.indexOfFirst { it.id == event.id }
-        if (index < 0) return null
-        // Remove from local list
-        val updated = events.toMutableList().apply { removeAt(index) }
-        _localEvents.value = updated
-        return Pair(event, index)
-    }
-
-    /**
-     * Restore a previously soft-deleted event at the same index.
-     */
-    fun restoreEvent(event: Event, atIndex: Int) {
-        val events = _localEvents.value.ifEmpty { uiState.value.events }
-        val safeIndex = minOf(atIndex, events.size)
-        val updated = events.toMutableList().apply { add(safeIndex, event) }
-        _localEvents.value = updated
-    }
-
-    /**
-     * Hard delete an event via the repository. Call this after the undo
-     * window expires OR if the caller knows there's no undo needed.
-     */
-    fun confirmDeleteEvent(event: Event, onRestore: () -> Unit) {
-        viewModelScope.launch {
-            try {
+    /** Hides the event, offers to undo and deletes it when the undo window closes. */
+    fun deleteEvent(event: Event, snackbarHostState: SnackbarHostState) {
+        pendingDeletes.schedule(
+            id = event.id,
+            onFailure = { e ->
+                logger.w(TAG, "deleteEvent failed for ${event.id}", e)
+                _error.value = e.message ?: tr(R.string.events_list_error_delete)
+            },
+            delete = {
                 eventRepository.deleteEvent(event.id)
-                // Clear local copy after successful hard delete
-                _localEvents.value = _localEvents.value.filter { it.id != event.id }
                 // Room mutated — refresh home-screen widgets (parity iOS `.solennixEventUpdated`).
                 widgetSyncTrigger.refreshAll()
-            } catch (e: Exception) {
-                logger.w(TAG, "deleteEvent failed for ${event.id}", e)
-                // Restore the event in local list since hard delete failed
-                onRestore()
-                _error.value = e.message ?: tr(R.string.events_list_error_delete)
-            }
-        }
-    }
+            },
+        )
 
-    /**
-     * Show an undo snackbar with 30-second expiry.
-     * Timer starts concurrently when snackbar is shown, not after it returns.
-     */
-    fun showUndoSnackbar(
-        snackbarHostState: SnackbarHostState,
-        onUndo: () -> Unit,
-        onExpire: () -> Unit
-    ) {
-        viewModelScope.launch {
-            // Start 30s timer concurrently with snackbar display
-            val expiryJob = launch {
-                delay(30_000)
-                onExpire()
-            }
-
+        // The newest delete takes over the snackbar; the previous one still goes through.
+        undoSnackbarJob?.cancel()
+        undoSnackbarJob = viewModelScope.launch {
             val result = snackbarHostState.showSnackbar(
                 message = tr(R.string.events_list_delete_undone),
                 actionLabel = tr(R.string.events_list_delete_undo),
-                duration = SnackbarDuration.Short
+                duration = SnackbarDuration.Long
             )
-
-            // If user tapped undo, cancel the expiry timer
             if (result == SnackbarResult.ActionPerformed) {
-                expiryJob.cancel()
-                onUndo()
+                pendingDeletes.undo(event.id)
             }
         }
     }
