@@ -258,6 +258,14 @@ func TestCRUDHandlerValidationPaths(t *testing.T) {
 			wantBody:   "Invalid end date",
 		},
 		{
+			name:       "GivenInvalidToday_WhenListEventsUpcomingFirst_ThenBadRequest",
+			method:     http.MethodGet,
+			path:       "/api/events?page=1&sort=upcoming&today=bad-date",
+			call:       (*CRUDHandler).ListEvents,
+			wantStatus: http.StatusBadRequest,
+			wantBody:   "Invalid today date",
+		},
+		{
 			name:       "GivenInvalidEventIDsFilter_WhenListPayments_ThenBadRequest",
 			method:     http.MethodGet,
 			path:       "/api/payments?event_ids=bad",

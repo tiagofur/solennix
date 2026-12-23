@@ -19,7 +19,7 @@ import { BulkActionBar } from "../../components/BulkActionBar";
 import { useRowSelection } from "../../hooks/useRowSelection";
 import { exportToCsv } from "../../lib/exportCsv";
 import { formatCurrency as libFormatCurrency } from "../../lib/finance";
-import { parseLocalDate } from "../../lib/dateUtils";
+import { localToday, parseLocalDate } from "../../lib/dateUtils";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { usePagination } from "../../hooks/usePagination";
 import { Button } from "../../components/Button";
@@ -47,6 +47,7 @@ import type { EventSearchFilters } from "../../services/eventService";
 import type { RowActionMenuItem } from "../../components/RowActionMenu";
 import { EventStatus } from "../../components/StatusDropdown";
 
+import { upcomingFirst } from "./lib/upcomingFirst";
 import { EventsToolbar, type EventsViewMode } from "./components/EventsToolbar";
 import { EventFiltersBar, type StatusFilter } from "./components/EventFiltersBar";
 import { EventsTable, type EventWithClient } from "./components/EventsTable";
@@ -54,6 +55,8 @@ import { EventsCalendarView } from "./components/EventsCalendarView";
 import { AccountingExportModal } from "./components/AccountingExportModal";
 
 const ITEMS_PER_PAGE = 10;
+/** Default sort: not a column, so it has no direction. */
+const SORT_UPCOMING = "upcoming";
 
 const pickDateFnsLocale = (lang: string | undefined): Locale =>
   lang?.startsWith("en") ? enUS : es;
@@ -68,6 +71,7 @@ export const EventList: React.FC = () => {
 
   // Normalized today
   const normalizedToday = startOfDay(new Date());
+  const today = localToday();
   const dfnsLocale = useMemo(() => pickDateFnsLocale(i18n.language), [i18n.language]);
 
   // Read URL parameters
@@ -77,7 +81,7 @@ export const EventList: React.FC = () => {
   const dateFrom = searchParams.get("from") || "";
   const dateTo = searchParams.get("to") || "";
   const urlPage = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
-  const urlSort = searchParams.get("sort") || "event_date";
+  const urlSort = searchParams.get("sort") || SORT_UPCOMING;
   const urlOrder = (searchParams.get("order") || "desc") as "asc" | "desc";
 
   // Onboarding Tip Gate (localStorage-backed)
@@ -216,6 +220,7 @@ export const EventList: React.FC = () => {
     limit: ITEMS_PER_PAGE,
     sort: urlSort,
     order: urlOrder,
+    today: urlSort === SORT_UPCOMING ? today : undefined,
   });
 
   const searchFilters: EventSearchFilters = useMemo(() => {
@@ -288,12 +293,14 @@ export const EventList: React.FC = () => {
     exportEventsToCsv(selectedEvents);
   };
 
-  const filteredEvents: EventWithClient[] = hasFilters ? (searchQuery.data ?? []) : [];
+  // Sorted upcoming first here; usePagination only re-sorts once a column is picked.
+  const filteredEvents: EventWithClient[] = useMemo(
+    () => (hasFilters ? [...(searchQuery.data ?? [])].sort(upcomingFirst(today)) : []),
+    [hasFilters, searchQuery.data, today],
+  );
   const clientPagination = usePagination({
     data: filteredEvents,
     itemsPerPage: ITEMS_PER_PAGE,
-    initialSortKey: "event_date",
-    initialSortOrder: "desc",
   });
 
   const paginatedEvents: EventWithClient[] = hasFilters
@@ -308,7 +315,7 @@ export const EventList: React.FC = () => {
   const totalItems = hasFilters ? clientPagination.totalItems : paginatedQuery.data?.total ?? 0;
   const headerCount = hasFilters ? filteredEvents.length : (paginatedQuery.data?.total ?? 0);
 
-  const sortKey = hasFilters ? clientPagination.sortKey : urlSort;
+  const sortKey = hasFilters ? clientPagination.sortKey || SORT_UPCOMING : urlSort;
   const sortOrder = hasFilters ? clientPagination.sortOrder : urlOrder;
   const dateLocale = i18n.language === "en" ? enUS : es;
 
@@ -383,6 +390,21 @@ export const EventList: React.FC = () => {
       }, { replace: true });
     }
   }, [hasFilters, clientPagination, urlSort, urlOrder, setSearchParams]);
+
+  const handleSortUpcoming = useCallback(() => {
+    if (hasFilters) {
+      clientPagination.setSortKey("");
+      clientPagination.handlePageChange(1);
+    } else {
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("sort");
+        next.delete("order");
+        next.delete("page");
+        return next;
+      }, { replace: true });
+    }
+  }, [hasFilters, clientPagination, setSearchParams]);
 
   const handleRetry = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: queryKeys.events.all });
@@ -470,6 +492,8 @@ export const EventList: React.FC = () => {
         dateFrom={dateFrom}
         dateTo={dateTo}
         viewMode={viewMode}
+        isUpcomingFirst={sortKey === SORT_UPCOMING}
+        onSortUpcomingFirst={handleSortUpcoming}
         onFilterChange={updateFilter}
         onSetDateRange={(range) => {
           setSearchParams((prev) => {

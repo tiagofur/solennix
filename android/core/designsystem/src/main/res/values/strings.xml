@@ -37,6 +37,10 @@
     <string name="payment_method_check">Cheque</string>
     <string name="payment_method_other">Otro</string>
     <string name="payment_modal_notes_optional">Notas (Opcional)</string>
+    <string name="payment_overpayment_title">El pago supera el saldo</string>
+    <string name="payment_overpayment_message">El saldo pendiente es de %1$s. Este pago lo supera por %2$s.</string>
+    <string name="payment_overpayment_confirm">Guardar de todos modos</string>
+    <string name="payment_overpayment_correct">Corregir monto</string>
     <string name="upgrade_view_plans">Ver planes</string>
     <string name="upgrade_expand_limit">Ampliar límite</string>
 

@@ -45,6 +45,7 @@ type FullEventRepository interface {
 	EventRepository // existing: GetByID(id, userID), Update
 	GetAll(ctx context.Context, userID uuid.UUID) ([]models.Event, error)
 	GetAllPaginated(ctx context.Context, userID uuid.UUID, offset, limit int, sortCol, order string) ([]models.Event, int, error)
+	GetUpcomingFirstPaginated(ctx context.Context, userID uuid.UUID, offset, limit int, today string) ([]models.Event, int, error)
 	GetByDateRange(ctx context.Context, userID uuid.UUID, start, end string) ([]models.Event, error)
 	GetByClientID(ctx context.Context, userID, clientID uuid.UUID) ([]models.Event, error)
 	GetUpcoming(ctx context.Context, userID uuid.UUID, limit int) ([]models.Event, error)

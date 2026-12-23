@@ -7,8 +7,8 @@ export const queryKeys = {
   },
   events: {
     all: ['events'] as const,
-    paginated: (page?: number, limit?: number, sort?: string, order?: string) =>
-      ['events', 'paginated', { page, limit, sort, order }] as const,
+    paginated: (page?: number, limit?: number, sort?: string, order?: string, today?: string) =>
+      ['events', 'paginated', { page, limit, sort, order, today }] as const,
     detail: (id: string) => ['events', id] as const,
     products: (eventId: string) => ['events', eventId, 'products'] as const,
     extras: (eventId: string) => ['events', eventId, 'extras'] as const,

@@ -28,6 +28,8 @@
     <string name="events_list_delete_undone">Event deleted</string>
     <string name="events_list_delete_undo">Undo</string>
     <string name="events_list_sort_by">Sort by</string>
+    <string name="events_list_sort_upcoming">Upcoming first</string>
+    <string name="events_list_sort_selected">Selected</string>
     <string name="events_list_sort_date">Date</string>
     <string name="events_list_sort_service">Service</string>
     <string name="events_list_sort_client">Client</string>

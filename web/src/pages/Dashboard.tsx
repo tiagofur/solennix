@@ -1038,6 +1038,7 @@ export const Dashboard: React.FC = () => {
               onSubmit={handlePayAndComplete}
               onCancel={() => setPaymentModal(null)}
               initialAmount={paymentModal.pendingAmount}
+              balance={paymentModal.pendingAmount}
               submitLabel={paymentModal.shouldAutoComplete ? t('common:payment.complete') : t('dashboard:attention.register_payment')}
               isSubmitting={updatingEventId === paymentModal.eventId}
             />

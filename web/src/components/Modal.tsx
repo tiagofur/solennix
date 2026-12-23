@@ -16,6 +16,9 @@ interface ModalProps {
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** Open modals, last on top: only that one reacts to the keyboard. */
+const openModals: symbol[] = [];
+
 export const Modal: React.FC<ModalProps> = ({
   isOpen,
   onClose,
@@ -71,7 +74,11 @@ export const Modal: React.FC<ModalProps> = ({
       (focusable[0] ?? dialogRef.current)?.focus();
     });
 
+    const modalKey = Symbol('modal');
+    openModals.push(modalKey);
+
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (openModals[openModals.length - 1] !== modalKey) return;
       if (e.key === 'Escape') {
         onCloseRef.current();
         return;
@@ -105,6 +112,7 @@ export const Modal: React.FC<ModalProps> = ({
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
+      openModals.splice(openModals.indexOf(modalKey), 1);
       previouslyFocusedRef.current?.focus?.();
       previouslyFocusedRef.current = null;
     };

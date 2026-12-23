@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
-import { Search, X } from "lucide-react";
+import { ArrowDownUp, Search, X } from "lucide-react";
 
 import { getPeriodRange, getActivePeriod } from "../../../lib/periods";
 import type { EventsViewMode } from "./EventsToolbar";
@@ -28,6 +28,10 @@ export interface EventFiltersBarProps {
   dateFrom: string;
   dateTo: string;
   viewMode: EventsViewMode;
+  /** Whether the list uses the default "upcoming first" sort. */
+  isUpcomingFirst: boolean;
+  /** Returns to "upcoming first" after sorting by a table column. */
+  onSortUpcomingFirst: () => void;
   /** Generic URL filter update, e.g. (key, value). Empty/"all" deletes the key. */
   onFilterChange: (key: string, value: string) => void;
   /** Atomic from/to + page-reset update used by the period chips. */
@@ -42,6 +46,8 @@ export const EventFiltersBar: React.FC<EventFiltersBarProps> = ({
   dateFrom,
   dateTo,
   viewMode,
+  isUpcomingFirst,
+  onSortUpcomingFirst,
   onFilterChange,
   onSetDateRange,
   onClearDateRange,
@@ -210,6 +216,21 @@ export const EventFiltersBar: React.FC<EventFiltersBarProps> = ({
             {chip.label}
           </button>
         ))}
+        {viewMode === "list" && (
+          <button
+            type="button"
+            onClick={onSortUpcomingFirst}
+            aria-pressed={isUpcomingFirst}
+            className={`sm:ml-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-colors active-ios-scale ${
+              isUpcomingFirst
+                ? "bg-primary/10 text-primary border-primary/40"
+                : "bg-card text-text-secondary border-border hover:border-primary/50 hover:text-primary"
+            }`}
+          >
+            <ArrowDownUp className="h-3.5 w-3.5" aria-hidden="true" />
+            {t("events:list.sort_upcoming")}
+          </button>
+        )}
       </div>
     </>
   );

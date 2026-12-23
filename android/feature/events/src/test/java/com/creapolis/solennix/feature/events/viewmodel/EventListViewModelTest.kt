@@ -5,6 +5,8 @@ import com.creapolis.solennix.core.data.plan.LimitCheckResult
 import com.creapolis.solennix.core.data.plan.PlanLimitsManager
 import com.creapolis.solennix.core.data.repository.ClientRepository
 import com.creapolis.solennix.core.data.repository.EventRepository
+import com.creapolis.solennix.core.model.Event
+import com.creapolis.solennix.core.model.EventStatus
 import com.creapolis.solennix.core.model.Plan
 import com.creapolis.solennix.core.model.User
 import com.creapolis.solennix.core.network.ApiService
@@ -18,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -30,6 +33,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.time.LocalDate
 
 /**
  * Covers the plan-limit gating surface added in #830: the list VM exposes
@@ -156,5 +160,70 @@ class EventListViewModelTest {
 
         assertNull(vm.nearLimitMessage)
         assertEquals(false, vm.isLimitReached)
+    }
+
+    private fun event(id: String, date: String, startTime: String? = null) = Event(
+        id = id, userId = "user-1", clientId = "client-1", eventDate = date, startTime = startTime,
+        serviceType = "Boda", numPeople = 10, status = EventStatus.CONFIRMED
+    )
+
+    @Test
+    fun `upcomingFirst lists today and future soonest first, then past most recent first`() {
+        val sorted = listOf(
+            event("last-month", "2026-11-22"),
+            event("next-year", "2027-01-05"),
+            event("yesterday", "2026-12-21T00:00:00Z"),
+            event("tomorrow", "2026-12-23"),
+            event("today", "2026-12-22"),
+        ).sortedWith(upcomingFirst(LocalDate.of(2026, 12, 22)))
+
+        assertEquals(listOf("today", "tomorrow", "next-year", "yesterday", "last-month"), sorted.map { it.id })
+    }
+
+    @Test
+    fun `upcomingFirst orders a day by start time with untimed events last`() {
+        val sorted = listOf(
+            event("past-untimed", "2026-12-01"),
+            event("past-noon", "2026-12-01", "12:00:00"),
+            event("untimed", "2026-12-22"),
+            event("evening", "2026-12-22", "19:00:00"),
+            event("morning", "2026-12-22", "09:00:00"),
+        ).sortedWith(upcomingFirst(LocalDate.of(2026, 12, 22)))
+
+        assertEquals(listOf("morning", "evening", "untimed", "past-noon", "past-untimed"), sorted.map { it.id })
+    }
+
+    @Test
+    fun `upcoming first is the default and has no direction to toggle`() = runTest {
+        val today = LocalDate.now()
+        every { eventRepository.getEvents() } returns flowOf(
+            listOf(
+                event("yesterday", today.minusDays(1).toString()),
+                event("next-week", today.plusDays(7).toString()),
+                event("today", today.toString()),
+            )
+        )
+        val vm = EventListViewModel(
+            appContext, eventRepository, clientRepository, apiService, logger,
+            widgetSyncTrigger, planLimitsManager, authManager
+        )
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+
+        val upcoming = listOf("today", "next-week", "yesterday")
+        assertEquals(EventSortField.UPCOMING, vm.uiState.value.sortField)
+        assertEquals(upcoming, vm.uiState.value.sortedEvents.map { it.id })
+
+        vm.applySort(EventSortField.UPCOMING)
+        advanceUntilIdle()
+        assertEquals(upcoming, vm.uiState.value.sortedEvents.map { it.id })
+
+        vm.applySort(EventSortField.EVENT_DATE)
+        advanceUntilIdle()
+        assertEquals(listOf("next-week", "today", "yesterday"), vm.uiState.value.sortedEvents.map { it.id })
+
+        vm.applySort(EventSortField.UPCOMING)
+        advanceUntilIdle()
+        assertEquals(upcoming, vm.uiState.value.sortedEvents.map { it.id })
     }
 }

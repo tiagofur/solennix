@@ -12,6 +12,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,11 +42,27 @@ import com.creapolis.solennix.core.designsystem.util.adaptiveSheetPadding
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import kotlin.math.roundToLong
 
+/**
+ * How much a payment exceeds the event's balance, in cents precision; 0 when it
+ * fits. A settled or overpaid event has no balance left, never a negative one.
+ */
+internal fun overpaymentExcess(amount: Double, balance: Double): Double {
+    fun cents(value: Double) = (value * 100).roundToLong()
+    return (cents(amount) - cents(balance.coerceAtLeast(0.0))).coerceAtLeast(0) / 100.0
+}
+
+/**
+ * @param remaining the event's pending balance. A larger payment asks for
+ * confirmation before [onConfirm] is called.
+ * @param formatAmount formats money in the event's currency.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PaymentModal(
     remaining: Double,
+    formatAmount: (Double) -> String,
     initialAmount: Double? = null,
     title: String? = null,
     confirmLabel: String? = null,
@@ -60,6 +77,8 @@ fun PaymentModal(
     var notes by remember { mutableStateOf("") }
     var paymentDate by remember { mutableStateOf(LocalDate.now().toString()) }
     var showDatePicker by remember { mutableStateOf(false) }
+    // Amount waiting for the user to confirm that it exceeds the balance.
+    var overpaidAmount by remember { mutableStateOf<Double?>(null) }
     val focusManager = LocalFocusManager.current
     val datePickerState = rememberDatePickerState(
         initialSelectedDateMillis = System.currentTimeMillis()
@@ -87,6 +106,35 @@ fun PaymentModal(
         ) {
             DatePicker(state = datePickerState)
         }
+    }
+
+    overpaidAmount?.let { amt ->
+        AlertDialog(
+            onDismissRequest = { overpaidAmount = null },
+            title = { Text(stringResource(R.string.payment_overpayment_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.payment_overpayment_message,
+                        formatAmount(remaining.coerceAtLeast(0.0)),
+                        formatAmount(overpaymentExcess(amt, remaining))
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    overpaidAmount = null
+                    onConfirm(amt, method, notes, paymentDate)
+                }) {
+                    Text(stringResource(R.string.payment_overpayment_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { overpaidAmount = null }) {
+                    Text(stringResource(R.string.payment_overpayment_correct))
+                }
+            }
+        )
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -177,7 +225,11 @@ fun PaymentModal(
                 onClick = {
                     val amt = amount.replace(",", ".").toDoubleOrNull()
                     if (amt != null && amt > 0) {
-                        onConfirm(amt, method, notes, paymentDate)
+                        if (overpaymentExcess(amt, remaining) > 0) {
+                            overpaidAmount = amt
+                        } else {
+                            onConfirm(amt, method, notes, paymentDate)
+                        }
                     }
                 },
                 modifier = Modifier.fillMaxWidth()

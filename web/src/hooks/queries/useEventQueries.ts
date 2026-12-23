@@ -4,7 +4,7 @@ import type { EventPhotoCreateRequest, EventSearchFilters } from '@/services/eve
 import { queryKeys } from './queryKeys';
 import { useToast } from '@/hooks/useToast';
 import { logError, getErrorMessage, getEventCompletionBlockedError } from '@/lib/errorHandler';
-import type { EventInsert, EventUpdate, PaginationParams } from '@/types/entities';
+import type { EventInsert, EventUpdate, EventPaginationParams } from '@/types/entities';
 import type { EventStatus } from '@/components/StatusDropdown';
 import { useTranslation } from 'react-i18next';
 
@@ -17,9 +17,9 @@ export function useEvents() {
   });
 }
 
-export function useEventsPaginated(params: PaginationParams) {
+export function useEventsPaginated(params: EventPaginationParams) {
   return useQuery({
-    queryKey: queryKeys.events.paginated(params.page, params.limit, params.sort, params.order),
+    queryKey: queryKeys.events.paginated(params.page, params.limit, params.sort, params.order, params.today),
     queryFn: () => eventService.getPage(params),
     placeholderData: keepPreviousData,
   });
