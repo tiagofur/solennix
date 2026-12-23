@@ -42,6 +42,7 @@ verified: 2026-10-26
 ## Screenshots / mockups
 
 - iOS store shots: `ios_screens/final/`
+- App Store Header y Search Results (es/en): `app-store/out/`, se regeneran con `app-store/render.mjs`
 - Smartphone finals: `smartphone/final/`
 - Aux icons: `aux-img/`
 - **User manual (in-app help):** [User manual](./user-manual/README.md) · published under `web/public/help/manual/{web,ios,android}/` · routes `/help/manual`
