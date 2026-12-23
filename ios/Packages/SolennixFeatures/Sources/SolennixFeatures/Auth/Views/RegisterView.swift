@@ -273,37 +273,56 @@ public struct RegisterView: View {
     // MARK: - Terms Text
 
     private var termsText: some View {
-        HStack(spacing: 4) {
-            Text(AuthStrings.registerTermsIntro)
-                .foregroundStyle(SolennixColors.textSecondary)
-
-            Button {
-                HapticsHelper.play(.selection)
-                legalSheetURL = IdentifiableURL(LegalURL.terms)
-            } label: {
-                Text(AuthStrings.registerTermsLink)
-                    .foregroundStyle(SolennixColors.primary)
-                    .underline()
+        // One line when it fits; at large text sizes the links go below.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                termsIntro
+                termsLinks
             }
-            .buttonStyle(.plain)
-            .accessibilityHint(AuthStrings.registerTermsHint)
-
-            Text(AuthStrings.registerAnd)
-                .foregroundStyle(SolennixColors.textSecondary)
-
-            Button {
-                HapticsHelper.play(.selection)
-                legalSheetURL = IdentifiableURL(LegalURL.privacy)
-            } label: {
-                Text(AuthStrings.registerPrivacyLink)
-                    .foregroundStyle(SolennixColors.primary)
-                    .underline()
+            VStack(spacing: Spacing.xs) {
+                termsIntro
+                    .multilineTextAlignment(.center)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 4) { termsLinks }
+                    VStack(spacing: Spacing.xs) { termsLinks }
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityHint(AuthStrings.registerPrivacyHint)
         }
         .font(.caption)
         .multilineTextAlignment(.center)
+    }
+
+    private var termsIntro: some View {
+        Text(AuthStrings.registerTermsIntro)
+            .foregroundStyle(SolennixColors.textSecondary)
+    }
+
+    @ViewBuilder
+    private var termsLinks: some View {
+        Button {
+            HapticsHelper.play(.selection)
+            legalSheetURL = IdentifiableURL(LegalURL.terms)
+        } label: {
+            Text(AuthStrings.registerTermsLink)
+                .foregroundStyle(SolennixColors.primary)
+                .underline()
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(AuthStrings.registerTermsHint)
+
+        Text(AuthStrings.registerAnd)
+            .foregroundStyle(SolennixColors.textSecondary)
+
+        Button {
+            HapticsHelper.play(.selection)
+            legalSheetURL = IdentifiableURL(LegalURL.privacy)
+        } label: {
+            Text(AuthStrings.registerPrivacyLink)
+                .foregroundStyle(SolennixColors.primary)
+                .underline()
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(AuthStrings.registerPrivacyHint)
     }
 
     // MARK: - Divider with Text
@@ -355,9 +374,12 @@ public struct RegisterView: View {
                         .font(.body)
                         .fontWeight(.medium)
                         .foregroundStyle(SolennixColors.text)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                 }
+                .padding(.horizontal, Spacing.md)
                 .frame(maxWidth: .infinity)
-                .frame(height: 50)
+                .frame(minHeight: 50)
                 .background(SolennixColors.surface)
                 .overlay(
                     RoundedRectangle(cornerRadius: CornerRadius.md)
@@ -375,15 +397,22 @@ public struct RegisterView: View {
         Button {
             dismiss()
         } label: {
-            HStack(spacing: Spacing.xs) {
-                Text(AuthStrings.registerHasAccount)
-                    .foregroundStyle(SolennixColors.textSecondary)
-                Text(AuthStrings.registerSignIn)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(SolennixColors.primary)
+            // One line when it fits; at large text sizes, one below the other.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.xs) { loginLinkTexts }
+                VStack(spacing: Spacing.xs) { loginLinkTexts }
             }
             .font(.body)
         }
+    }
+
+    @ViewBuilder
+    private var loginLinkTexts: some View {
+        Text(AuthStrings.registerHasAccount)
+            .foregroundStyle(SolennixColors.textSecondary)
+        Text(AuthStrings.registerSignIn)
+            .fontWeight(.semibold)
+            .foregroundStyle(SolennixColors.primary)
     }
 
     // MARK: - Error Banner

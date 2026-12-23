@@ -181,11 +181,14 @@ public final class InventoryListViewModel {
     /// the last one, because their `.task` does not run again by itself.
     public private(set) var listRevision = 0
 
+    /// - Parameter keepingPages: `true` when the list reappears, to refresh every
+    ///   page already loaded instead of going back to the first one.
     @MainActor
-    public func loadItems() async {
+    public func loadItems(keepingPages: Bool = false) async {
         loadGeneration += 1
         let generation = loadGeneration
-        currentPage = 1
+        let pages = keepingPages ? currentPage : 1
+        currentPage = pages
         isLoadingMore = false
         isLoading = true
         errorMessage = nil
@@ -219,18 +222,19 @@ public final class InventoryListViewModel {
                 case .unitCost:     sortParam = "unit_cost"
                 }
                 var params: [String: String] = [
-                    "page": "1",
-                    "limit": "\(pageSize)",
                     "sort": sortParam,
                     "order": sortAscending ? "asc" : "desc"
                 ]
                 if let typeValue = scope.typeParam {
                     params["type"] = typeValue
                 }
-                let paginated: PaginatedResponse<InventoryItem> = try await apiClient.getPaginated(Endpoint.inventory, params: params)
+                let paginated: PaginatedResponse<InventoryItem> = try await apiClient.getLoadedPages(
+                    Endpoint.inventory, params: params, pageSize: pageSize, pages: pages
+                )
                 guard generation == loadGeneration else { return }
                 guard !Task.isCancelled else { isLoading = false; return }
                 items = paginated.data
+                currentPage = paginated.page
                 totalPages = paginated.totalPages
                 totalItems = paginated.total
             }

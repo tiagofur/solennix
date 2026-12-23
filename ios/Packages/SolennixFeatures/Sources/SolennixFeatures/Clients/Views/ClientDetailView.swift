@@ -415,6 +415,7 @@ public struct ClientDetailView: View {
                 .font(.caption)
                 .foregroundStyle(SolennixColors.textSecondary)
         }
+        .padding(.horizontal, Spacing.xs)
         .frame(maxWidth: .infinity)
         .padding(.vertical, Spacing.sm)
         .background(SolennixColors.surface)
@@ -515,19 +516,19 @@ public struct ClientDetailView: View {
                         .font(.body.weight(.semibold))
                         .foregroundStyle(SolennixColors.text)
 
-                    HStack(spacing: Spacing.sm) {
+                    eventRowLayout {
                         HStack(spacing: Spacing.xxs) {
                             Image(systemName: "person.2")
                                 .font(.caption2)
                             Text("\(event.numPeople)")
                                 .font(.caption)
+                                .fixedSize()
                         }
                         .foregroundStyle(SolennixColors.textSecondary)
 
                         StatusBadge(status: event.status.rawValue)
                     }
                 }
-
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 Text(event.totalAmount.formattedCurrency(code: event.currency))

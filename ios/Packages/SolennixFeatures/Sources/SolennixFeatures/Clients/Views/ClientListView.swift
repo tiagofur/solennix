@@ -101,7 +101,7 @@ public struct ClientListView: View {
             }
             .task {
                 viewModel.setCacheManager(cacheManager)
-                await viewModel.loadClients()
+                await viewModel.loadClients(keepingPages: true)
                 await planLimitsManager.checkLimits()
             }
             .viewScopedTask(scoped: $scoped)

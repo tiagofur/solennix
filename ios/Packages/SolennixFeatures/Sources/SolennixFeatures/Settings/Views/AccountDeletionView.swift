@@ -99,7 +99,7 @@ public struct AccountDeletionView: View {
                 text: SettingsStrings.deleteAccountItemEvents
             )
             deletionItem(
-                icon: "creditcard.slash",
+                icon: "creditcard",
                 text: SettingsStrings.deleteAccountItemSub
             )
             deletionItem(
@@ -112,12 +112,14 @@ public struct AccountDeletionView: View {
         .padding(.horizontal, Spacing.md)
     }
 
+    @ScaledMetric(relativeTo: .subheadline) private var itemIconWidth: CGFloat = 22
+
     private func deletionItem(icon: String, text: String) -> some View {
         HStack(alignment: .top, spacing: Spacing.sm) {
             Image(systemName: icon)
                 .font(.subheadline)
                 .foregroundStyle(SolennixColors.textSecondary)
-                .frame(width: 22)
+                .frame(width: itemIconWidth)
             Text(text)
                 .font(.subheadline)
                 .foregroundStyle(SolennixColors.textSecondary)

@@ -103,11 +103,14 @@ public final class ProductListViewModel {
     /// the last one, because their `.task` does not run again by itself.
     public private(set) var listRevision = 0
 
+    /// - Parameter keepingPages: `true` when the list reappears, to refresh every
+    ///   page already loaded instead of going back to the first one.
     @MainActor
-    public func loadProducts() async {
+    public func loadProducts(keepingPages: Bool = false) async {
         loadGeneration += 1
         let generation = loadGeneration
-        currentPage = 1
+        let pages = keepingPages ? currentPage : 1
+        currentPage = pages
         isLoadingMore = false
         isLoading = true
         errorMessage = nil
@@ -135,14 +138,15 @@ public final class ProductListViewModel {
                 case .category:  sortParam = "category"
                 }
                 let params: [String: String] = [
-                    "page": "1",
-                    "limit": "\(pageSize)",
                     "sort": sortParam,
                     "order": sortAscending ? "asc" : "desc"
                 ]
-                let paginated: PaginatedResponse<Product> = try await apiClient.getPaginated(Endpoint.products, params: params)
+                let paginated: PaginatedResponse<Product> = try await apiClient.getLoadedPages(
+                    Endpoint.products, params: params, pageSize: pageSize, pages: pages
+                )
                 guard generation == loadGeneration else { return }
                 products = paginated.data
+                currentPage = paginated.page
                 totalPages = paginated.totalPages
                 totalItems = paginated.total
             }

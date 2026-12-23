@@ -8,8 +8,12 @@ struct InventoryKPISection: View {
     let item: InventoryItem
     let stockValue: Double
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack(spacing: 0) {
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        let layout = stacked ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        layout {
             InventoryKPICard(
                 icon: "dollarsign.circle.fill",
                 iconColor: SolennixColors.primary,
@@ -21,8 +25,9 @@ struct InventoryKPISection: View {
                 a11yLabel: "\(InventoryStrings.unitCost): \((item.unitCost ?? 0) > 0 ? (item.unitCost ?? 0).formatted(.currency(code: "MXN")) : "—")"
             )
 
-            Divider()
-                .frame(height: 50)
+            Rectangle()
+                .fill(SolennixColors.separator)
+                .frame(width: stacked ? nil : 0.5, height: stacked ? 0.5 : 50)
 
             InventoryKPICard(
                 icon: "chart.bar.fill",

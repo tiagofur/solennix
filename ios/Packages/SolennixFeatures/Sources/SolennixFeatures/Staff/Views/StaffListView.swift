@@ -104,7 +104,7 @@ public struct StaffListView: View {
                 Text(StaffStrings.deleteMessage(item.name))
             }
             .task {
-                await viewModel.loadStaff()
+                await viewModel.loadStaff(keepingPages: true)
             }
             .viewScopedTask(scoped: $scoped)
     }

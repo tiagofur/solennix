@@ -289,6 +289,7 @@ struct EventDetailHeaderCard: View {
                     Spacer()
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             // Quick info grid — 2 cols compact, 1 col accessibility sizes
             LazyVGrid(columns: quickInfoColumns, spacing: Spacing.sm) {

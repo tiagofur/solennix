@@ -120,7 +120,7 @@ public struct ProductListView: View {
             }
             .task {
                 viewModel.setCacheManager(cacheManager)
-                await viewModel.loadProducts()
+                await viewModel.loadProducts(keepingPages: true)
                 await planLimitsManager.checkLimits()
             }
             .viewScopedTask(scoped: $scoped)

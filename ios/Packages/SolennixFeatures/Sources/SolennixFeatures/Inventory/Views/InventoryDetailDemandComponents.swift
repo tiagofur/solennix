@@ -16,13 +16,15 @@ struct InventoryDemandForecastSection: View {
                 Image(systemName: "calendar")
                     .foregroundStyle(SolennixColors.primary)
                     .accessibilityHidden(true)
-                Text(InventoryStrings.demandByDate)
-                    .font(.headline)
-                    .foregroundStyle(SolennixColors.text)
-                Spacer()
-                Text(InventoryStrings.confirmedEvents)
-                    .font(.caption2)
-                    .foregroundStyle(SolennixColors.textSecondary)
+                AdaptiveValueRow {
+                    Text(InventoryStrings.demandByDate)
+                        .font(.headline)
+                        .foregroundStyle(SolennixColors.text)
+                } value: {
+                    Text(InventoryStrings.confirmedEvents)
+                        .font(.caption2)
+                        .foregroundStyle(SolennixColors.textSecondary)
+                }
             }
 
             if rows.isEmpty {

@@ -124,11 +124,11 @@ struct InventoryHealthBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack {
+            AdaptiveValueRow {
                 Text(label)
                     .font(.caption)
                     .foregroundStyle(SolennixColors.textSecondary)
-                Spacer()
+            } value: {
                 Text(value)
                     .font(.caption)
                     .fontWeight(.bold)
