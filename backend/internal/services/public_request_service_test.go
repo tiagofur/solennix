@@ -138,16 +138,15 @@ func newSvc(t *testing.T, rs *mockRequestStore, prof *mockProfileLookup, prod *m
 	return NewPublicRequestService(rs, prof, prod, ul, nil, 100)
 }
 
+// mockPublicRequestNotifier reports each call through a channel because the
+// service notifies from its own goroutine.
 type mockPublicRequestNotifier struct {
-	called int
-	lastID uuid.UUID
-	err    error
+	calls chan uuid.UUID
+	err   error
 }
 
-func (m *mockPublicRequestNotifier) SendPublicRequestCreated(_ context.Context, organizerUserID uuid.UUID, req *models.PublicRequest) error {
-	m.called++
-	m.lastID = organizerUserID
-	_ = req
+func (m *mockPublicRequestNotifier) SendPublicRequestCreated(_ context.Context, organizerUserID uuid.UUID, _ *models.PublicRequest) error {
+	m.calls <- organizerUserID
 	return m.err
 }
 
@@ -235,7 +234,7 @@ func TestCreatePublicRequest_NotifiesOrganizerAsync(t *testing.T) {
 		&mockProfileLookup{profile: &models.OrganizerPublicProfile{IsEnabled: true}},
 		&mockProductLookup{},
 		&mockUserSlugLookup{user: &models.User{ID: uid}})
-	n := &mockPublicRequestNotifier{}
+	n := &mockPublicRequestNotifier{calls: make(chan uuid.UUID, 2)}
 	svc.SetNotifier(n)
 
 	// Ensure Create assigns an ID like the real repo.
@@ -249,13 +248,17 @@ func TestCreatePublicRequest_NotifiesOrganizerAsync(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	// Async goroutine — wait briefly.
-	deadline := time.Now().Add(2 * time.Second)
-	for time.Now().Before(deadline) && n.called == 0 {
-		time.Sleep(10 * time.Millisecond)
+	select {
+	case organizerID := <-n.calls:
+		assert.Equal(t, uid, organizerID)
+	case <-time.After(2 * time.Second):
+		t.Fatal("organizer was not notified")
 	}
-	assert.Equal(t, 1, n.called)
-	assert.Equal(t, uid, n.lastID)
+	select {
+	case <-n.calls:
+		t.Fatal("organizer was notified more than once")
+	case <-time.After(20 * time.Millisecond):
+	}
 }
 
 // mockRequestStoreWithID assigns a UUID on Create like the real repo.
