@@ -50,6 +50,7 @@ import com.creapolis.solennix.core.designsystem.component.adaptive.AdaptiveCardG
 import com.creapolis.solennix.core.designsystem.event.UiEventSnackbarHandler
 import com.creapolis.solennix.core.designsystem.theme.SolennixTheme
 import com.creapolis.solennix.core.model.InventoryItem
+import com.creapolis.solennix.core.model.extensions.DecimalInput
 import com.creapolis.solennix.core.model.extensions.asMXN
 import com.creapolis.solennix.feature.inventory.InventoryStrings
 import com.creapolis.solennix.feature.inventory.viewmodel.InventoryListViewModel
@@ -91,6 +92,7 @@ fun InventoryListScreen(
         val item = adjustingItem!!
         ModalBottomSheet(
             onDismissRequest = { adjustingItem = null; adjustmentInput = "" },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = SolennixTheme.colors.card
         ) {
             Column(
@@ -134,11 +136,11 @@ fun InventoryListScreen(
                 )
                 Button(
                     onClick = {
-                        adjustmentInput.toDoubleOrNull()?.let { viewModel.adjustStock(item, it) }
+                        DecimalInput.parse(adjustmentInput)?.let { viewModel.adjustStock(item, it) }
                         adjustingItem = null
                         adjustmentInput = ""
                     },
-                    enabled = adjustmentInput.toDoubleOrNull() != null,
+                    enabled = DecimalInput.parse(adjustmentInput) != null,
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = SolennixTheme.colors.primary)
                 ) { Text(InventoryStrings.confirm) }

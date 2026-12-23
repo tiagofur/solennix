@@ -107,7 +107,7 @@ class QuickQuoteViewModelTest {
         vm.addExtra()
         val extraId = vm.uiState.value.extras.first().id
 
-        vm.updateExtraCost(extraId, "250")
+        vm.updateExtraCost(extraId, 250.0)
         vm.updateExtraExcludeUtility(extraId, true)
 
         val updated = vm.uiState.value.extras.first()

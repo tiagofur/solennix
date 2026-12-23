@@ -28,6 +28,7 @@
     <string name="payment_modal_title">Registrar Pago</string>
     <string name="payment_modal_confirm">Guardar Pago</string>
     <string name="payment_modal_amount">Monto</string>
+    <string name="payment_modal_amount_invalid">Escribe un monto mayor a 0. Ejemplo: 1,500.50</string>
     <string name="payment_modal_date">Fecha de Pago</string>
     <string name="payment_modal_select_date_a11y">Seleccionar fecha</string>
     <string name="payment_modal_method">Método de Pago</string>

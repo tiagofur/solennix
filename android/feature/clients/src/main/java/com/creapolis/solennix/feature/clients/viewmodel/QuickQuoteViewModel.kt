@@ -11,6 +11,7 @@ import com.creapolis.solennix.core.model.DiscountType
 import com.creapolis.solennix.core.model.InventoryType
 import com.creapolis.solennix.core.model.Product
 import com.creapolis.solennix.core.model.ProductIngredient
+import com.creapolis.solennix.core.model.extensions.DecimalInput
 import com.creapolis.solennix.core.network.ApiService
 import com.creapolis.solennix.core.network.Endpoints
 import com.creapolis.solennix.core.network.get
@@ -87,7 +88,7 @@ data class QuickQuoteUiState(
 
     val discountAmount: Double
         get() {
-            val discountValue = discount.toDoubleOrNull() ?: 0.0
+            val discountValue = DecimalInput.parse(discount) ?: 0.0
             return when (discountType) {
                 DiscountType.PERCENT -> discountableBase * discountValue / 100.0
                 DiscountType.FIXED -> discountValue.coerceAtMost(discountableBase)
@@ -97,7 +98,7 @@ data class QuickQuoteUiState(
     val taxAmount: Double
         get() {
             if (!requiresInvoice) return 0.0
-            val rate = taxRate.toDoubleOrNull() ?: 0.0
+            val rate = DecimalInput.parse(taxRate) ?: 0.0
             val discountedBase = discountableBase - discountAmount
             return (discountedBase + passThroughExtrasTotal) * rate / 100.0
         }
@@ -273,13 +274,11 @@ class QuickQuoteViewModel @Inject constructor(
         }
     }
 
-    fun updateItemPrice(itemId: String, price: String) {
-        val p = price.toDoubleOrNull() ?: return
-        if (p < 0) return
+    fun updateItemPrice(itemId: String, price: Double) {
         _uiState.update { state ->
             state.copy(
                 selectedItems = state.selectedItems.map { item ->
-                    if (item.id == itemId) item.copy(unitPrice = p) else item
+                    if (item.id == itemId) item.copy(unitPrice = price) else item
                 }
             )
         }
@@ -307,27 +306,25 @@ class QuickQuoteViewModel @Inject constructor(
         }
     }
 
-    fun updateExtraPrice(extraId: String, price: String) {
-        val p = price.toDoubleOrNull() ?: return
+    fun updateExtraPrice(extraId: String, price: Double) {
         _uiState.update { state ->
             state.copy(
                 extras = state.extras.map { extra ->
-                    if (extra.id == extraId) extra.copy(price = p) else extra
+                    if (extra.id == extraId) extra.copy(price = price) else extra
                 }
             )
         }
     }
 
-    fun updateExtraCost(extraId: String, cost: String) {
-        val c = cost.toDoubleOrNull() ?: return
+    fun updateExtraCost(extraId: String, cost: Double) {
         _uiState.update { state ->
             state.copy(
                 extras = state.extras.map { extra ->
                     if (extra.id == extraId) {
                         if (extra.excludeUtility) {
-                            extra.copy(cost = c, price = c)
+                            extra.copy(cost = cost, price = cost)
                         } else {
-                            extra.copy(cost = c)
+                            extra.copy(cost = cost)
                         }
                     } else extra
                 }
@@ -467,13 +464,13 @@ class QuickQuoteViewModel @Inject constructor(
                         )
                     },
                     numPeople = state.numPeople.toIntOrNull() ?: 0,
-                    discount = state.discount.toDoubleOrNull() ?: 0.0,
+                    discount = DecimalInput.parse(state.discount) ?: 0.0,
                     discountType = when (state.discountType) {
                         DiscountType.PERCENT -> "percent"
                         DiscountType.FIXED -> "fixed"
                     },
                     requiresInvoice = state.requiresInvoice,
-                    taxRate = state.taxRate.toDoubleOrNull() ?: 0.0
+                    taxRate = DecimalInput.parse(state.taxRate) ?: 0.0
                 )
 
                 val bytes = apiService.postBytes(Endpoints.QUICK_QUOTES_PDF, payload)

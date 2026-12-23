@@ -1,6 +1,7 @@
 package com.creapolis.solennix.feature.events.viewmodel
 
 import com.creapolis.solennix.core.model.DiscountType
+import com.creapolis.solennix.core.model.extensions.DecimalInput
 
 // Summary Logic
 val EventFormViewModel.subtotalProducts: Double
@@ -20,7 +21,7 @@ val EventFormViewModel.discountableBase: Double
 
 val EventFormViewModel.discountAmount: Double
     get() {
-        val d = discount.toDoubleOrNull() ?: 0.0
+        val d = DecimalInput.parse(discount) ?: 0.0
         return if (discountType == DiscountType.PERCENT) {
             discountableBase * (d / 100)
         } else {
@@ -32,7 +33,7 @@ val EventFormViewModel.taxAmount: Double
     get() {
         keptTotals?.let { return it.taxAmount }
         if (!requiresInvoice) return 0.0
-        val rate = taxRate.toDoubleOrNull() ?: 0.0
+        val rate = DecimalInput.parse(taxRate) ?: 0.0
         val baseTotal = discountableBase - discountAmount + subtotalPassThroughExtras
         return baseTotal * (rate / 100)
     }

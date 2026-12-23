@@ -24,6 +24,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.focus.onFocusChanged
+import com.creapolis.solennix.core.designsystem.component.DecimalField
+import com.creapolis.solennix.core.model.extensions.DecimalInput
 import com.creapolis.solennix.feature.clients.R
 import com.creapolis.solennix.core.designsystem.component.SolennixTopAppBar
 import com.creapolis.solennix.core.designsystem.component.adaptive.AdaptiveCenteredContent
@@ -695,7 +698,7 @@ fun QuickQuoteScreen(
                                         DiscountType.PERCENT -> "percent"
                                         DiscountType.FIXED -> "fixed"
                                     },
-                                    discountValue = uiState.discount.toDoubleOrNull() ?: 0.0,
+                                    discountValue = DecimalInput.parse(uiState.discount) ?: 0.0,
                                     requiresInvoice = uiState.requiresInvoice,
                                     numPeople = uiState.numPeople.toIntOrNull() ?: 0
                                 )
@@ -765,7 +768,7 @@ fun QuickQuoteScreen(
                                     DiscountType.PERCENT -> "percent"
                                     DiscountType.FIXED -> "fixed"
                                 },
-                                discountValue = uiState.discount.toDoubleOrNull() ?: 0.0,
+                                discountValue = DecimalInput.parse(uiState.discount) ?: 0.0,
                                 requiresInvoice = uiState.requiresInvoice,
                                 numPeople = uiState.numPeople.toIntOrNull() ?: 0
                             )
@@ -820,12 +823,13 @@ private fun ProductItemCard(
     products: List<Product>,
     onProductSelected: (Product) -> Unit,
     onQuantityChanged: (String) -> Unit,
-    onPriceChanged: (String) -> Unit,
+    onPriceChanged: (Double) -> Unit,
     onRemove: () -> Unit,
     canRemove: Boolean,
     currencyCode: String = "MXN"
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var quantityText by remember(item.id) { mutableStateOf(item.quantity.toString()) }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -895,17 +899,24 @@ private fun ProductItemCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedTextField(
-                    value = item.quantity.toString(),
-                    onValueChange = onQuantityChanged,
+                    value = quantityText,
+                    onValueChange = { raw ->
+                        quantityText = raw.filter { it.isDigit() }
+                        onQuantityChanged(quantityText)
+                    },
                     label = { Text(stringResource(R.string.clients_quick_quote_quantity)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f)
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier
+                        .weight(1f)
+                        .onFocusChanged { if (!it.isFocused) quantityText = item.quantity.toString() }
                 )
-                OutlinedTextField(
-                    value = if (item.unitPrice > 0) item.unitPrice.toString() else "",
-                    onValueChange = onPriceChanged,
-                    label = { Text(stringResource(R.string.clients_quick_quote_unit_price)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                DecimalField(
+                    value = item.unitPrice,
+                    onValueChange = { onPriceChanged(it ?: 0.0) },
+                    label = stringResource(R.string.clients_quick_quote_unit_price),
+                    stateKey = item.id to item.productId,
                     modifier = Modifier.weight(1.5f)
                 )
                 Column(
@@ -933,8 +944,8 @@ private fun ProductItemCard(
 private fun ExtraItemCard(
     extra: QuoteExtra,
     onDescriptionChanged: (String) -> Unit,
-    onCostChanged: (String) -> Unit,
-    onPriceChanged: (String) -> Unit,
+    onCostChanged: (Double) -> Unit,
+    onPriceChanged: (Double) -> Unit,
     onExcludeUtilityChanged: (Boolean) -> Unit,
     onRemove: () -> Unit
 ) {
@@ -968,18 +979,18 @@ private fun ExtraItemCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedTextField(
-                    value = if (extra.cost > 0) extra.cost.toString() else "",
-                    onValueChange = onCostChanged,
-                    label = { Text(stringResource(R.string.clients_quick_quote_cost)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                DecimalField(
+                    value = extra.cost,
+                    onValueChange = { onCostChanged(it ?: 0.0) },
+                    label = stringResource(R.string.clients_quick_quote_cost),
+                    stateKey = extra.id,
                     modifier = Modifier.weight(1f)
                 )
-                OutlinedTextField(
-                    value = if (extra.price > 0) extra.price.toString() else "",
-                    onValueChange = onPriceChanged,
-                    label = { Text(stringResource(R.string.clients_quick_quote_price)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                DecimalField(
+                    value = extra.price,
+                    onValueChange = { onPriceChanged(it ?: 0.0) },
+                    label = stringResource(R.string.clients_quick_quote_price),
+                    stateKey = extra.id,
                     modifier = Modifier.weight(1f),
                     enabled = !extra.excludeUtility
                 )

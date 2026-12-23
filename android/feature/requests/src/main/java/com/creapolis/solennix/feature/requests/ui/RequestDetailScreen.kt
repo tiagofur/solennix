@@ -56,6 +56,7 @@ import com.creapolis.solennix.core.designsystem.theme.SolennixTheme
 import com.creapolis.solennix.core.designsystem.util.HapticFeedbackType
 import com.creapolis.solennix.core.designsystem.util.rememberHapticFeedback
 import com.creapolis.solennix.core.model.PublicRequest
+import com.creapolis.solennix.core.model.extensions.DecimalInput
 import com.creapolis.solennix.feature.requests.R
 import com.creapolis.solennix.feature.requests.viewmodel.RequestsInboxViewModel
 import java.time.LocalDate
@@ -389,6 +390,8 @@ fun RequestDetailScreen(
                         value = amountText,
                         onValueChange = { amountText = it },
                         label = { Text(stringResource(R.string.requests_respond_amount)) },
+                        isError = amountText.isNotBlank() && DecimalInput.parse(amountText) == null,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -425,7 +428,7 @@ fun RequestDetailScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        val amount = amountText.replace(",", ".").toDoubleOrNull()
+                        val amount = DecimalInput.parse(amountText)
                         if (amount != null) {
                             val inclusions = inclusionsText
                                 .lines()
@@ -442,7 +445,7 @@ fun RequestDetailScreen(
                         }
                     },
                     enabled = !uiState.actionInFlight &&
-                        amountText.replace(",", ".").toDoubleOrNull() != null
+                        DecimalInput.parse(amountText) != null
                 ) {
                     Text(stringResource(R.string.requests_action_send))
                 }
