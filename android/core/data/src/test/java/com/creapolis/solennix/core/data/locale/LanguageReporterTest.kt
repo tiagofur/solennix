@@ -5,19 +5,23 @@ import com.creapolis.solennix.core.network.ApiService
 import com.creapolis.solennix.core.network.AuthManager
 import com.creapolis.solennix.core.network.put
 import android.util.Log
+import io.mockk.CapturingSlot
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
+import io.mockk.slot
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.time.Instant
 
 class LanguageReporterTest {
 
@@ -45,72 +49,78 @@ class LanguageReporterTest {
         unmockkStatic(Log::class)
     }
 
+    private fun user(createdAt: String, currency: String = "MXN") = User(
+        id = "1", email = "test@example.com", name = "Test",
+        createdAt = createdAt, defaultCurrency = currency
+    )
+
+    private fun given(language: String, lastLanguage: String?, currency: String, user: User) {
+        reporter.nowProvider = { Instant.parse("2026-12-22T18:00:00Z") }
+        reporter.currentLanguageProvider = { language }
+        reporter.currentCurrencyProvider = { currency }
+        every { mockStore.getLastReportedLanguage() } returns lastLanguage
+        every { mockStore.getCurrencySuggestedUserId() } returns null
+        every { mockAuthManager.currentUser } returns MutableStateFlow(user)
+    }
+
+    private fun captureBody(): CapturingSlot<Any> {
+        val body = slot<Any>()
+        coEvery { mockApiService.put<User>(any(), capture(body)) } returns oldAccount
+        return body
+    }
+
+    private val oldAccount = user("2025-01-10T12:00:00Z")
+    private val newAccount = user("2026-12-22T17:58:00.123456Z")
+
     @Test
-    fun `reportIfNeeded does not report if language and currency are identical to last reported`() = runTest {
-        reporter.currentLanguageProvider = { "en" }
-        reporter.currentCurrencyProvider = { "USD" }
-        every { mockStore.getLastReportedLanguage() } returns "en"
-        every { mockStore.getLastReportedCurrency() } returns "USD"
+    fun `does nothing when the language was already reported`() = runTest {
+        given("en", lastLanguage = "en", currency = "USD", user = oldAccount)
 
-        val reported = reporter.reportIfNeeded()
+        assertFalse(reporter.reportIfNeeded())
 
-        assertFalse(reported)
         coVerify(exactly = 0) { mockApiService.put<User>(any(), any()) }
     }
 
     @Test
-    fun `reportIfNeeded reports and updates store on language change`() = runTest {
-        reporter.currentLanguageProvider = { "en" }
-        reporter.currentCurrencyProvider = { "USD" }
-        every { mockStore.getLastReportedLanguage() } returns "es"
-        every { mockStore.getLastReportedCurrency() } returns "USD"
+    fun `changing the phone language never changes the account currency`() = runTest {
+        given("en", lastLanguage = "es", currency = "USD", user = oldAccount)
+        val body = captureBody()
 
-        val updatedUser = User(id = "1", email = "test@example.com", name = "Test", preferredLanguage = "en")
-        coEvery { mockApiService.put<User>(any(), any()) } returns updatedUser
+        assertTrue(reporter.reportIfNeeded())
 
-        val reported = reporter.reportIfNeeded()
-
-        assertTrue(reported)
-        coVerify(exactly = 1) { mockApiService.put<User>(any(), any()) }
-        coVerify(exactly = 1) { mockAuthManager.storeUser(updatedUser) }
+        assertFalse(body.captured.toString().contains("USD"), body.captured.toString())
         verify(exactly = 1) { mockStore.setLastReportedLanguage("en") }
-        verify(exactly = 1) { mockStore.setLastReportedCurrency("USD") }
+        verify(exactly = 0) { mockStore.setCurrencySuggestedUserId(any()) }
     }
 
     @Test
-    fun `reportIfNeeded reports and updates store on currency change`() = runTest {
-        reporter.currentLanguageProvider = { "en" }
-        reporter.currentCurrencyProvider = { "COP" }
-        every { mockStore.getLastReportedLanguage() } returns "en"
-        every { mockStore.getLastReportedCurrency() } returns "USD"
+    fun `suggests the phone currency once for a new account`() = runTest {
+        given("es", lastLanguage = "es", currency = "COP", user = newAccount)
+        val body = captureBody()
 
-        val updatedUser = User(id = "1", email = "test@example.com", name = "Test", preferredLanguage = "en")
-        coEvery { mockApiService.put<User>(any(), any()) } returns updatedUser
+        assertTrue(reporter.reportIfNeeded())
+        assertTrue(body.captured.toString().contains("COP"), body.captured.toString())
+        verify(exactly = 1) { mockStore.setCurrencySuggestedUserId("1") }
 
-        val reported = reporter.reportIfNeeded()
-
-        assertTrue(reported)
-        coVerify(exactly = 1) { mockApiService.put<User>(any(), any()) }
-        coVerify(exactly = 1) { mockAuthManager.storeUser(updatedUser) }
-        verify(exactly = 1) { mockStore.setLastReportedLanguage("en") }
-        verify(exactly = 1) { mockStore.setLastReportedCurrency("COP") }
+        every { mockStore.getCurrencySuggestedUserId() } returns "1"
+        assertFalse(reporter.reportIfNeeded())
     }
 
     @Test
-    fun `reportIfNeeded returns false and does not update store on network failure`() = runTest {
-        reporter.currentLanguageProvider = { "en" }
-        reporter.currentCurrencyProvider = { "USD" }
-        every { mockStore.getLastReportedLanguage() } returns "es"
-        every { mockStore.getLastReportedCurrency() } returns "USD"
+    fun `keeps the currency a new account already chose`() = runTest {
+        given("es", lastLanguage = "es", currency = "USD", user = newAccount.copy(defaultCurrency = "COP"))
 
+        assertFalse(reporter.reportIfNeeded())
+    }
+
+    @Test
+    fun `a failed report is retried next time`() = runTest {
+        given("en", lastLanguage = "es", currency = "USD", user = oldAccount)
         coEvery { mockApiService.put<User>(any(), any()) } throws RuntimeException("Network Error")
 
-        val reported = reporter.reportIfNeeded()
+        assertFalse(reporter.reportIfNeeded())
 
-        assertFalse(reported)
-        coVerify(exactly = 1) { mockApiService.put<User>(any(), any()) }
         coVerify(exactly = 0) { mockAuthManager.storeUser(any()) }
         verify(exactly = 0) { mockStore.setLastReportedLanguage(any()) }
-        verify(exactly = 0) { mockStore.setLastReportedCurrency(any()) }
     }
 }
