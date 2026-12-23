@@ -45,6 +45,9 @@ data class RecipeItem(
     var inventoryName: String? = null,
     var unit: String? = null,
     var unitCost: Double? = null,
+    /** Not editable here, but the save replaces the whole list, so both must be sent back. */
+    val capacity: Double? = null,
+    val bringToEvent: Boolean? = null,
     val type: InventoryType = InventoryType.INGREDIENT
 )
 
@@ -227,6 +230,8 @@ class ProductFormViewModel @Inject constructor(
                     inventoryName = pi.ingredientName,
                     unit = pi.unit,
                     unitCost = pi.unitCost,
+                    capacity = pi.capacity,
+                    bringToEvent = pi.bringToEvent,
                     type = pi.type ?: InventoryType.INGREDIENT
                 )
                 when (item.type) {
@@ -306,6 +311,8 @@ class ProductFormViewModel @Inject constructor(
                             productId = savedProduct.id,
                             inventoryId = item.inventoryId,
                             quantityRequired = item.quantityRequired,
+                            capacity = item.capacity,
+                            bringToEvent = item.bringToEvent,
                             createdAt = null
                         )
                     }
