@@ -179,7 +179,7 @@ public struct RequestsInboxView: View {
 
     private func a11yLabel(for request: PublicRequest) -> String {
         var parts = [request.displayName]
-        if let eventType = request.eventType { parts.append(eventType) }
+        if let eventType = request.eventType { parts.append(RequestsStrings.eventTypeLabel(eventType)) }
         parts.append(RequestsStrings.statusLabel(request.status))
         if !request.isRead { parts.append(RequestsStrings.unreadBadgeA11y) }
         return parts.joined(separator: ", ")

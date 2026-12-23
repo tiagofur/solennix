@@ -20,6 +20,10 @@ public struct InventoryFormView: View {
         Group {
             if viewModel.isLoading {
                 ProgressView()
+            } else if let loadError = viewModel.loadError {
+                FormLoadErrorView(message: loadError) {
+                    scoped?.start { await viewModel.loadData() }
+                }
             } else {
                 formContent
             }

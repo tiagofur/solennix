@@ -44,6 +44,13 @@ public final class CacheManager {
         markCacheUpdated(.clients)
     }
 
+    /// Saves part of the clients, keeping the others already saved. Events and
+    /// widgets take client names from here, so one page must not erase the rest.
+    public func cacheSomeClients(_ clients: [Client]) throws {
+        let ids = Set(clients.map(\.id))
+        try cacheClients(clients + getCachedClients().filter { !ids.contains($0.id) })
+    }
+
     /// Returns all cached clients, converted to `Client` value types.
     public func getCachedClients(maxAge: TimeInterval? = nil) throws -> [Client] {
         guard isCacheFresh(.clients, maxAge: maxAge) else { return [] }

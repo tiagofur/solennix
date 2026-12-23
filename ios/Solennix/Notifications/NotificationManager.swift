@@ -25,6 +25,10 @@ final class NotificationManager: NSObject, ObservableObject {
     /// navigation (#816).
     var isAuthorizedForNavigation: (() -> Bool)?
 
+    /// Route of a notification tapped before the session was confirmed.
+    /// `ContentView` takes it when the session resolves, or drops it.
+    @MainActor var routeAwaitingSession: Route?
+
     private override init() {
         super.init()
         observePaymentRegistrations()
@@ -399,9 +403,10 @@ extension NotificationManager: UNUserNotificationCenterDelegate {
     // Handle notifications when app is in foreground
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
-        return [.banner, .badge, .sound]
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .badge, .sound])
     }
 
     /// Whether a notification tap should navigate. Reads the injected auth
@@ -414,27 +419,46 @@ extension NotificationManager: UNUserNotificationCenterDelegate {
         isAuthorizedForNavigation?() ?? false
     }
 
-    // Handle notification tap
+    /// Hands over the route of a tap that came before the session was confirmed.
+    @MainActor
+    func takeRouteAwaitingSession() -> Route? {
+        defer { routeAwaitingSession = nil }
+        return routeAwaitingSession
+    }
+
+    /// Handle notification tap.
+    ///
+    /// Not the `async` variant: it calls UIKit's completion handler from a
+    /// background thread, and UIKit aborts the app when that happens.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse
-    ) async {
-        let userInfo = response.notification.request.content.userInfo
-        let action = response.actionIdentifier
-        // Only navigate if the user is authenticated. Deny when the closure is
-        // unset — a stale keychain token must not gate deep-link navigation (#816).
-        let canNavigate = await MainActor.run { self.isNavigationAllowed() }
-        guard canNavigate else { return }
-
-        if let route = routeFromNotification(userInfo: userInfo, actionIdentifier: action) {
-            await MainActor.run {
-                NotificationCenter.default.post(
-                    name: .spotlightNavigationRequested,
-                    object: nil,
-                    userInfo: ["route": route]
-                )
-            }
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let route = routeFromNotification(
+            userInfo: response.notification.request.content.userInfo,
+            actionIdentifier: response.actionIdentifier
+        )
+        nonisolated(unsafe) let finish = completionHandler
+        Task { @MainActor in
+            if let route { self.followTappedRoute(route) }
+            finish()
         }
+    }
+
+    /// Navigates only for an authenticated user (#816). A tap that opens the app
+    /// arrives while the session is still being restored: that route is kept.
+    @MainActor
+    func followTappedRoute(_ route: Route) {
+        guard isNavigationAllowed() else {
+            routeAwaitingSession = route
+            return
+        }
+        NotificationCenter.default.post(
+            name: .spotlightNavigationRequested,
+            object: nil,
+            userInfo: ["route": route]
+        )
     }
 
     nonisolated func routeFromNotification(userInfo: [AnyHashable: Any], actionIdentifier: String) -> Route? {

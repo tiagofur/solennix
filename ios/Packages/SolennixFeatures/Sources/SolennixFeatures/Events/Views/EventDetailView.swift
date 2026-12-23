@@ -471,13 +471,15 @@ public struct EventDetailView: View {
     // MARK: - Helpers
 
     private func formatDateShort(_ dateString: String) -> String {
-        guard let date = Date.fromServerDay(dateString) else { return dateString }
-        return date.formattedServerDay(style: "d MMM yyyy")
+        CommonFormatting.serverDay(dateString)
     }
 
     private func parseDateComponents(_ dateString: String) -> (month: String, day: String) {
         guard let date = Date.fromServerDay(dateString) else { return ("---", "--") }
-        return (date.formattedServerDay(style: "MMM"), date.formattedServerDay(style: "d"))
+        return (
+            date.formattedServerDay(style: "MMM", locale: FeatureL10n.locale),
+            date.formattedServerDay(style: "d", locale: FeatureL10n.locale)
+        )
     }
 
     private func tr(_ key: String, _ value: String) -> String {

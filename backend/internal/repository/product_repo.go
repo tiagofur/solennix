@@ -90,7 +90,7 @@ func (r *ProductRepo) GetAllPaginated(ctx context.Context, userID uuid.UUID, off
 	}
 
 	query := fmt.Sprintf(`SELECT id, user_id, name, category, base_price, recipe, image_url, is_active, show_on_public_profile, is_featured, staff_team_id, created_at, updated_at
-		FROM products WHERE user_id = $1 ORDER BY %s %s LIMIT $2 OFFSET $3`, sortCol, order)
+		FROM products WHERE user_id = $1 ORDER BY %s %s, id LIMIT $2 OFFSET $3`, sortCol, order)
 	rows, err := r.pool.Query(ctx, query, userID, limit, offset)
 	if err != nil {
 		return nil, 0, err

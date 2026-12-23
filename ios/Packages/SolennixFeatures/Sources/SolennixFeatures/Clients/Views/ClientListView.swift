@@ -37,7 +37,7 @@ public struct ClientListView: View {
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: 0) {
                     if viewModel.isShowingCachedData {
-                        CachedDataBanner()
+                        CachedDataBanner(text: FeatureL10n.text("common.cached_data", "Mostrando datos guardados"))
                     }
                     if !planLimitsManager.canCreateClient {
                         NavigationLink(value: Route.pricing) {
@@ -53,7 +53,8 @@ public struct ClientListView: View {
                         .padding(.top, Spacing.sm)
                     }
                 }
-                .background(SolennixColors.surfaceGrouped)
+                // Its own height only: by default it reaches the top and hides the title.
+                .background(SolennixColors.surfaceGrouped, ignoresSafeAreaEdges: [])
             }
             .refreshable { await viewModel.loadClients() }
             .toolbar {
@@ -314,6 +315,7 @@ public struct ClientListView: View {
                         } label: {
                             Label(tr("clients.delete.confirm", "Eliminar"), systemImage: "trash")
                         }
+                        .tint(SolennixColors.error)
 
                         NavigationLink(value: Route.clientForm(id: client.id)) {
                             Label(tr("clients.action.edit", "Editar"), systemImage: "pencil")
@@ -433,6 +435,7 @@ public struct ClientListView: View {
             // Line 2: pin + city
             if let city = client.city, !city.isEmpty {
                 Label(city, systemImage: "mappin")
+                    .labelStyle(.compact)
                     .font(.caption)
                     .foregroundStyle(SolennixColors.textSecondary)
                     .lineLimit(1)

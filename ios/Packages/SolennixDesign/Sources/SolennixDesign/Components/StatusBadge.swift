@@ -3,13 +3,16 @@ import SwiftUI
 /// Event status pill badge with colored background and text.
 public struct StatusBadge: View {
     let status: String
+    private let label: String?
 
-    public init(status: String) {
+    /// - Parameter label: Text in the user's language. Defaults to the Spanish name.
+    public init(status: String, label: String? = nil) {
         self.status = status.lowercased()
+        self.label = label
     }
 
     public var body: some View {
-        Text(displayLabel)
+        Text(label ?? displayLabel)
             .font(.caption)
             .fontWeight(.semibold)
             .lineLimit(1)

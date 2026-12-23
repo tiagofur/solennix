@@ -141,6 +141,7 @@ public struct RequestLinksView: View {
                                 } label: {
                                     Label(RequestsStrings.linkSwipeDelete, systemImage: "trash")
                                 }
+                                .tint(SolennixColors.error)
                             }
                             .swipeActions(edge: .leading, allowsFullSwipe: true) {
                                 Button {

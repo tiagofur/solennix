@@ -87,7 +87,7 @@ struct SidebarSplitLayout: View {
         .onChange(of: selectedSection) { _, _ in
             contentPath = NavigationPath()
         }
-        .onChange(of: pendingSpotlightRoute) { _, newRoute in
+        .onChange(of: pendingSpotlightRoute, initial: true) { _, newRoute in
             guard let route = newRoute else { return }
             contentPath = NavigationPath()
             Task { @MainActor in

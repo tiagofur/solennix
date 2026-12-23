@@ -28,6 +28,7 @@ public struct StaffFormView: View {
             notesSection
         }
         .solennixListStyle()
+        .accessibilityHidden(viewModel.loadError != nil)
         .scrollDismissesKeyboard(.interactively)
         .keyboardDoneToolbar()
         .navigationTitle(staffId != nil ? StaffStrings.editTitle : StaffStrings.newTitle)
@@ -70,6 +71,11 @@ public struct StaffFormView: View {
             Button(StaffStrings.discardChangesCancel, role: .cancel) {}
         }
         .overlay {
+            if let loadError = viewModel.loadError, let id = staffId {
+                FormLoadErrorView(message: loadError) {
+                    scoped?.start { await viewModel.loadStaff(id: id) }
+                }
+            }
             if viewModel.isLoading {
                 ProgressView(StaffStrings.loading)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

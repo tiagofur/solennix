@@ -411,6 +411,7 @@ public struct StaffListView: View {
             } label: {
                 Label(StaffStrings.deleteAction, systemImage: "trash")
             }
+            .tint(SolennixColors.error)
 
             NavigationLink(value: Route.staffForm(id: item.id)) {
                 Label(StaffStrings.edit, systemImage: "pencil")

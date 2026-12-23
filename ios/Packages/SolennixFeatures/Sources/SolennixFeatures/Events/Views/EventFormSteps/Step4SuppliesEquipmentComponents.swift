@@ -275,7 +275,7 @@ struct Step4EquipmentPickerRow: View {
                     .font(.body)
                     .foregroundStyle(SolennixColors.text)
 
-                Text(trf2("events.form.inventory.available_value_unit", "Disponible: %@ %@", String(format: "%.0f", item.currentStock), item.unit))
+                Text(trf2("events.form.inventory.available_value_unit", "Disponible: %@ %@", CommonFormatting.quantity(item.currentStock), item.unit))
                     .font(.caption)
                     .foregroundStyle(SolennixColors.textSecondary)
             }

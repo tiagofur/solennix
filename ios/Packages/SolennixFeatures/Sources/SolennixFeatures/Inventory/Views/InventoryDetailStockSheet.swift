@@ -20,7 +20,7 @@ struct InventoryStockAdjustmentSheet: View {
                         .font(.title3)
                         .fontWeight(.semibold)
 
-                    Text(InventoryStrings.stockActual(Int(item.currentStock), unit: item.unit))
+                    Text(InventoryStrings.stockActual(item.currentStock, unit: item.unit))
                         .font(.subheadline)
                         .foregroundStyle(SolennixColors.textSecondary)
 

@@ -280,7 +280,7 @@ struct EventDetailHeaderCard: View {
                     }
 
                     Button(action: onStatusTap) {
-                        StatusBadge(status: event.status.rawValue)
+                        StatusBadge(event.status)
                     }
                     .accessibilityHint(FeatureL10n.text("events.detail.tap_to_change_status", "Toca para cambiar el estado"))
                 }

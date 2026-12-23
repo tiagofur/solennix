@@ -237,7 +237,7 @@ public final class SearchViewModel {
                             id: item.id,
                             type: "inventory",
                             title: item.ingredientName,
-                            subtitle: "\(Int(item.currentStock)) \(item.unit)",
+                            subtitle: "\(CommonFormatting.quantity(item.currentStock)) \(item.unit)",
                             meta: item.type.rawValue.capitalized
                         )
                     }
@@ -286,9 +286,7 @@ public final class SearchViewModel {
     // MARK: - Helpers
 
     private func formatEventDate(_ dateString: String) -> String {
-        // Parse in UTC (fromServerDay), display in UTC — avoids day shift west of UTC.
-        guard let date = Date.fromServerDay(dateString) else { return dateString }
-        return date.formattedServerDay(style: "d MMM yyyy", locale: Locale(identifier: "es_MX"))
+        CommonFormatting.serverDay(dateString)
     }
 
     private func formatCurrency(_ value: Double) -> String {

@@ -62,7 +62,7 @@ struct InventoryStockStatusCard: View {
                 stock: stockFormatted,
                 unit: item.unit,
                 isLow: isLowStock,
-                minimum: item.minimumStock > 0 ? Int(item.minimumStock) : nil
+                minimum: item.minimumStock > 0 ? item.minimumStock : nil
             ))
 
             GeometryReader { geo in
@@ -111,7 +111,7 @@ struct InventoryStockStatusCard: View {
             Text(InventoryStrings.minimumShort)
                 .font(.caption)
                 .foregroundStyle(SolennixColors.textTertiary)
-            Text(InventoryStrings.minimumValue(Int(item.minimumStock), unit: item.unit))
+            Text(InventoryStrings.minimumValue(item.minimumStock, unit: item.unit))
                 .font(.subheadline)
                 .fontWeight(.medium)
                 .foregroundStyle(SolennixColors.textSecondary)

@@ -216,7 +216,7 @@ func (r *PublicRequestRepo) ListByOrganizer(ctx context.Context, organizerUserID
 	}
 
 	listQuery := fmt.Sprintf(
-		`SELECT %s FROM public_requests %s ORDER BY %s %s NULLS LAST LIMIT $%d OFFSET $%d`,
+		`SELECT %s FROM public_requests %s ORDER BY %s %s NULLS LAST, id LIMIT $%d OFFSET $%d`,
 		publicRequestFields, where, sortCol, order, n, n+1,
 	)
 	args = append(args, f.Limit, f.Offset)
