@@ -25,6 +25,7 @@ fun StepInventoryAndPersonnel(viewModel: EventFormViewModel) {
                 .padding(24.dp)
                 .verticalScroll(rememberScrollState())
         ) {
+            SuppliesSection(viewModel)
             Spacer(modifier = Modifier.height(32.dp))
             HorizontalDivider(color = SolennixTheme.colors.divider)
             Spacer(modifier = Modifier.height(32.dp))
