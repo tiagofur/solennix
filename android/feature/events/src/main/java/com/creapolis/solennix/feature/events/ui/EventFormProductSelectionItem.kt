@@ -46,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.creapolis.solennix.core.designsystem.component.DecimalField
 import com.creapolis.solennix.core.designsystem.component.SolennixTextField
 import com.creapolis.solennix.core.designsystem.component.adaptive.AdaptiveCenteredContent
 import com.creapolis.solennix.core.designsystem.theme.LocalIsWideScreen
@@ -68,9 +69,6 @@ fun ProductSelectionItem(
     currency: String = "MXN"
 ) {
     val product = availableProducts.find { it.id == item.productId } ?: return
-    var discountText by remember(item.id) {
-        mutableStateOf(if (item.discount > 0) formatDiscountClean(item.discount) else "")
-    }
     var showDeleteDialog by remember { mutableStateOf(false) }
     val effectivePrice = item.unitPrice - item.discount
     val lineTotal = effectivePrice * item.quantity
@@ -209,21 +207,13 @@ fun ProductSelectionItem(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                OutlinedTextField(
-                    value = discountText,
-                    onValueChange = { raw ->
-                        val normalized = raw.replace(',', '.')
-                        if (normalized.isEmpty() || normalized.matches(Regex("""^\d*\.?\d*$"""))) {
-                            discountText = normalized
-                            onDiscountChange(normalized.toDoubleOrNull() ?: 0.0)
-                        }
-                    },
-                    label = { Text(stringResource(R.string.events_form_products_discount)) },
-                    placeholder = { Text("0") },
+                DecimalField(
+                    value = item.discount,
+                    onValueChange = { onDiscountChange(it ?: 0.0) },
+                    label = stringResource(R.string.events_form_products_discount),
+                    stateKey = item.id,
+                    placeholder = "0",
                     modifier = Modifier.width(140.dp),
-                    singleLine = true,
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
-                    shape = MaterialTheme.shapes.small,
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(

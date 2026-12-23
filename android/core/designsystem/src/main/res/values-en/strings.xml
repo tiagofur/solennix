@@ -27,6 +27,7 @@
     <string name="payment_modal_title">Register Payment</string>
     <string name="payment_modal_confirm">Save Payment</string>
     <string name="payment_modal_amount">Amount</string>
+    <string name="payment_modal_amount_invalid">Enter an amount greater than 0. Example: 1,500.50</string>
     <string name="payment_modal_date">Payment Date</string>
     <string name="payment_modal_select_date_a11y">Select date</string>
     <string name="payment_modal_method">Payment Method</string>

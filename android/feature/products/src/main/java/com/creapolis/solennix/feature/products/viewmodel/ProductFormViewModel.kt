@@ -21,6 +21,7 @@ import com.creapolis.solennix.core.model.Plan
 import com.creapolis.solennix.core.model.Product
 import com.creapolis.solennix.core.model.ProductIngredient
 import com.creapolis.solennix.core.model.StaffTeam
+import com.creapolis.solennix.core.model.extensions.DecimalInput
 import com.creapolis.solennix.core.network.ApiService
 import com.creapolis.solennix.core.network.SolennixException
 import com.creapolis.solennix.core.network.get
@@ -122,7 +123,7 @@ class ProductFormViewModel @Inject constructor(
     var planLimitMessage by mutableStateOf<String?>(null)
 
     val isFormValid: Boolean
-        get() = name.isNotBlank() && category.isNotBlank() && basePrice.toDoubleOrNull() != null
+        get() = name.isNotBlank() && category.isNotBlank() && DecimalInput.parse(basePrice) != null
 
     init {
         loadData()
@@ -185,7 +186,7 @@ class ProductFormViewModel @Inject constructor(
             if (product != null) {
                 name = product.name
                 category = product.category
-                basePrice = product.basePrice.toString()
+                basePrice = DecimalInput.text(product.basePrice).ifEmpty { "0" }
                 imageUrl = product.imageUrl ?: ""
                 isActive = product.isActive
                 showOnPublicProfile = product.showOnPublicProfile
@@ -283,7 +284,7 @@ class ProductFormViewModel @Inject constructor(
                     userId = null,
                     name = name,
                     category = category,
-                    basePrice = basePrice.toDoubleOrNull() ?: 0.0,
+                    basePrice = DecimalInput.parse(basePrice) ?: 0.0,
                     recipe = null,
                     imageUrl = imageUrl.takeIf { it.isNotBlank() },
                     isActive = isActive,

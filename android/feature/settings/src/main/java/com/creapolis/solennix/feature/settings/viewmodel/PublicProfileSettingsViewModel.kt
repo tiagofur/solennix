@@ -19,6 +19,7 @@ import com.creapolis.solennix.core.model.PublicProfileServiceSelectionItem
 import com.creapolis.solennix.core.model.SetPublicProfileServicesRequest
 import com.creapolis.solennix.core.model.SolennixUrls
 import com.creapolis.solennix.core.model.User
+import com.creapolis.solennix.core.model.extensions.DecimalInput
 import com.creapolis.solennix.core.network.ApiService
 import com.creapolis.solennix.core.network.AuthManager
 import com.creapolis.solennix.core.network.Endpoints
@@ -478,7 +479,7 @@ class PublicProfileSettingsViewModel @Inject constructor(
                     PackageCreateRequest(
                         title = title,
                         description = newPackageDescription.trim().ifEmpty { null },
-                        fromPrice = newPackagePrice.trim().toDoubleOrNull(),
+                        fromPrice = DecimalInput.parse(newPackagePrice),
                         inclusions = inclusions.ifEmpty { null },
                         sortOrder = packages.size
                     )

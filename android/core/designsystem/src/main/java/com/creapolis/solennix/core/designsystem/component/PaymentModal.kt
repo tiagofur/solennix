@@ -12,7 +12,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,6 +35,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.rememberModalBottomSheetState
 import com.creapolis.solennix.core.designsystem.theme.Spacing
 import com.creapolis.solennix.core.designsystem.R
 import com.creapolis.solennix.core.designsystem.util.adaptiveSheetPadding
@@ -43,6 +46,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.math.roundToLong
+import com.creapolis.solennix.core.model.extensions.DecimalInput
 
 /**
  * How much a payment exceeds the event's balance, in cents precision; 0 when it
@@ -72,7 +76,8 @@ fun PaymentModal(
     val modalTitle = title ?: stringResource(R.string.payment_modal_title)
     val modalConfirmLabel = confirmLabel ?: stringResource(R.string.payment_modal_confirm)
     val prefillAmount = initialAmount ?: if (remaining > 0) remaining else null
-    var amount by remember { mutableStateOf(prefillAmount?.toString() ?: "") }
+    var amount by remember { mutableStateOf(DecimalInput.text(prefillAmount)) }
+    var amountHasError by remember { mutableStateOf(false) }
     var method by remember { mutableStateOf("cash") }
     var notes by remember { mutableStateOf("") }
     var paymentDate by remember { mutableStateOf(LocalDate.now().toString()) }
@@ -81,7 +86,8 @@ fun PaymentModal(
     var overpaidAmount by remember { mutableStateOf<Double?>(null) }
     val focusManager = LocalFocusManager.current
     val datePickerState = rememberDatePickerState(
-        initialSelectedDateMillis = System.currentTimeMillis()
+        // The picker works in UTC days; the current instant is already tomorrow in the evening.
+        initialSelectedDateMillis = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     )
 
     if (showDatePicker) {
@@ -137,9 +143,13 @@ fun PaymentModal(
         )
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ) {
         Column(
             modifier = Modifier
+                .verticalScroll(rememberScrollState())
                 .padding(adaptiveSheetPadding())
                 .fillMaxWidth()
         ) {
@@ -148,8 +158,16 @@ fun PaymentModal(
 
             OutlinedTextField(
                 value = amount,
-                onValueChange = { amount = it },
+                onValueChange = {
+                    amount = it
+                    amountHasError = false
+                },
                 label = { Text(stringResource(R.string.payment_modal_amount)) },
+                singleLine = true,
+                isError = amountHasError,
+                supportingText = if (amountHasError) {
+                    { Text(stringResource(R.string.payment_modal_amount_invalid)) }
+                } else null,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Decimal,
                     imeAction = ImeAction.Done
@@ -223,13 +241,11 @@ fun PaymentModal(
             PremiumButton(
                 text = modalConfirmLabel,
                 onClick = {
-                    val amt = amount.replace(",", ".").toDoubleOrNull()
-                    if (amt != null && amt > 0) {
-                        if (overpaymentExcess(amt, remaining) > 0) {
-                            overpaidAmount = amt
-                        } else {
-                            onConfirm(amt, method, notes, paymentDate)
-                        }
+                    val amt = DecimalInput.parse(amount)
+                    when {
+                        amt == null || amt <= 0 -> amountHasError = true
+                        overpaymentExcess(amt, remaining) > 0 -> overpaidAmount = amt
+                        else -> onConfirm(amt, method, notes, paymentDate)
                     }
                 },
                 modifier = Modifier.fillMaxWidth()

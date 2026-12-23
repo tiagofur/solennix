@@ -22,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
@@ -45,6 +46,7 @@ import com.creapolis.solennix.core.designsystem.component.adaptive.AdaptiveFormR
 import com.creapolis.solennix.core.designsystem.theme.SolennixTheme
 import com.creapolis.solennix.core.model.InventoryItem
 import com.creapolis.solennix.core.model.InventoryType
+import com.creapolis.solennix.core.model.extensions.DecimalInput
 import com.creapolis.solennix.core.model.extensions.asMXN
 import com.creapolis.solennix.core.network.UrlResolver
 import com.creapolis.solennix.feature.products.ProductStrings
@@ -617,12 +619,8 @@ private fun RecipeItemRow(
 ) {
     val colors = SolennixTheme.colors
     var showPicker by remember { mutableStateOf(false) }
-    var quantityText by remember(item.quantityRequired) {
-        mutableStateOf(
-            if (item.quantityRequired == item.quantityRequired.toLong().toDouble())
-                item.quantityRequired.toLong().toString()
-            else "%.1f".format(item.quantityRequired)
-        )
+    var quantityText by remember(item.id) {
+        mutableStateOf(DecimalInput.text(item.quantityRequired, maxFractionDigits = 6))
     }
 
     if (showPicker) {
@@ -699,9 +697,16 @@ private fun RecipeItemRow(
                         value = quantityText,
                         onValueChange = { newValue ->
                             quantityText = newValue
-                            newValue.toDoubleOrNull()?.let { onUpdateQuantity(it) }
+                            DecimalInput.parse(newValue)?.let { onUpdateQuantity(it) }
                         },
-                        modifier = Modifier.width(80.dp),
+                        isError = DecimalInput.parse(quantityText) == null,
+                        modifier = Modifier
+                            .width(80.dp)
+                            .onFocusChanged {
+                                if (!it.isFocused && DecimalInput.parse(quantityText) == null) {
+                                    quantityText = DecimalInput.text(item.quantityRequired, maxFractionDigits = 6)
+                                }
+                            },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         textStyle = MaterialTheme.typography.bodyMedium,
@@ -873,6 +878,7 @@ private fun InventoryPickerBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = colors.card
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {

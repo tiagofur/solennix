@@ -47,6 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.creapolis.solennix.core.designsystem.component.DecimalField
 import com.creapolis.solennix.core.designsystem.component.SolennixTextField
 import com.creapolis.solennix.core.designsystem.component.adaptive.AdaptiveCenteredContent
 import com.creapolis.solennix.core.designsystem.theme.LocalIsWideScreen
@@ -189,14 +190,6 @@ fun EditableExtraCard(
     onIncludeInChecklistChange: (Boolean) -> Unit,
     onRemove: () -> Unit,
 ) {
-    var costText by remember(extra.id) {
-        mutableStateOf(if (extra.cost > 0) formatDiscountClean(extra.cost) else "")
-    }
-    var priceText by remember(extra.id) {
-        mutableStateOf(if (extra.price > 0) formatDiscountClean(extra.price) else "")
-    }
-    val displayedPriceText = if (extra.excludeUtility) costText else priceText
-
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = SolennixTheme.colors.card),
@@ -235,41 +228,23 @@ fun EditableExtraCard(
             Spacer(modifier = Modifier.height(8.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = costText,
-                    onValueChange = { raw ->
-                        val normalized = raw.replace(',', '.')
-                        if (normalized.isEmpty() || normalized.matches(Regex("""^\d*\.?\d*$"""))) {
-                            costText = normalized
-                            onCostChange(normalized.toDoubleOrNull() ?: 0.0)
-                        }
-                    },
-                    label = { Text(stringResource(R.string.events_form_extras_cost)) },
-                    placeholder = { Text("0.00") },
+                DecimalField(
+                    value = extra.cost,
+                    onValueChange = { onCostChange(it ?: 0.0) },
+                    label = stringResource(R.string.events_form_extras_cost),
+                    stateKey = extra.id,
+                    placeholder = "0.00",
                     leadingIcon = { Text("$", color = SolennixTheme.colors.secondaryText) },
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.weight(1f),
                 )
-                OutlinedTextField(
-                    value = displayedPriceText,
-                    onValueChange = { raw ->
-                        if (!extra.excludeUtility) {
-                            val normalized = raw.replace(',', '.')
-                            if (normalized.isEmpty() || normalized.matches(Regex("""^\d*\.?\d*$"""))) {
-                                priceText = normalized
-                                onPriceChange(normalized.toDoubleOrNull() ?: 0.0)
-                            }
-                        }
-                    },
-                    label = { Text(stringResource(R.string.events_form_extras_price)) },
-                    placeholder = { Text("0.00") },
-                    leadingIcon = { Text("$", color = SolennixTheme.colors.secondaryText) },
+                DecimalField(
+                    value = if (extra.excludeUtility) extra.cost else extra.price,
+                    onValueChange = { onPriceChange(it ?: 0.0) },
+                    label = stringResource(R.string.events_form_extras_price),
+                    stateKey = extra.id,
                     enabled = !extra.excludeUtility,
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.small,
+                    placeholder = "0.00",
+                    leadingIcon = { Text("$", color = SolennixTheme.colors.secondaryText) },
                     modifier = Modifier.weight(1f),
                 )
             }

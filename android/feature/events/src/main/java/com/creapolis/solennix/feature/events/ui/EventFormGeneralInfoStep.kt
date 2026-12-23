@@ -253,6 +253,7 @@ fun StepGeneralInfo(viewModel: EventFormViewModel) {
 
         ModalBottomSheet(
             onDismissRequest = { showClientPicker = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = SolennixTheme.colors.background
         ) {
             Column(modifier = Modifier.padding(16.dp).fillMaxHeight(0.8f)) {

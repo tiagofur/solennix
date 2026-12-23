@@ -23,15 +23,6 @@ import androidx.compose.material3.LocalTextStyle
 import com.creapolis.solennix.core.designsystem.theme.SolennixTheme
 
 /**
- * Formato de display para el descuento por producto — paridad con iOS
- * que usa `%g`. Un entero se imprime sin el ".0" (2.0 → "2"), un decimal
- * se conserva tal cual (2.5 → "2.5"). Evita que el card muestre "2.0" al
- * abrir un producto con descuento redondo.
- */
-fun formatDiscountClean(value: Double): String =
-    if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
-
-/**
  * Numero tappable dentro de los steppers +/-. Al tocarlo abre el teclado
  * numerico y permite tipear directamente — evita decenas de clicks cuando
  * la cantidad es alta (100 platos, 200 personas).

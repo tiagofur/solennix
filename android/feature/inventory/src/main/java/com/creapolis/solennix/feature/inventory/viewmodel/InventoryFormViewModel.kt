@@ -12,6 +12,7 @@ import com.creapolis.solennix.core.data.repository.InventoryRepository
 import com.creapolis.solennix.core.model.InventoryItem
 import com.creapolis.solennix.core.model.InventoryType
 import com.creapolis.solennix.core.model.Plan
+import com.creapolis.solennix.core.model.extensions.DecimalInput
 import com.creapolis.solennix.core.network.AuthManager
 import com.creapolis.solennix.feature.inventory.InventoryStrings
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -58,15 +59,15 @@ class InventoryFormViewModel @Inject constructor(
         get() = limitCheckResult == null || limitCheckResult is LimitCheckResult.Error
 
     val isFormValid: Boolean
-        get() = ingredientName.isNotBlank() && currentStock.toDoubleOrNull() != null && minimumStock.toDoubleOrNull() != null && unit.isNotBlank()
+        get() = ingredientName.isNotBlank() && DecimalInput.parse(currentStock) != null && DecimalInput.parse(minimumStock) != null && unit.isNotBlank()
 
     val isDirty: Boolean
         get() = originalState.value?.let { original ->
             original.ingredientName != ingredientName ||
-            original.currentStock != currentStock.toDoubleOrNull() ||
-            original.minimumStock != minimumStock.toDoubleOrNull() ||
+            original.currentStock != DecimalInput.parse(currentStock) ||
+            original.minimumStock != DecimalInput.parse(minimumStock) ||
             original.unit != unit ||
-            original.unitCost != unitCost.toDoubleOrNull() ||
+            original.unitCost != DecimalInput.parse(unitCost) ||
             original.type != type
         } ?: (ingredientName.isNotBlank() || currentStock.isNotBlank() || minimumStock.isNotBlank() || unit.isNotBlank() || unitCost.isNotBlank())
 
@@ -119,10 +120,10 @@ class InventoryFormViewModel @Inject constructor(
                 val item = inventoryRepository.getInventoryItem(id)
                 if (item != null) {
                     ingredientName = item.ingredientName
-                    currentStock = item.currentStock.toString()
-                    minimumStock = item.minimumStock.toString()
+                    currentStock = DecimalInput.text(item.currentStock, maxFractionDigits = 6).ifEmpty { "0" }
+                    minimumStock = DecimalInput.text(item.minimumStock, maxFractionDigits = 6).ifEmpty { "0" }
                     unit = item.unit
-                    unitCost = item.unitCost?.toString() ?: ""
+                    unitCost = item.unitCost?.let { cost -> DecimalInput.text(cost, maxFractionDigits = 6).ifEmpty { "0" } } ?: ""
                     type = item.type
                     originalState.value = item.copy()
                 }
@@ -145,10 +146,10 @@ class InventoryFormViewModel @Inject constructor(
                     id = itemId ?: UUID.randomUUID().toString(),
                     userId = "", // Managed by backend
                     ingredientName = ingredientName,
-                    currentStock = currentStock.toDouble(),
-                    minimumStock = minimumStock.toDouble(),
+                    currentStock = DecimalInput.parse(currentStock) ?: return@launch,
+                    minimumStock = DecimalInput.parse(minimumStock) ?: return@launch,
                     unit = unit,
-                    unitCost = unitCost.toDoubleOrNull(),
+                    unitCost = DecimalInput.parse(unitCost),
                     lastUpdated = "", // Handled by backend
                     type = type
                 )

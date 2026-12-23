@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.creapolis.solennix.core.designsystem.component.DecimalField
 import com.creapolis.solennix.core.designsystem.theme.LocalIsWideScreen
 import com.creapolis.solennix.core.designsystem.theme.SolennixTheme
 import com.creapolis.solennix.core.model.EventSupply
@@ -229,12 +230,6 @@ private fun SupplyCard(
     currency: String = "MXN"
 ) {
     val isInteger = isIntegerSupplyUnit(supply.unit)
-    var qtyText by remember(supply.inventoryId, isInteger) {
-        mutableStateOf(
-            if (isInteger) supply.quantity.toInt().toString()
-            else if (supply.quantity > 0) "%.1f".format(supply.quantity) else ""
-        )
-    }
 
     Card(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -313,21 +308,14 @@ private fun SupplyCard(
                         )
                     }
                 } else {
-                    OutlinedTextField(
-                        value = qtyText,
-                        onValueChange = { raw ->
-                            val normalized = raw.replace(',', '.')
-                            if (normalized.isEmpty() || normalized.matches(Regex("""^\d*\.?\d*$"""))) {
-                                qtyText = normalized
-                                onQuantityChange(normalized.toDoubleOrNull() ?: 0.0)
-                            }
-                        },
-                        label = { Text(stringResource(R.string.events_form_inventory_quantity)) },
-                        placeholder = { Text("0.0") },
+                    DecimalField(
+                        value = supply.quantity,
+                        onValueChange = { onQuantityChange(it ?: 0.0) },
+                        label = stringResource(R.string.events_form_inventory_quantity),
+                        stateKey = supply.inventoryId,
+                        placeholder = "0.0",
+                        maxFractionDigits = 6,
                         modifier = Modifier.width(110.dp),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
-                        shape = MaterialTheme.shapes.small,
                     )
                 }
 

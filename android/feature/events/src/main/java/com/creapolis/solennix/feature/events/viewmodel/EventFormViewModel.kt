@@ -20,6 +20,7 @@ import com.creapolis.solennix.core.data.repository.StaffRepository
 import com.creapolis.solennix.core.data.repository.StaffTeamRepository
 import com.creapolis.solennix.core.designsystem.event.UiEvent
 import com.creapolis.solennix.core.model.*
+import com.creapolis.solennix.core.model.extensions.DecimalInput
 import com.creapolis.solennix.core.network.ApiService
 import com.creapolis.solennix.core.network.SolennixException
 import com.creapolis.solennix.core.network.get
@@ -450,7 +451,7 @@ class EventFormViewModel @Inject constructor(
             "fixed" -> DiscountType.FIXED
             else -> DiscountType.PERCENT
         }
-        discount = if (data.discountValue > 0) data.discountValue.toString() else "0"
+        discount = discountText(data.discountValue)
 
         if (data.numPeople > 0) {
             numPeople = data.numPeople.toString()
@@ -482,7 +483,7 @@ class EventFormViewModel @Inject constructor(
             if (client != null) onClientSelected(client)
         }
 
-        discount = source.discount.toString()
+        discount = discountText(source.discount)
         discountType = source.discountType
         requiresInvoice = source.requiresInvoice
         currency = source.currencyCode
@@ -569,7 +570,7 @@ class EventFormViewModel @Inject constructor(
                 location = event.location ?: ""
                 city = event.city ?: ""
                 notes = event.notes ?: ""
-                discount = event.discount.toString()
+                discount = discountText(event.discount)
                 discountType = event.discountType
                 requiresInvoice = event.requiresInvoice
                 taxRate = event.taxRate.toString()
@@ -956,17 +957,17 @@ class EventFormViewModel @Inject constructor(
                     serviceType = serviceType,
                     numPeople = numPeople.toIntOrNull() ?: 0,
                     status = status,
-                    discount = discount.toDoubleOrNull() ?: 0.0,
+                    discount = DecimalInput.parse(discount) ?: 0.0,
                     discountType = discountType,
                     requiresInvoice = requiresInvoice,
-                    taxRate = taxRate.toDoubleOrNull() ?: 0.0,
+                    taxRate = DecimalInput.parse(taxRate) ?: 0.0,
                     taxAmount = taxAmount,
                     totalAmount = total,
                     location = location,
                     city = city,
-                    depositPercent = depositPercent.toDoubleOrNull(),
-                    cancellationDays = cancellationDays.toDoubleOrNull(),
-                    refundPercent = refundPercent.toDoubleOrNull(),
+                    depositPercent = DecimalInput.parse(depositPercent),
+                    cancellationDays = DecimalInput.parse(cancellationDays),
+                    refundPercent = DecimalInput.parse(refundPercent),
                     notes = notes.ifBlank { null },
                     currency = currency
                 )
@@ -1049,3 +1050,6 @@ data class SelectedStaffAssignment(
     val status: String? = null
 )
 
+/** Text for the discount field, in the format [DecimalInput.parse] reads back unchanged. */
+private fun discountText(value: Double): String =
+    DecimalInput.text(value, maxFractionDigits = 6).ifEmpty { "0" }

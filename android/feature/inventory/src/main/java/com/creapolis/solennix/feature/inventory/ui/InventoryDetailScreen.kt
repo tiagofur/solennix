@@ -30,6 +30,7 @@ import com.creapolis.solennix.core.designsystem.theme.SolennixTheme
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.creapolis.solennix.core.model.InventoryType
+import com.creapolis.solennix.core.model.extensions.DecimalInput
 import com.creapolis.solennix.core.model.extensions.asMXN
 import com.creapolis.solennix.feature.inventory.InventoryStrings
 import com.creapolis.solennix.feature.inventory.viewmodel.InventoryDetailViewModel
@@ -114,13 +115,11 @@ fun InventoryDetailScreen(
             adjustmentValue = adjustmentValue,
             onValueChange = { adjustmentValue = it },
             onQuickAdjust = { delta ->
-                val current = adjustmentValue.toDoubleOrNull() ?: (uiState.item?.currentStock ?: 0.0)
-                adjustmentValue = (current + delta).coerceAtLeast(0.0).let {
-                    if (it == it.toLong().toDouble()) it.toLong().toString() else "%.1f".format(it)
-                }
+                val current = DecimalInput.parse(adjustmentValue) ?: (uiState.item?.currentStock ?: 0.0)
+                adjustmentValue = DecimalInput.text((current + delta).coerceAtLeast(0.0), maxFractionDigits = 6).ifEmpty { "0" }
             },
             onSave = {
-                adjustmentValue.toDoubleOrNull()?.let { viewModel.adjustStock(it) }
+                DecimalInput.parse(adjustmentValue)?.let { viewModel.adjustStock(it) }
             },
             onDismiss = { showAdjustSheet = false }
         )
@@ -143,9 +142,7 @@ fun InventoryDetailScreen(
                 actions = {
                     uiState.item?.let { item ->
                         IconButton(onClick = {
-                            adjustmentValue = item.currentStock.let {
-                                if (it == it.toLong().toDouble()) it.toLong().toString() else "%.1f".format(it)
-                            }
+                            adjustmentValue = DecimalInput.text(item.currentStock, maxFractionDigits = 6).ifEmpty { "0" }
                             showAdjustSheet = true
                         }) {
                             Icon(
@@ -304,9 +301,7 @@ fun InventoryDetailScreen(
                         // Adjust stock button
                         Button(
                             onClick = {
-                                adjustmentValue = item.currentStock.let {
-                                    if (it == it.toLong().toDouble()) it.toLong().toString() else "%.1f".format(it)
-                                }
+                                adjustmentValue = DecimalInput.text(item.currentStock, maxFractionDigits = 6).ifEmpty { "0" }
                                 showAdjustSheet = true
                             },
                             modifier = Modifier.fillMaxWidth(),
@@ -675,6 +670,7 @@ private fun StockAdjustmentSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = SolennixTheme.colors.card
     ) {
         Column(

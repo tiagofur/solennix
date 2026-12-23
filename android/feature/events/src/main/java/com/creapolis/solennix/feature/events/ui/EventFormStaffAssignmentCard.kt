@@ -61,6 +61,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.creapolis.solennix.core.designsystem.component.DecimalField
 import com.creapolis.solennix.core.designsystem.theme.SolennixTheme
 import com.creapolis.solennix.core.model.AssignmentStatus
 import com.creapolis.solennix.core.model.extensions.asMXN
@@ -83,9 +84,6 @@ internal fun StaffAssignmentCard(
     onStatusChange: (AssignmentStatus) -> Unit,
     onRemove: () -> Unit
 ) {
-    var feeText by remember(assignment.staffId) {
-        mutableStateOf(assignment.feeAmount?.let { "%.2f".format(it) } ?: "")
-    }
 
     val currentStatus = remember(assignment.status) {
         AssignmentStatus.fromString(assignment.status)
@@ -173,19 +171,13 @@ internal fun StaffAssignmentCard(
             Spacer(modifier = Modifier.height(12.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = feeText,
-                    onValueChange = { newValue ->
-                        feeText = newValue
-                        onFeeChange(newValue.replace(",", ".").toDoubleOrNull())
-                    },
-                    label = { Text(stringResource(R.string.events_form_staff_fee_optional)) },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal
-                    ),
-                    singleLine = true,
+                DecimalField(
+                    value = assignment.feeAmount,
+                    onValueChange = onFeeChange,
+                    label = stringResource(R.string.events_form_staff_fee_optional),
+                    stateKey = assignment.staffId,
+                    leadingIcon = { Text("$", color = SolennixTheme.colors.secondaryText) },
                     modifier = Modifier.weight(1f),
-                    prefix = { Text("$") }
                 )
                 OutlinedTextField(
                     value = assignment.roleOverride,

@@ -36,13 +36,14 @@ import com.creapolis.solennix.core.designsystem.component.SolennixTextField
 import com.creapolis.solennix.core.designsystem.component.adaptive.AdaptiveCenteredContent
 import com.creapolis.solennix.core.designsystem.theme.SolennixTheme
 import com.creapolis.solennix.core.model.DiscountType
+import com.creapolis.solennix.core.model.extensions.DecimalInput
 import com.creapolis.solennix.core.model.extensions.asCurrency
 import com.creapolis.solennix.feature.events.R
 import com.creapolis.solennix.feature.events.viewmodel.*
 
 @Composable
 fun StepSummary(viewModel: EventFormViewModel, isEditMode: Boolean) {
-    val depositPct = viewModel.depositPercent.toDoubleOrNull() ?: 0.0
+    val depositPct = DecimalInput.parse(viewModel.depositPercent) ?: 0.0
     val depositAmount = viewModel.total * depositPct / 100
 
     AdaptiveCenteredContent(maxWidth = 800.dp) {
@@ -206,7 +207,7 @@ fun StepSummary(viewModel: EventFormViewModel, isEditMode: Boolean) {
                     }
 
                     if (viewModel.requiresInvoice && viewModel.taxAmount > 0) {
-                        val rate = viewModel.taxRate.toDoubleOrNull() ?: 0.0
+                        val rate = DecimalInput.parse(viewModel.taxRate) ?: 0.0
                         SummaryRow(stringResource(R.string.events_form_summary_tax_value, String.format("%.0f", rate)), "+${viewModel.taxAmount.asCurrency(viewModel.currency)}")
                     }
 

@@ -143,7 +143,7 @@ class QuickQuoteViewModelPdfEncodingTest {
         vm.addExtra()
         val extraId = vm.uiState.value.extras.first().id
         vm.updateExtraDescription(extraId, "Flete")
-        vm.updateExtraCost(extraId, "250")
+        vm.updateExtraCost(extraId, 250.0)
         vm.updateExtraExcludeUtility(extraId, true)
         vm.updateNumPeople("40")
         vm.updateClientName("Ana")
