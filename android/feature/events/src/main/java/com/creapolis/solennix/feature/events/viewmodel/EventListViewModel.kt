@@ -48,10 +48,10 @@ private const val TAG = "EventListVM"
 
 /**
  * Ordering axis for the events list — mirrors iOS's `EventSortField` so the
- * three platforms expose the same 4 sort options (Fecha / Servicio /
- * Cliente / Total).
+ * platforms expose the same sort options. [UPCOMING] is the default and has no
+ * direction; the others (Fecha / Servicio / Cliente / Total) do.
  */
-enum class EventSortField { EVENT_DATE, SERVICE_TYPE, CLIENT_NAME, TOTAL_AMOUNT }
+enum class EventSortField { UPCOMING, EVENT_DATE, SERVICE_TYPE, CLIENT_NAME, TOTAL_AMOUNT }
 
 data class EventListUiState(
     val events: List<Event> = emptyList(),
@@ -62,9 +62,9 @@ data class EventListUiState(
     val selectedStatus: EventStatus? = null,
     val startDate: LocalDate? = null,
     val endDate: LocalDate? = null,
-    val sortField: EventSortField = EventSortField.EVENT_DATE,
+    val sortField: EventSortField = EventSortField.UPCOMING,
     /**
-     * DESC default for date + amount (newest / largest first — how
+     * Ignored by [EventSortField.UPCOMING]. DESC default for date + amount (newest / largest first — how
      * organizers scan their book). ASC default for strings (A→Z).
      */
     val sortAscending: Boolean = false,
@@ -120,7 +120,7 @@ class EventListViewModel @Inject constructor(
     private val _selectedStatus = MutableStateFlow<EventStatus?>(null)
     private val _startDate = MutableStateFlow<LocalDate?>(null)
     private val _endDate = MutableStateFlow<LocalDate?>(null)
-    private val _sortField = MutableStateFlow(EventSortField.EVENT_DATE)
+    private val _sortField = MutableStateFlow(EventSortField.UPCOMING)
     private val _sortAscending = MutableStateFlow(false)
     private val _isRefreshing = MutableStateFlow(false)
     private val _error = MutableStateFlow<String?>(null)
@@ -247,6 +247,7 @@ class EventListViewModel @Inject constructor(
         }
 
         val comparator: Comparator<Event> = when (sortField) {
+            EventSortField.UPCOMING -> return filtered.sortedWith(upcomingFirst(LocalDate.now()))
             EventSortField.EVENT_DATE -> compareBy {
                 // Parse to LocalDate so ISO datetime strings sort by calendar date,
                 // not lexicographically (issue #848). Unparseable dates sort last.
@@ -309,9 +310,12 @@ class EventListViewModel @Inject constructor(
      * Apply a sort axis. Re-selecting the active field flips the direction
      * (matches Web's sortable column behavior); a fresh field resets to
      * that field's natural default (DESC for date/amount, ASC for strings).
+     * [EventSortField.UPCOMING] has no direction, so re-selecting it keeps it.
      */
     fun applySort(field: EventSortField) {
-        if (_sortField.value == field) {
+        if (field == EventSortField.UPCOMING) {
+            _sortField.value = field
+        } else if (_sortField.value == field) {
             _sortAscending.value = !_sortAscending.value
         } else {
             _sortField.value = field
@@ -634,6 +638,23 @@ class EventListViewModel @Inject constructor(
             ApiError.Unauthorized -> tr(R.string.events_list_error_session_expired)
             else -> message ?: tr(R.string.events_list_error_sync)
         }
+    }
+}
+
+/**
+ * Today's and future events soonest first, then past ones most recent first.
+ * Within a day, by start time with untimed events last. Unparseable dates go
+ * to the end.
+ */
+internal fun upcomingFirst(today: LocalDate): Comparator<Event> = Comparator { a, b ->
+    val aDay = parseFlexibleDate(a.eventDate) ?: LocalDate.MIN
+    val bDay = parseFlexibleDate(b.eventDate) ?: LocalDate.MIN
+    val aIsPast = aDay < today
+    val bIsPast = bDay < today
+    when {
+        aIsPast != bIsPast -> if (aIsPast) 1 else -1
+        aDay != bDay -> if (aIsPast) bDay.compareTo(aDay) else aDay.compareTo(bDay)
+        else -> compareValuesBy(a, b, nullsLast<String>()) { it.startTime?.ifBlank { null } }
     }
 }
 

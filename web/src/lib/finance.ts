@@ -71,3 +71,8 @@ export const roundToCents = (amount: number): number => {
   return Math.round((Number(amount) || 0) * 100) / 100;
 };
 
+// How much a payment exceeds the event's balance, in cents precision; 0 when it
+// fits. A settled or overpaid event has no balance left, never a negative one.
+export const getOverpayment = (amount: number, balance: number): number =>
+  Math.max(0, roundToCents(roundToCents(amount) - roundToCents(Math.max(balance, 0))));
+

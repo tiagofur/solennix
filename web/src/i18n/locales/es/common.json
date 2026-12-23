@@ -258,6 +258,12 @@
     "balance": "Saldo",
     "amount_required": "Monto requerido",
     "amount_min_error": "El monto debe ser mayor a 0.",
+    "overpayment": {
+      "title": "El pago supera el saldo",
+      "message": "El saldo pendiente es de {{balance}}. Este pago lo supera por {{excess}}.",
+      "confirm": "Guardar de todos modos",
+      "correct": "Corregir monto"
+    },
     "reference_placeholder": "Ref. de pago...",
     "methods": {
       "cash": "Efectivo 💵",

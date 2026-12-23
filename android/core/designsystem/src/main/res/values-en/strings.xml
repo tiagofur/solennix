@@ -36,6 +36,10 @@
     <string name="payment_method_check">Check</string>
     <string name="payment_method_other">Other</string>
     <string name="payment_modal_notes_optional">Notes (Optional)</string>
+    <string name="payment_overpayment_title">Payment exceeds the balance</string>
+    <string name="payment_overpayment_message">The outstanding balance is %1$s. This payment exceeds it by %2$s.</string>
+    <string name="payment_overpayment_confirm">Save anyway</string>
+    <string name="payment_overpayment_correct">Correct amount</string>
     <string name="upgrade_view_plans">View plans</string>
     <string name="upgrade_expand_limit">Expand limit</string>
 

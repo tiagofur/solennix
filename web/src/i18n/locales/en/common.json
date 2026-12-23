@@ -258,6 +258,12 @@
     "balance": "Balance",
     "amount_required": "Amount required",
     "amount_min_error": "Amount must be greater than 0.",
+    "overpayment": {
+      "title": "Payment exceeds the balance",
+      "message": "The outstanding balance is {{balance}}. This payment exceeds it by {{excess}}.",
+      "confirm": "Save anyway",
+      "correct": "Correct amount"
+    },
     "reference_placeholder": "Payment ref...",
     "methods": {
       "cash": "Cash 💵",

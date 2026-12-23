@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@tests/customRender';
 import { MemoryRouter } from 'react-router-dom';
+import { addDays } from 'date-fns';
+import { localToday } from '../../lib/dateUtils';
 import { EventList } from './EventList';
 
 const mockNavigate = vi.fn();
@@ -296,6 +298,44 @@ describe('EventList', () => {
     fireEvent.click(screen.getByLabelText(/Limpiar/i));
 
     expect(searchInput.value).toBe('');
+  });
+
+  it('asks the server for upcoming first, with the local day, by default', () => {
+    renderPage();
+
+    expect(mockUseEventsPaginated).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sort: 'upcoming', today: localToday() }),
+    );
+    expect(screen.getByRole('button', { name: 'Próximos primero' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('columnheader', { name: /Fecha/i })).toHaveAttribute('aria-sort', 'none');
+  });
+
+  it('returns to upcoming first after sorting by a column', () => {
+    renderPage(['/events?sort=total_amount&order=asc&page=3']);
+
+    const button = screen.getByRole('button', { name: 'Próximos primero' });
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(button);
+
+    expect(mockUseEventsPaginated).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sort: 'upcoming', page: 1 }),
+    );
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('sorts filtered results upcoming first before paginating them', () => {
+    const on = (id: string, days: number) => ({ ...mockEvents[0], id, event_date: localToday(addDays(new Date(), days)) });
+    mockUseEventSearch.mockReturnValue({
+      data: [on('next-week', 7), on('today', 0), on('last-week', -7), on('yesterday', -1)],
+      isLoading: false,
+      isError: false,
+    });
+
+    renderPage(['/events?q=maria']);
+
+    const { data, initialSortKey } = mockUsePagination.mock.lastCall![0];
+    expect(data.map((e: { id: string }) => e.id)).toEqual(['today', 'next-week', 'yesterday', 'last-week']);
+    expect(initialSortKey).toBeUndefined();
   });
 
   it('updates server-side sort params when clicking sortable header without filters', () => {

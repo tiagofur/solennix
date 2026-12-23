@@ -22,6 +22,7 @@
       "to_aria": "Filter to date",
       "clear_aria": "Clear date filter"
     },
+    "sort_upcoming": "Upcoming first",
     "period": {
       "today": "Today",
       "week": "This week",

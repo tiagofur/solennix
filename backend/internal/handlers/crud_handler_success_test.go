@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+	"github.com/tiagofur/solennix-backend/internal/bizday"
 	"github.com/tiagofur/solennix-backend/internal/models"
 	"github.com/tiagofur/solennix-backend/internal/repository"
 )
@@ -1700,6 +1701,30 @@ func TestListClients_Success(t *testing.T) {
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d, body=%s", rr.Code, http.StatusOK, rr.Body.String())
+	}
+}
+
+func TestListEvents_Paginated_UpcomingFirst(t *testing.T) {
+	for name, tc := range map[string]struct{ query, wantToday string }{
+		"uses the client's day":          {"&today=2026-12-22", "2026-12-22"},
+		"falls back to the business day": {"", bizday.Today()},
+	} {
+		t.Run(name, func(t *testing.T) {
+			userID := uuid.New()
+			eventRepo := new(MockFullEventRepo)
+			eventRepo.On("GetUpcomingFirstPaginated", mock.Anything, userID, 10, 10, tc.wantToday).
+				Return([]models.Event{{ID: uuid.New(), UserID: userID}}, 11, nil)
+			h := newTestHandler(new(MockClientRepo), eventRepo, new(MockProductRepo), new(MockInventoryRepo), new(MockFullPaymentRepo), new(MockFullUserRepo))
+
+			req := makeReqWithUserID(http.MethodGet, "/api/events?page=2&limit=10&sort=upcoming"+tc.query, "", userID)
+			rr := httptest.NewRecorder()
+			h.ListEvents(rr, req)
+
+			if rr.Code != http.StatusOK {
+				t.Fatalf("status = %d, want %d, body=%s", rr.Code, http.StatusOK, rr.Body.String())
+			}
+			eventRepo.AssertExpectations(t)
+		})
 	}
 }
 

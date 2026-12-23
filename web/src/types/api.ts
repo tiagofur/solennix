@@ -5454,8 +5454,11 @@ export interface operations {
             query?: {
                 page?: number;
                 limit?: number;
+                /** @description event_date, created_at, total_amount, status, num_people or upcoming. Any other value sorts by event_date. "upcoming" lists today's and future events first (soonest first), then past ones (most recent first); within a day, by start time with untimed events last. It ignores order. Applies only to paginated requests. */
                 sort?: string;
                 order?: "asc" | "desc";
+                /** @description The client's local calendar day, used by sort=upcoming. Defaults to the current day in the server's business timezone. */
+                today?: string;
                 start?: string;
                 end?: string;
                 client_id?: string;

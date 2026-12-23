@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.SwapVert
@@ -48,6 +49,7 @@ fun SortBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = shouldSkipPartiallyExpanded())
     val options = listOf(
+        EventSortField.UPCOMING to R.string.events_list_sort_upcoming,
         EventSortField.EVENT_DATE to R.string.events_list_sort_date,
         EventSortField.SERVICE_TYPE to R.string.events_list_sort_service,
         EventSortField.CLIENT_NAME to R.string.events_list_sort_client,
@@ -88,7 +90,16 @@ fun SortBottomSheet(
                         else SolennixTheme.colors.primaryText,
                         fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal
                     )
-                    if (isActive) {
+                    if (field == EventSortField.UPCOMING) {
+                        // No direction to show: a check marks it as active.
+                        if (isActive) {
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = stringResource(R.string.events_list_sort_selected),
+                                tint = SolennixTheme.colors.primary
+                            )
+                        }
+                    } else if (isActive) {
                         Icon(
                             if (ascending) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
                             contentDescription = stringResource(if (ascending) R.string.events_list_sort_ascending else R.string.events_list_sort_descending),

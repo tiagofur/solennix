@@ -206,6 +206,14 @@ func (m *MockFullEventRepo) GetAllPaginated(ctx context.Context, userID uuid.UUI
 	return args.Get(0).([]models.Event), args.Int(1), args.Error(2)
 }
 
+func (m *MockFullEventRepo) GetUpcomingFirstPaginated(ctx context.Context, userID uuid.UUID, offset, limit int, today string) ([]models.Event, int, error) {
+	args := m.Called(ctx, userID, offset, limit, today)
+	if args.Get(0) == nil {
+		return nil, args.Int(1), args.Error(2)
+	}
+	return args.Get(0).([]models.Event), args.Int(1), args.Error(2)
+}
+
 func (m *MockFullEventRepo) GetByDateRange(ctx context.Context, userID uuid.UUID, start, end string) ([]models.Event, error) {
 	args := m.Called(ctx, userID, start, end)
 	if args.Get(0) == nil {

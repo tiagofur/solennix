@@ -96,8 +96,24 @@ var eventAllowedSortCols = []string{
 
 func (r *EventRepo) GetAllPaginated(ctx context.Context, userID uuid.UUID, offset, limit int, sortCol, order string) ([]models.Event, int, error) {
 	sortCol = safeSortColumn(sortCol, eventAllowedSortCols, "e.event_date")
-	order = safeSortOrder(order)
+	return r.getPage(ctx, userID, offset, limit, sortCol+" "+safeSortOrder(order))
+}
 
+// GetUpcomingFirstPaginated pages through every event with today's and future
+// ones first (soonest first), then past ones (most recent first). Within a day,
+// events go by start time and those without one come last. today is YYYY-MM-DD.
+func (r *EventRepo) GetUpcomingFirstPaginated(ctx context.Context, userID uuid.UUID, offset, limit int, today string) ([]models.Event, int, error) {
+	// The id keeps the order stable across pages when everything else ties.
+	return r.getPage(ctx, userID, offset, limit, `e.event_date < $4::date,
+		CASE WHEN e.event_date >= $4::date THEN e.event_date END ASC,
+		e.event_date DESC,
+		e.start_time ASC NULLS LAST,
+		e.id`, today)
+}
+
+// getPage runs the paginated list query. orderBy is interpolated, so it must
+// never contain user input; its values go in orderArgs, from $4 on.
+func (r *EventRepo) getPage(ctx context.Context, userID uuid.UUID, offset, limit int, orderBy string, orderArgs ...any) ([]models.Event, int, error) {
 	var total int
 	countQuery := `SELECT COUNT(*) FROM events WHERE user_id = $1`
 	if err := r.pool.QueryRow(ctx, countQuery, userID).Scan(&total); err != nil {
@@ -106,8 +122,8 @@ func (r *EventRepo) GetAllPaginated(ctx context.Context, userID uuid.UUID, offse
 
 	query := fmt.Sprintf(`SELECT %s, c.name as client_name, c.phone as client_phone
 		FROM events e LEFT JOIN clients c ON e.client_id = c.id
-		WHERE e.user_id = $1 ORDER BY %s %s LIMIT $2 OFFSET $3`, eventSelectFields, sortCol, order)
-	rows, err := r.pool.Query(ctx, query, userID, limit, offset)
+		WHERE e.user_id = $1 ORDER BY %s LIMIT $2 OFFSET $3`, eventSelectFields, orderBy)
+	rows, err := r.pool.Query(ctx, query, append([]any{userID, limit, offset}, orderArgs...)...)
 	if err != nil {
 		return nil, 0, err
 	}

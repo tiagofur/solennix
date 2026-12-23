@@ -52,6 +52,7 @@ import com.creapolis.solennix.core.designsystem.theme.SolennixTheme
 import com.creapolis.solennix.core.model.Event
 import com.creapolis.solennix.core.model.EventStatus
 import com.creapolis.solennix.core.model.InventoryItem
+import com.creapolis.solennix.core.model.extensions.asCurrency
 import com.creapolis.solennix.core.model.extensions.asCurrencyCompact
 import com.creapolis.solennix.core.model.extensions.parseFlexibleDate
 import com.creapolis.solennix.feature.dashboard.R
@@ -478,6 +479,7 @@ fun DashboardScreen(
             }
             PaymentModal(
                 remaining = pe.pendingAmount,
+                formatAmount = { it.asCurrency(pe.event.currencyCode) },
                 initialAmount = pe.pendingAmount.takeIf { it > 0 },
                 title = modalTitle,
                 confirmLabel = confirmLabel,

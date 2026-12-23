@@ -1,9 +1,11 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useForm } from "react-hook-form";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { localToday } from "@/lib/dateUtils";
-import { roundToCents } from "@/lib/finance";
+import { formatCurrency, getOverpayment, roundToCents } from "@/lib/finance";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 export interface PaymentFormData {
   amount: number;
@@ -18,6 +20,9 @@ interface PaymentFormFieldsProps {
   initialMethod?: string;
   initialNotes?: string;
   saldoAmount?: number;
+  /** The event's pending balance. A larger payment asks for confirmation before saving. */
+  balance: number;
+  currency?: string;
   submitLabel?: string;
   cancelLabel?: string;
   isSubmitting?: boolean;
@@ -31,6 +36,8 @@ export const PaymentFormFields: React.FC<PaymentFormFieldsProps> = ({
   initialMethod = "cash",
   initialNotes = "",
   saldoAmount,
+  balance,
+  currency,
   submitLabel,
   cancelLabel,
   isSubmitting = false,
@@ -52,6 +59,24 @@ export const PaymentFormFields: React.FC<PaymentFormFieldsProps> = ({
     },
   });
 
+  // Payment waiting for the user to confirm that it exceeds the balance.
+  const [overpayment, setOverpayment] = useState<PaymentFormData | null>(null);
+
+  const submit = (data: PaymentFormData) => {
+    const payment = { ...data, amount: roundToCents(Number(data.amount)) };
+    if (getOverpayment(payment.amount, balance) > 0) {
+      setOverpayment(payment);
+      return;
+    }
+    return onSubmit(payment);
+  };
+
+  const confirmOverpayment = () => {
+    if (!overpayment) return;
+    setOverpayment(null);
+    void onSubmit(overpayment);
+  };
+
   const finalSubmitLabel = submitLabel || t('payment.confirm');
   const finalCancelLabel = cancelLabel || t('action.cancel');
 
@@ -66,7 +91,7 @@ export const PaymentFormFields: React.FC<PaymentFormFieldsProps> = ({
   return (
     <div className="animate-in zoom-in-95 fade-in duration-300">
       <form
-        onSubmit={handleSubmit((data) => onSubmit({ ...data, amount: roundToCents(Number(data.amount)) }))}
+        onSubmit={handleSubmit(submit)}
         className="relative overflow-hidden"
       >
         <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none">
@@ -185,6 +210,23 @@ export const PaymentFormFields: React.FC<PaymentFormFieldsProps> = ({
           </button>
         </div>
       </form>
+      {/* Portaled: the payment modal is transformed and clips its content. */}
+      {createPortal(
+        <ConfirmDialog
+          open={overpayment !== null}
+          title={t('payment.overpayment.title')}
+          description={t('payment.overpayment.message', {
+            balance: formatCurrency(Math.max(balance, 0), currency),
+            excess: formatCurrency(getOverpayment(overpayment?.amount ?? 0, balance), currency),
+          })}
+          confirmText={t('payment.overpayment.confirm')}
+          cancelText={t('payment.overpayment.correct')}
+          variant="primary"
+          onConfirm={confirmOverpayment}
+          onCancel={() => setOverpayment(null)}
+        />,
+        document.body,
+      )}
     </div>
   );
 };

@@ -30,6 +30,12 @@ describe('eventService', () => {
     expect(api.get).toHaveBeenCalledWith('/events', { page: '3', limit: '15', sort: 'event_date', order: 'desc' });
   });
 
+  it('getPage sends the local day for the upcoming sort', async () => {
+    (api.get as any).mockResolvedValue({ data: [] });
+    await eventService.getPage({ page: 1, limit: 10, sort: 'upcoming', today: '2026-12-22' });
+    expect(api.get).toHaveBeenCalledWith('/events', { page: '1', limit: '10', sort: 'upcoming', today: '2026-12-22' });
+  });
+
   it('getByDateRange calls api.get with params', async () => {
     (api.get as any).mockResolvedValue([]);
     await eventService.getByDateRange('start', 'end');

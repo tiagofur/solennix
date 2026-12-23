@@ -371,6 +371,7 @@ fun EventDetailScreen(
             if (showPaymentModal) {
                 PaymentModal(
                     remaining = remaining,
+                    formatAmount = { it.asCurrency(event.currencyCode) },
                     initialAmount = paymentInitialAmount,
                     onDismiss = { showPaymentModal = false },
                     onConfirm = { amount, method, notes, date ->

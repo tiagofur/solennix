@@ -405,3 +405,8 @@ export interface PaginationParams {
     search?: string
 }
 
+/** Events also accept `sort: 'upcoming'`, resolved against the user's local day. */
+export interface EventPaginationParams extends PaginationParams {
+    today?: string
+}
+

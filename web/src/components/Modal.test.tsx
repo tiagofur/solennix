@@ -183,4 +183,25 @@ describe('Modal', () => {
     );
     expect(document.activeElement).toBe(screen.getByLabelText('reason'));
   });
+
+  it('Escape closes only the topmost of two open modals', () => {
+    const closeBottom = vi.fn();
+    const closeTop = vi.fn();
+    const both = (topOpen: boolean) => (
+      <>
+        <Modal {...defaultProps} onClose={closeBottom} />
+        <Modal {...defaultProps} title="Top" isOpen={topOpen} onClose={closeTop} />
+      </>
+    );
+    const { rerender } = render(both(false));
+    rerender(both(true));
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(closeTop).toHaveBeenCalledTimes(1);
+    expect(closeBottom).not.toHaveBeenCalled();
+
+    rerender(both(false));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(closeBottom).toHaveBeenCalledTimes(1);
+  });
 });

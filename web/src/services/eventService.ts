@@ -1,5 +1,5 @@
 import { api } from '../lib/api';
-import { Event, EventInsert, EventUpdate, EventEquipment, EventSupply, EquipmentConflict, EquipmentSuggestion, SupplySuggestion, PaginatedResponse, PaginationParams } from '../types/entities';
+import { Event, EventInsert, EventUpdate, EventEquipment, EventSupply, EquipmentConflict, EquipmentSuggestion, SupplySuggestion, PaginatedResponse, EventPaginationParams } from '../types/entities';
 import type { components, operations } from '../types/api';
 
 // Helper for type safety on joined data
@@ -47,12 +47,13 @@ export const eventService = {
     return api.get<EventWithClient[]>('/events');
   },
 
-  async getPage(params: PaginationParams = {}): Promise<PaginatedResponse<EventWithClient>> {
+  async getPage(params: EventPaginationParams = {}): Promise<PaginatedResponse<EventWithClient>> {
     return api.get<PaginatedResponse<EventWithClient>>('/events', {
       page: String(params.page ?? 1),
       limit: String(params.limit ?? 20),
       ...(params.sort && { sort: params.sort }),
       ...(params.order && { order: params.order }),
+      ...(params.today && { today: params.today }),
     });
   },
 

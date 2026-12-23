@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/tiagofur/solennix-backend/internal/bizday"
 	"github.com/tiagofur/solennix-backend/internal/financial"
 	"github.com/tiagofur/solennix-backend/internal/i18n"
 	"github.com/tiagofur/solennix-backend/internal/middleware"
@@ -296,12 +297,17 @@ func (h *CRUDHandler) DeleteClient(w http.ResponseWriter, r *http.Request) {
 // EVENTS
 // ===================
 
+// eventSortUpcoming is not a column: it lists today's and future events first
+// and has no direction, so ListEvents routes it to its own query.
+const eventSortUpcoming = "upcoming"
+
 var eventSortAllowlist = map[string]string{
-	"event_date":   "e.event_date",
-	"created_at":   "e.created_at",
-	"total_amount": "e.total_amount",
-	"status":       "e.status",
-	"num_people":   "e.num_people",
+	eventSortUpcoming: eventSortUpcoming,
+	"event_date":      "e.event_date",
+	"created_at":      "e.created_at",
+	"total_amount":    "e.total_amount",
+	"status":          "e.status",
+	"num_people":      "e.num_people",
 }
 
 func (h *CRUDHandler) ListEvents(w http.ResponseWriter, r *http.Request) {
@@ -366,7 +372,23 @@ func (h *CRUDHandler) ListEvents(w http.ResponseWriter, r *http.Request) {
 	params := parsePaginationParams(r, eventSortAllowlist, "e.event_date")
 	if params != nil {
 		offset := (params.Page - 1) * params.Limit
-		events, total, err := h.eventRepo.GetAllPaginated(r.Context(), userID, offset, params.Limit, params.Sort, params.Order)
+		var events []models.Event
+		var total int
+		var err error
+		if params.Sort == eventSortUpcoming {
+			// The client sends its own calendar day; the business day is the fallback.
+			today, dateErr := normalizeDateParam(r.URL.Query().Get("today"))
+			if dateErr != nil {
+				writeCRUDI18nError(w, r, http.StatusBadRequest, "crud.invalid_today")
+				return
+			}
+			if today == "" {
+				today = bizday.Today()
+			}
+			events, total, err = h.eventRepo.GetUpcomingFirstPaginated(r.Context(), userID, offset, params.Limit, today)
+		} else {
+			events, total, err = h.eventRepo.GetAllPaginated(r.Context(), userID, offset, params.Limit, params.Sort, params.Order)
+		}
 		if err != nil {
 			writeCRUDI18nError(w, r, http.StatusInternalServerError, "crud.fetch_events_failed")
 			return
