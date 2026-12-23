@@ -23,6 +23,7 @@ object DecimalInput {
      * "1,500", "1,500.50" and "1.500,50" are thousands; "12,5" is a decimal. A lone
      * separator followed by exactly three digits is ambiguous, so the format decides:
      * "1,500" is 1500 in Mexico and 1.5 where the comma is the decimal separator.
+     * Thousands must come in groups of three, so a slip such as "1.5.0" is rejected.
      * Returns null when the text is not a number.
      */
     fun parse(text: String, locale: Locale = APP_FORMAT): Double? {
@@ -43,10 +44,17 @@ object DecimalInput {
             }
         }
 
-        val normalized = cleaned.filterNot { it == other }
-        if (isGrouping) return normalized.filterNot { it == last }.toDoubleOrNull()
-        if (normalized.count { it == last } != 1) return null
-        return normalized.replace(last, '.').toDoubleOrNull()
+        if (isGrouping) {
+            return if (hasThousandsGroups(cleaned, last)) cleaned.filterNot { it == last }.toDoubleOrNull() else null
+        }
+        val whole = cleaned.substringBeforeLast(last)
+        if (last in whole || (other in whole && !hasThousandsGroups(whole, other))) return null
+        return cleaned.filterNot { it == other }.replace(last, '.').toDoubleOrNull()
+    }
+
+    private fun hasThousandsGroups(text: String, separator: Char): Boolean {
+        val groups = text.removePrefix("-").split(separator)
+        return groups.first().length in 1..3 && groups.drop(1).all { it.length == 3 }
     }
 
     /**

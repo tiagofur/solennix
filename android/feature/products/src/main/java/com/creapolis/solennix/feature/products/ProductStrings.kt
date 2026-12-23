@@ -148,7 +148,7 @@ object ProductStrings {
     
     val deleteCancel: String get() = getString(R.string.products_cancel)
     val deleteConfirm: String get() = getString(R.string.products_confirm_delete)
-    fun deleteDescription(name: String): String = getString(R.string.products_delete_message)
+    fun deleteDescription(name: String): String = getString(R.string.products_list_delete_message, name)
 
     val productDeleted: String get() = getString(R.string.products_product_deleted)
     val deleteFailed: String get() = getString(R.string.products_delete_failed)

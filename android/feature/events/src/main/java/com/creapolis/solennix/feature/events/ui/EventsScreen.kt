@@ -127,7 +127,8 @@ fun EventsScreen(
     onSearchClick: (() -> Unit)? = null,
     onUpgradeClick: () -> Unit = {},
     onCreateEventClick: (LocalDate) -> Unit = {},
-    showBackButton: Boolean = true
+    showBackButton: Boolean = true,
+    initialViewMode: EventViewMode = EventViewMode.LIST
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -137,8 +138,8 @@ fun EventsScreen(
     val exportCsvSubject = stringResource(R.string.events_list_export_csv_subject)
     val exportCsvChooser = stringResource(R.string.events_list_export_csv_chooser)
 
-    // View mode state - defaults to LIST, no persistence
-    var viewMode by remember { mutableStateOf(EventViewMode.LIST) }
+    // View mode state - no persistence
+    var viewMode by remember { mutableStateOf(initialViewMode) }
 
     // Calendar-specific state
     var currentMonth by remember { mutableStateOf(YearMonth.now()) }

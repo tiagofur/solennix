@@ -8,6 +8,7 @@ import com.creapolis.solennix.core.model.ShoppingIngredient
 import com.creapolis.solennix.core.network.Endpoints
 import com.creapolis.solennix.core.network.post
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** What the event's products need from the kitchen, for the shopping list. */
@@ -19,6 +20,11 @@ sealed interface ShoppingIngredientsState {
 
 fun EventDetailViewModel.loadShoppingIngredients(products: List<EventProduct>) {
     shoppingJob?.cancel()
+    // Without the supplies the list would look complete when it is not.
+    if (suppliesFailed) {
+        _shoppingIngredients.value = ShoppingIngredientsState.Failed
+        return
+    }
     shoppingJob = viewModelScope.launch {
         val productIds = products.map { it.productId }.filter { it.isNotEmpty() }.distinct()
         if (productIds.isEmpty()) {
@@ -35,5 +41,24 @@ fun EventDetailViewModel.loadShoppingIngredients(products: List<EventProduct>) {
         } catch (_: Exception) {
             ShoppingIngredientsState.Failed
         }
+    }
+}
+
+/** Downloads again everything the shopping list shows: the event's items, its supplies and the recipes. */
+fun EventDetailViewModel.retryShoppingList() {
+    shoppingJob?.cancel()
+    _shoppingIngredients.value = ShoppingIngredientsState.Loading
+    shoppingJob = viewModelScope.launch {
+        loadEquipmentAndSupplies()
+        if (!suppliesFailed) {
+            try {
+                eventRepository.syncEventItems(eventId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // The products already on the phone are used instead
+            }
+        }
+        loadShoppingIngredients(eventRepository.getEventProducts(eventId).first())
     }
 }

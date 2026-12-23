@@ -45,6 +45,7 @@ import com.creapolis.solennix.feature.events.R
 import com.creapolis.solennix.feature.events.viewmodel.EventDetailViewModel
 import com.creapolis.solennix.feature.events.viewmodel.ShoppingIngredientsState
 import com.creapolis.solennix.feature.events.viewmodel.loadShoppingIngredients
+import com.creapolis.solennix.feature.events.viewmodel.retryShoppingList
 import com.creapolis.solennix.core.designsystem.R as DesignSystemR
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -108,7 +109,7 @@ fun EventShoppingListScreen(
                     CircularProgressIndicator()
                 }
                 ShoppingIngredientsState.Failed -> ShoppingIngredientsError(
-                    onRetry = { viewModel.loadShoppingIngredients(uiState.products) }
+                    onRetry = viewModel::retryShoppingList
                 )
                 is ShoppingIngredientsState.Loaded -> if (state.ingredients.isNotEmpty()) {
                     ShoppingIngredientsSection(state.ingredients, currencyCode)

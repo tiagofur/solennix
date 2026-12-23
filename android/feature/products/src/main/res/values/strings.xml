@@ -14,6 +14,7 @@
     <string name="products_inactive">Inactivo</string>
     <string name="products_delete_title">Eliminar producto</string>
     <string name="products_delete_message">¿Estás seguro de que deseas eliminar este producto? Esta acción no se puede deshacer.</string>
+    <string name="products_list_delete_message">Se eliminará \"%1$s\". Podrás deshacerlo durante unos segundos.</string>
     <string name="products_cancel">Cancelar</string>
     <string name="products_confirm_delete">Eliminar</string>
     <string name="products_base_price">Precio Base</string>
