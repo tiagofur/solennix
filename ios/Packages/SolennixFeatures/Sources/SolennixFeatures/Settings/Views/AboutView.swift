@@ -65,6 +65,7 @@ public struct AboutView: View {
 
             Text(tr("settings.about.subtitle", "Gestión de eventos simplificada"))
                 .font(.subheadline)
+                .multilineTextAlignment(.center)
                 .foregroundStyle(SolennixColors.textSecondary)
         }
         .padding(.vertical, Spacing.lg)
@@ -84,19 +85,12 @@ public struct AboutView: View {
     }
 
     private func infoRow(label: String, value: String, isLink: Bool = false) -> some View {
-        HStack {
+        AdaptiveValueRow {
             Text(label)
                 .foregroundStyle(SolennixColors.textSecondary)
-
-            Spacer()
-
-            if isLink {
-                Text(value)
-                    .foregroundStyle(SolennixColors.primary)
-            } else {
-                Text(value)
-                    .foregroundStyle(SolennixColors.text)
-            }
+        } value: {
+            Text(value)
+                .foregroundStyle(isLink ? SolennixColors.primary : SolennixColors.text)
         }
         .font(.subheadline)
     }

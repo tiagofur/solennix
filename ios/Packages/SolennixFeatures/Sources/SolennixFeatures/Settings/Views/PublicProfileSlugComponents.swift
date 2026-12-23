@@ -73,32 +73,48 @@ private struct PublicProfileShareBlock: View {
                 .foregroundStyle(SolennixColors.textSecondary)
                 .textSelection(.enabled)
 
-            HStack(spacing: Spacing.md) {
-                ShareLink(item: shareURL) {
-                    Label(
-                        FeatureL10n.text("settings.public_profile.share", "Compartir"),
-                        systemImage: "square.and.arrow.up"
-                    )
-                    .font(.subheadline.weight(.medium))
-                }
-                .buttonStyle(.bordered)
-
-                Button {
-                    UIPasteboard.general.string = shareURL
-                    viewModel.markCopied()
-                } label: {
-                    Label(
-                        viewModel.didCopyShareURL
-                            ? FeatureL10n.text("settings.public_profile.copied", "¡Copiado!")
-                            : FeatureL10n.text("settings.public_profile.copy", "Copiar"),
-                        systemImage: viewModel.didCopyShareURL
-                            ? "checkmark"
-                            : "doc.on.doc"
-                    )
-                    .font(.subheadline.weight(.medium))
-                }
-                .buttonStyle(.bordered)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.md) { shareButtons }
+                VStack(alignment: .leading, spacing: Spacing.sm) { shareButtons }
             }
         }
+    }
+
+    @ViewBuilder
+    private var shareButtons: some View {
+        ShareLink(item: shareURL) {
+            buttonLabel(
+                FeatureL10n.text("settings.public_profile.share", "Compartir"),
+                systemImage: "square.and.arrow.up"
+            )
+        }
+        .buttonStyle(.bordered)
+
+        Button {
+            UIPasteboard.general.string = shareURL
+            viewModel.markCopied()
+        } label: {
+            buttonLabel(
+                viewModel.didCopyShareURL
+                    ? FeatureL10n.text("settings.public_profile.copied", "¡Copiado!")
+                    : FeatureL10n.text("settings.public_profile.copy", "Copiar"),
+                systemImage: viewModel.didCopyShareURL
+                    ? "checkmark"
+                    : "doc.on.doc"
+            )
+        }
+        .buttonStyle(.bordered)
+    }
+
+    /// Not a `Label`: at accessibility sizes it breaks the word ("Com-partir").
+    private func buttonLabel(_ title: String, systemImage: String) -> some View {
+        HStack(spacing: Spacing.xs) {
+            Image(systemName: systemImage)
+                .accessibilityHidden(true)
+            Text(title)
+                .lineLimit(1)
+                .fixedSize()
+        }
+        .font(.subheadline.weight(.medium))
     }
 }

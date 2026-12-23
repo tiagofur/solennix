@@ -13,6 +13,7 @@ public struct EventListView: View {
 
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .caption) private var metadataIconWidth: CGFloat = 20
     @Environment(\.apiClient) private var apiClient
     @Environment(CacheManager.self) private var cacheManager: CacheManager?
     @Environment(ToastManager.self) private var toastManager
@@ -138,6 +139,9 @@ public struct EventListView: View {
                         .padding(.top, Spacing.sm)
                     }
                 }
+                // Opaque: the cards scroll under this bar and showed between
+                // the chips.
+                .background(SolennixColors.surfaceGrouped)
             }
             .refreshable {
                 await viewModel.refresh()
@@ -878,29 +882,40 @@ public struct EventListView: View {
     /// One metadata row: location (if available) + people count, same `.caption` style.
     @ViewBuilder
     private func metadataRow(_ event: Event) -> some View {
-        let layout = dynamicTypeSize >= .accessibility1
+        let stacked = dynamicTypeSize >= .accessibility1
+        let layout = stacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
             : AnyLayout(HStackLayout(spacing: Spacing.sm))
+        // Not `Label`s: at accessibility sizes they indent each text differently,
+        // cut the location, and lose the text when it has a fixed size.
         layout {
             if let location = event.location, !location.isEmpty {
                 let displayLocation = [location, event.city]
                     .compactMap { $0 }
                     .filter { !$0.isEmpty }
                     .joined(separator: ", ")
-                Label(displayLocation, systemImage: "mappin")
-                    .font(.caption)
-                    .foregroundStyle(SolennixColors.textSecondary)
-                    .lineLimit(1)
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+                    Image(systemName: "mappin")
+                        .frame(width: stacked ? metadataIconWidth : nil)
+                        .accessibilityHidden(true)
+                    Text(displayLocation)
+                        .lineLimit(stacked ? nil : 1)
+                        .fixedSize(horizontal: false, vertical: stacked)
+                }
+                .font(.caption)
+                .foregroundStyle(SolennixColors.textSecondary)
             }
 
-            Label(
-                FeatureL10n.plural("events.list.people_count", "%lld people", count: event.numPeople),
-                systemImage: "person.2"
-            )
+            HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
+                Image(systemName: "person.2")
+                    .frame(width: stacked ? metadataIconWidth : nil)
+                    .accessibilityHidden(true)
+                Text(FeatureL10n.plural("events.list.people_count", "%lld people", count: event.numPeople))
+                    .lineLimit(1)
+                    .fixedSize()
+            }
             .font(.caption)
             .foregroundStyle(SolennixColors.textSecondary)
-            .lineLimit(1)
-            .fixedSize()
         }
     }
 

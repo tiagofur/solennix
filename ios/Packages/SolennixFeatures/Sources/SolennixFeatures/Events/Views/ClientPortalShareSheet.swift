@@ -263,7 +263,7 @@ public struct ClientPortalShareSheet: View {
                     if viewModel.isBusy {
                         ProgressView().tint(SolennixColors.error)
                     } else {
-                        Image(systemName: "link.badge.minus")
+                        Image(systemName: "minus.circle")
                     }
                     Text(ClientPortalShareStrings.disable)
                         .fontWeight(.medium)

@@ -267,7 +267,10 @@ public struct LoginView: View {
                         .font(.body)
                         .fontWeight(.medium)
                         .foregroundStyle(SolennixColors.text)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                 }
+                .padding(.horizontal, Spacing.md)
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 50)
                 .background(SolennixColors.surface)
@@ -287,15 +290,22 @@ public struct LoginView: View {
         NavigationLink {
             RegisterView()
         } label: {
-            HStack(spacing: Spacing.xs) {
-                Text(AuthStrings.loginNoAccount)
-                    .foregroundStyle(SolennixColors.textSecondary)
-                Text(AuthStrings.loginCreateAccount)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(SolennixColors.primary)
+            // One line when it fits; at large text sizes, one below the other.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Spacing.xs) { registerLinkTexts }
+                VStack(spacing: Spacing.xs) { registerLinkTexts }
             }
             .font(.body)
         }
+    }
+
+    @ViewBuilder
+    private var registerLinkTexts: some View {
+        Text(AuthStrings.loginNoAccount)
+            .foregroundStyle(SolennixColors.textSecondary)
+        Text(AuthStrings.loginCreateAccount)
+            .fontWeight(.semibold)
+            .foregroundStyle(SolennixColors.primary)
     }
 
     // MARK: - Error Banner

@@ -533,10 +533,15 @@ public struct SettingsView: View {
     // MARK: - Plan Row
 
     private var planRow: some View {
-        HStack {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
+            : AnyLayout(HStackLayout())
+        return layout {
             Label(SettingsStrings.actionManagePlan, systemImage: "star")
 
-            Spacer()
+            if !dynamicTypeSize.isAccessibilitySize {
+                Spacer()
+            }
 
             if let user = viewModel.user {
                 PlanBadge(plan: user.plan)

@@ -120,7 +120,7 @@ public struct InventoryListView: View {
             }
             .task {
                 viewModel.setCacheManager(cacheManager)
-                await viewModel.loadItems()
+                await viewModel.loadItems(keepingPages: true)
                 await planLimitsManager.checkLimits()
             }
             .viewScopedTask(scoped: $scoped)

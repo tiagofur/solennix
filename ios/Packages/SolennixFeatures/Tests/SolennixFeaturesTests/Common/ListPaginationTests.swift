@@ -23,14 +23,17 @@ final class ListPaginationTests: XCTestCase {
         try await super.tearDown()
     }
 
-    /// 45 rows served in pages of 20.
-    private func serve(_ row: @escaping (Int) -> [String: Any]) {
+    /// Serves rows like the API does: honours `page` and `limit` (100 at most).
+    private func serve(total: Int = 45, _ row: @escaping (Int) -> [String: Any]) {
         MockURLProtocol.requestHandler = { request in
             let query = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems ?? []
-            let page = Int(query.first { $0.name == "page" }?.value ?? "1") ?? 1
-            let ids = ((page - 1) * 20)..<min(page * 20, 45)
+            let value = { (name: String) in query.first { $0.name == name }?.value.flatMap { Int($0) } }
+            let page = value("page") ?? 1
+            let limit = min(value("limit") ?? 20, 100)
+            let start = min((page - 1) * limit, total)
             let body: [String: Any] = [
-                "data": ids.map(row), "total": 45, "page": page, "limit": 20, "total_pages": 3,
+                "data": (start..<min(start + limit, total)).map(row), "total": total, "page": page,
+                "limit": limit, "total_pages": (total + limit - 1) / limit,
             ]
             return (
                 HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil,
@@ -107,5 +110,57 @@ final class ListPaginationTests: XCTestCase {
         await viewModel.loadClients()
         XCTAssertEqual(viewModel.clients.count, 20)
         XCTAssertEqual(Set(viewModel.clients.map(\.id)).count, 20)
+    }
+
+    @MainActor
+    func testInventory_ReturningFromDetail_KeepsLoadedRowsAndPagesToTheEnd() async {
+        serve(inventoryRow)
+        let viewModel = InventoryListViewModel(apiClient: apiClient)
+        await viewModel.loadItems(keepingPages: true)
+        XCTAssertEqual(viewModel.items.count, 20)
+        await viewModel.loadNextPage()
+
+        await viewModel.loadItems(keepingPages: true)
+        XCTAssertEqual(viewModel.items.map(\.id), (0..<40).map { "i\($0)" })
+        XCTAssertTrue(viewModel.hasMorePages)
+
+        await viewModel.loadNextPage()
+        XCTAssertEqual(viewModel.items.map(\.id), (0..<45).map { "i\($0)" })
+        XCTAssertFalse(viewModel.hasMorePages)
+    }
+
+    @MainActor
+    func testClients_ReturningFromDetail_KeepsLoadedRows() async {
+        serve(clientRow)
+        let viewModel = ClientListViewModel(apiClient: apiClient)
+        await viewModel.loadClients()
+        await viewModel.loadMore()
+
+        await viewModel.loadClients(keepingPages: true)
+        XCTAssertEqual(viewModel.clients.count, 40)
+        await viewModel.loadMore()
+        XCTAssertEqual(viewModel.clients.map(\.id), (0..<45).map { "c\($0)" })
+    }
+
+    /// More rows than one request may return: they are asked for in blocks.
+    func testLoadedPages_OverTheApiLimit_AreFetchedInBlocks() async throws {
+        serve(total: 250, clientRow)
+        let result: PaginatedResponse<Client> = try await apiClient.getLoadedPages(
+            Endpoint.clients, params: [:], pageSize: 20, pages: 7
+        )
+        XCTAssertEqual(result.data.map(\.id), (0..<200).map { "c\($0)" })
+        XCTAssertEqual(result.page, 10)
+        XCTAssertEqual(result.totalPages, 13)
+    }
+
+    /// Rows deleted meanwhile: the last loaded page is the last one that exists.
+    func testLoadedPages_WhenTheListShrank_StopsAtTheLastPage() async throws {
+        serve(total: 25, clientRow)
+        let result: PaginatedResponse<Client> = try await apiClient.getLoadedPages(
+            Endpoint.clients, params: [:], pageSize: 20, pages: 3
+        )
+        XCTAssertEqual(result.data.count, 25)
+        XCTAssertEqual(result.page, 2)
+        XCTAssertEqual(result.totalPages, 2)
     }
 }
