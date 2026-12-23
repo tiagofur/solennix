@@ -158,10 +158,17 @@
     <string name="events_detail_equipment_count_one">%1$d assigned equipment item</string>
     <string name="events_detail_equipment_count_other">%1$d assigned equipment items</string>
     <string name="events_detail_equipment_fallback">Equipment</string>
+    <string name="events_detail_error_load">Could not load the event. Check your connection and try again.</string>
     <string name="events_detail_shopping_title">Shopping list</string>
     <string name="events_detail_shopping_header">Supply list</string>
     <string name="events_detail_shopping_purchase">Supplies to buy</string>
     <string name="events_detail_shopping_stock">From stock</string>
+    <string name="events_detail_shopping_ingredients">Product ingredients</string>
+    <string name="events_detail_shopping_estimated_cost">Estimated purchase cost: %1$s</string>
+    <string name="events_detail_shopping_required_stock">Needed: %1$s %2$s · In stock: %3$s</string>
+    <string name="events_detail_shopping_buy">Buy %1$s %2$s</string>
+    <string name="events_detail_shopping_enough_a11y">Enough stock</string>
+    <string name="events_detail_shopping_ingredients_error">Could not load the product ingredients</string>
     <string name="events_detail_shopping_empty">No purchases required</string>
     <string name="events_detail_quantity_unit">%1$s %2$s</string>
     <string name="events_detail_quantity_multiplier">x%1$s</string>

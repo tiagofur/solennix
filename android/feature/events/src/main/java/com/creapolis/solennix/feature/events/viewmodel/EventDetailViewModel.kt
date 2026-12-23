@@ -37,11 +37,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -111,6 +113,10 @@ class EventDetailViewModel @Inject constructor(
     internal val _photos = MutableStateFlow<List<EventPhoto>>(emptyList())
     internal val _isPhotosLoading = MutableStateFlow(false)
     internal val _isPhotoUploading = MutableStateFlow(false)
+
+    internal val _shoppingIngredients = MutableStateFlow<ShoppingIngredientsState>(ShoppingIngredientsState.Loading)
+    val shoppingIngredients: StateFlow<ShoppingIngredientsState> = _shoppingIngredients.asStateFlow()
+    internal var shoppingJob: Job? = null
 
     val uiState: StateFlow<EventDetailUiState> = combine(
         combine(
@@ -196,12 +202,9 @@ class EventDetailViewModel @Inject constructor(
                     // Network sync errors are non-fatal, continue with cached data
                 }
 
-                val event = eventRepository.getEvent(eventId)
+                val event = eventRepository.getEvent(eventId) ?: eventRepository.fetchEvent(eventId)
                 _event.value = event
-
-                event?.clientId?.let { clientId ->
-                    _client.value = clientRepository.getClient(clientId)
-                }
+                _client.value = findClient(event.clientId)
 
                 loadEquipmentAndSupplies()
 
@@ -215,11 +218,20 @@ class EventDetailViewModel @Inject constructor(
 
                 _isLoading.value = false
             } catch (e: Exception) {
-                _errorMessage.value = e.message
+                _errorMessage.value = tr(R.string.events_detail_error_load)
                 _isLoading.value = false
             }
         }
     }
+
+    /** Converting a request can also create the client, so this phone may not have it yet. */
+    private suspend fun findClient(clientId: String): Client? =
+        clientRepository.getClient(clientId) ?: try {
+            clientRepository.syncClients()
+            clientRepository.getClient(clientId)
+        } catch (_: Exception) {
+            null
+        }
 
     /**
      * Refreshes event data silently — does NOT toggle [_isLoading], so the screen

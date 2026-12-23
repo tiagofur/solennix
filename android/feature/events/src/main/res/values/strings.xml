@@ -160,10 +160,17 @@
     <string name="events_detail_equipment_count_one">%1$d equipo asignado</string>
     <string name="events_detail_equipment_count_other">%1$d equipos asignados</string>
     <string name="events_detail_equipment_fallback">Equipo</string>
+    <string name="events_detail_error_load">No se pudo cargar el evento. Revisa tu conexión e inténtalo de nuevo.</string>
     <string name="events_detail_shopping_title">Lista de compras</string>
     <string name="events_detail_shopping_header">Lista de insumos</string>
     <string name="events_detail_shopping_purchase">Insumos por comprar</string>
     <string name="events_detail_shopping_stock">Del stock</string>
+    <string name="events_detail_shopping_ingredients">Ingredientes de productos</string>
+    <string name="events_detail_shopping_estimated_cost">Costo estimado de compra: %1$s</string>
+    <string name="events_detail_shopping_required_stock">Necesario: %1$s %2$s · En stock: %3$s</string>
+    <string name="events_detail_shopping_buy">Comprar %1$s %2$s</string>
+    <string name="events_detail_shopping_enough_a11y">Stock suficiente</string>
+    <string name="events_detail_shopping_ingredients_error">No se pudieron cargar los ingredientes de los productos</string>
     <string name="events_detail_shopping_empty">Sin compras requeridas</string>
     <string name="events_detail_quantity_unit">%1$s %2$s</string>
     <string name="events_detail_quantity_multiplier">x%1$s</string>

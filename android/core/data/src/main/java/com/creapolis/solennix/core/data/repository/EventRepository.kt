@@ -21,6 +21,9 @@ interface EventRepository {
     fun getEventCountForMonth(userId: String, monthStart: String, monthEnd: String): Flow<Int>
     suspend fun getEventsByDateRangeFromApi(start: String, end: String): List<Event>
     suspend fun getEvent(id: String): Event?
+
+    /** Downloads one event and stores it, for events created outside this phone (e.g. a converted request). */
+    suspend fun fetchEvent(id: String): Event
     fun observeEvent(id: String): Flow<Event?>
     suspend fun getPendingEvents(): List<PendingEvent>
     suspend fun syncEvents()
@@ -117,6 +120,12 @@ class OfflineFirstEventRepository @Inject constructor(
 
     override suspend fun getEvent(id: String): Event? =
         eventDao.getEvent(id)?.asExternalModel()
+
+    override suspend fun fetchEvent(id: String): Event {
+        val remoteEvent: Event = apiService.get(Endpoints.event(id))
+        eventDao.insertEvents(listOf(remoteEvent.asEntity(SyncStatus.SYNCED)))
+        return remoteEvent
+    }
 
     override fun observeEvent(id: String): Flow<Event?> =
         eventDao.observeEvent(id).map { it?.asExternalModel() }
@@ -517,7 +526,8 @@ data class ExtraItemPayload(
     val cost: Double,
     val price: Double,
     @SerialName("exclude_utility") val excludeUtility: Boolean,
-    @SerialName("include_in_checklist") val includeInChecklist: Boolean = true
+    // No default: the JSON encoder skips default values and the server reads a missing flag as false.
+    @SerialName("include_in_checklist") val includeInChecklist: Boolean
 )
 
 @Serializable

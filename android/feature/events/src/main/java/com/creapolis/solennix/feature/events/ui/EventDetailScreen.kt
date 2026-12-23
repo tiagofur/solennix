@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.creapolis.solennix.core.designsystem.R as DesignSystemR
@@ -192,7 +193,12 @@ fun EventDetailScreen(
             }
         } else if (uiState.errorMessage != null && uiState.event == null) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text(uiState.errorMessage.orEmpty(), color = SolennixTheme.colors.error)
+                Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(uiState.errorMessage.orEmpty(), color = SolennixTheme.colors.error, textAlign = TextAlign.Center)
+                    TextButton(onClick = viewModel::loadEvent) {
+                        Text(stringResource(DesignSystemR.string.common_retry))
+                    }
+                }
             }
         } else if (uiState.event != null) {
             val event = uiState.event ?: return@Scaffold

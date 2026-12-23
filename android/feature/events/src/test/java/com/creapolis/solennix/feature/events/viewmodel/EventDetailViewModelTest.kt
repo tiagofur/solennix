@@ -88,6 +88,7 @@ class EventDetailViewModelTest {
             }
             when (resId) {
                 R.string.events_detail_error_positive_amount -> "El monto debe ser mayor a 0"
+                R.string.events_detail_error_load -> "No se pudo cargar"
                 R.string.events_list_error_change_status -> "No se pudo cambiar el estado"
                 DesignSystemR.string.events_error_balance_pending ->
                     "El evento tiene un saldo pendiente de \$$firstFmtArg para completar"
@@ -246,5 +247,39 @@ class EventDetailViewModelTest {
 
         assertEquals("No se pudo cambiar el estado", vm.uiState.value.errorMessage)
         collectJob.cancel()
+    }
+
+    @Test
+    fun `an event missing on this phone is downloaded with its client`() = runTest {
+        every { eventRepository.observeEvent("event-1") } returns flowOf(null)
+        coEvery { eventRepository.getEvent("event-1") } returns null
+        coEvery { eventRepository.fetchEvent("event-1") } returns baseEvent
+        val client = Client(id = "client-1", name = "Marta", phone = "5551234567")
+        coEvery { clientRepository.getClient("client-1") } returnsMany listOf(null, client)
+
+        val vm = buildViewModel()
+        val collector = backgroundScope.launch { vm.uiState.collect { } }
+        advanceUntilIdle()
+
+        assertEquals(baseEvent, vm.uiState.value.event)
+        assertEquals("Marta", vm.uiState.value.client?.name)
+        assertNull(vm.uiState.value.errorMessage)
+        collector.cancel()
+    }
+
+    @Test
+    fun `an event that cannot be downloaded shows an error instead of a blank screen`() = runTest {
+        every { eventRepository.observeEvent("event-1") } returns flowOf(null)
+        coEvery { eventRepository.getEvent("event-1") } returns null
+        coEvery { eventRepository.fetchEvent("event-1") } throws java.io.IOException()
+
+        val vm = buildViewModel()
+        val collector = backgroundScope.launch { vm.uiState.collect { } }
+        advanceUntilIdle()
+
+        assertNull(vm.uiState.value.event)
+        assertEquals("No se pudo cargar", vm.uiState.value.errorMessage)
+        assertEquals(false, vm.uiState.value.isLoading)
+        collector.cancel()
     }
 }
