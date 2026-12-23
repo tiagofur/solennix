@@ -11,14 +11,20 @@ public struct PaymentEntrySheet: View {
     let title: String
     let confirmLabel: String
     let isSaving: Bool
+    let balance: Double
+    let currency: String?
     let onCancel: () -> Void
     let onConfirm: () -> Void
     let methods: [PaymentMethodOption]
+
+    @State private var showOverpaymentAlert = false
 
     public init(
         amount: Binding<String>,
         method: Binding<String>,
         notes: Binding<String>,
+        balance: Double,
+        currency: String?,
         title: String? = nil,
         confirmLabel: String? = nil,
         isSaving: Bool = false,
@@ -32,6 +38,8 @@ public struct PaymentEntrySheet: View {
         self.title = title ?? CommonStrings.paymentEntryDefaultTitle
         self.confirmLabel = confirmLabel ?? CommonStrings.paymentEntryDefaultConfirm
         self.isSaving = isSaving
+        self.balance = balance
+        self.currency = currency
         self.methods = methods ?? [
             (key: "cash", label: CommonStrings.paymentMethodCash),
             (key: "transfer", label: CommonStrings.paymentMethodTransfer),
@@ -114,10 +122,21 @@ public struct PaymentEntrySheet: View {
                     isLoading: isSaving,
                     isDisabled: parsedAmount <= 0
                 ) {
-                    onConfirm()
+                    if Overpayment.excess(amount: amount, balance: balance) != nil {
+                        showOverpaymentAlert = true
+                    } else {
+                        onConfirm()
+                    }
                 }
             }
             .padding(Spacing.lg)
+            .overpaymentConfirmation(
+                isPresented: $showOverpaymentAlert,
+                amount: amount,
+                balance: balance,
+                currency: currency,
+                onConfirm: onConfirm
+            )
             .background(SolennixColors.background)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

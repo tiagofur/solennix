@@ -191,6 +191,7 @@ public struct EventListView: View {
                     // 2. Sort + export
                     Menu {
                         Section {
+                            sortMenuButton(field: .upcoming,     label: tr("events.list.sort.upcoming", "Próximos primero"))
                             sortMenuButton(field: .eventDate,    label: tr("events.list.sort.date",    "Fecha"))
                             sortMenuButton(field: .serviceType,  label: tr("events.list.sort.service", "Servicio"))
                             sortMenuButton(field: .clientName,   label: tr("events.list.sort.client",  "Cliente"))
@@ -958,7 +959,9 @@ public struct EventListView: View {
             if viewModel.sortField == field {
                 Label(
                     label,
-                    systemImage: viewModel.sortAscending ? "arrow.up" : "arrow.down"
+                    systemImage: field == .upcoming
+                        ? "checkmark"
+                        : (viewModel.sortAscending ? "arrow.up" : "arrow.down")
                 )
             } else {
                 Text(label)

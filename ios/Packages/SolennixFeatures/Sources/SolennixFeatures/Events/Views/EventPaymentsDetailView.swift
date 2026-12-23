@@ -289,6 +289,8 @@ public struct EventPaymentsDetailView: View {
             amount: $viewModel.paymentAmount,
             method: $viewModel.paymentMethod,
             notes: $viewModel.paymentNotes,
+            balance: viewModel.remaining,
+            currency: viewModel.event?.currency,
             isSaving: viewModel.isSavingPayment,
             onCancel: { viewModel.showPaymentSheet = false },
             onConfirm: { Task { await viewModel.addPayment(eventId: eventId) } }

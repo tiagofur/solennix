@@ -457,6 +457,8 @@ public struct EventDetailView: View {
             methods: paymentMethods,
             isSaving: viewModel.isSavingPayment,
             isSaveDisabled: viewModel.paymentAmount.isEmpty,
+            balance: viewModel.remaining,
+            currency: viewModel.event?.currency,
             onSave: {
                 Task { await viewModel.addPayment(eventId: eventId) }
             },

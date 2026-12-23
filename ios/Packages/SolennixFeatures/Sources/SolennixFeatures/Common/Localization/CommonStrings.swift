@@ -25,6 +25,17 @@ public enum CommonStrings {
     public static var paymentEntryNotesPlaceholder: String { FeatureL10n.text("common.payment_entry.notes_placeholder", "Notas del pago") }
     public static var paymentEntryCancelButton: String { FeatureL10n.text("common.payment_entry.cancel_button", "Cancelar") }
     
+    // Overpayment warning
+    static var overpaymentTitle: String { FeatureL10n.text("common.overpayment.title", "El pago supera el saldo") }
+    static var overpaymentConfirm: String { FeatureL10n.text("common.overpayment.confirm", "Guardar de todos modos") }
+    static var overpaymentCorrect: String { FeatureL10n.text("common.overpayment.correct", "Corregir monto") }
+    static func overpaymentMessage(balance: String, excess: String) -> String {
+        String(
+            format: FeatureL10n.text("common.overpayment.message", "El saldo pendiente es de %1$@. Este pago lo supera por %2$@."),
+            locale: FeatureL10n.locale, balance, excess
+        )
+    }
+
     // Payment Methods
     public static var paymentMethodCash: String { FeatureL10n.text("common.payment_method.cash", "Efectivo") }
     public static var paymentMethodTransfer: String { FeatureL10n.text("common.payment_method.transfer", "Transferencia") }
