@@ -49,6 +49,7 @@ enum RequestsStrings {
     static var fieldType: String { FeatureL10n.text("requests.field.type", "Tipo") }
     static var fieldDate: String { FeatureL10n.text("requests.field.date", "Fecha") }
     static var fieldLocation: String { FeatureL10n.text("requests.field.location", "Lugar") }
+    static var fieldCity: String { FeatureL10n.text("requests.field.city", "Ciudad") }
     static var fieldGuests: String { FeatureL10n.text("requests.field.guests", "Invitados") }
     static var fieldBudget: String { FeatureL10n.text("requests.field.budget", "Presupuesto") }
     static var fieldStatus: String { FeatureL10n.text("requests.field.status", "Estado") }
@@ -67,6 +68,8 @@ enum RequestsStrings {
     static var respondValidUntil: String { FeatureL10n.text("requests.respond.valid_until", "Válida hasta") }
     static var respondInclusions: String { FeatureL10n.text("requests.respond.inclusions", "Incluye (una por línea)") }
     static var respondMessage: String { FeatureL10n.text("requests.respond.message", "Mensaje (opcional)") }
+    static var convertHint: String { FeatureL10n.text("requests.convert.hint", "La solicitud llegó sin estos datos. Complétalos para crear el evento.") }
+    static var convertSubmit: String { FeatureL10n.text("requests.convert.submit", "Crear") }
     static var declineTitle: String { FeatureL10n.text("requests.decline.title", "Declinar solicitud") }
     static var declineReason: String { FeatureL10n.text("requests.decline.reason", "Motivo (opcional)") }
     static var viewEvent: String { FeatureL10n.text("requests.action.view_event", "Ver evento") }

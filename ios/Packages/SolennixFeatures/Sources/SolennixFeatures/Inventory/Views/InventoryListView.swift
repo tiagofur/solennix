@@ -229,7 +229,7 @@ public struct InventoryListView: View {
                         }
                     }
                     // Fix 5c / R2: pagination trigger on the global last item regardless of section
-                    .task {
+                    .task(id: viewModel.listRevision) {
                         if item == viewModel.filteredItems.last {
                             await viewModel.loadNextPage()
                         }
@@ -531,7 +531,7 @@ public struct InventoryListView: View {
             }
         }
         // Fix 5b: infinite scroll — trigger loadNextPage on last row of last section
-        .task {
+        .task(id: viewModel.listRevision) {
             if item == viewModel.filteredItems.last {
                 await viewModel.loadNextPage()
             }

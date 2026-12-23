@@ -34,6 +34,10 @@ public struct PublicRequestDetailView: View {
     @State private var inclusionsText = ""
     @State private var respondMessage = ""
     @State private var declineReason = ""
+    @State private var showConvert = false
+    @State private var convertDate = Date()
+    @State private var convertGuestsText = ""
+    @State private var convertError: String?
     @State private var convertedEventId: String?
     @State private var successHaptic = 0
     @Environment(ToastManager.self) private var toastManager
@@ -80,6 +84,11 @@ public struct PublicRequestDetailView: View {
         }
         .sheet(isPresented: $showDecline) {
             declineSheet
+        }
+        .sheet(isPresented: $showConvert) {
+            if let request = viewModel.selectedDetail?.request {
+                convertSheet(request)
+            }
         }
         .sensoryFeedback(.success, trigger: successHaptic) { old, new in new > old }
     }
@@ -132,6 +141,9 @@ public struct PublicRequestDetailView: View {
                 }
                 if let location = request.location, !location.isEmpty {
                     labeledRow(RequestsStrings.fieldLocation, value: location)
+                }
+                if let city = request.city, !city.isEmpty {
+                    labeledRow(RequestsStrings.fieldCity, value: city)
                 }
                 if let guests = request.guestCount {
                     labeledRow(RequestsStrings.fieldGuests, value: "\(guests)")
@@ -223,12 +235,13 @@ public struct PublicRequestDetailView: View {
 
                 if canConvert(request) {
                     Button {
-                        Task {
-                            if let eventId = await viewModel.convertToEvent(id: request.id) {
-                                toast(RequestsStrings.toastConverted)
-                                convertedEventId = eventId
-                                onConvertedToEvent?(eventId)
-                            }
+                        if needsDate(request) || needsGuests(request) {
+                            convertDate = Date()
+                            convertGuestsText = ""
+                            convertError = nil
+                            showConvert = true
+                        } else {
+                            Task { await convert(request) }
                         }
                     } label: {
                         Label(RequestsStrings.actionConvert, systemImage: "calendar.badge.plus")
@@ -267,6 +280,27 @@ public struct PublicRequestDetailView: View {
         default:
             return false
         }
+    }
+
+    private func needsDate(_ request: PublicRequest) -> Bool {
+        (request.eventDate ?? "").isEmpty
+    }
+
+    private func needsGuests(_ request: PublicRequest) -> Bool {
+        (request.guestCount ?? 0) < 1
+    }
+
+    @discardableResult
+    private func convert(_ request: PublicRequest, date: Date? = nil, guests: Int? = nil) async -> Bool {
+        guard let eventId = await viewModel.convertToEvent(
+            id: request.id,
+            eventDate: date.map(Self.formatDay),
+            guestCount: guests
+        ) else { return false }
+        toast(RequestsStrings.toastConverted)
+        convertedEventId = eventId
+        onConvertedToEvent?(eventId)
+        return true
     }
 
     private func quickReplyBody(for request: PublicRequest) -> String {
@@ -387,6 +421,68 @@ public struct PublicRequestDetailView: View {
         f.dateFormat = "yyyy-MM-dd"
         return f
     }()
+
+    /// Asks for the date and guest count the visitor left empty, so the event
+    /// is never created with made-up values.
+    private func convertSheet(_ request: PublicRequest) -> some View {
+        let guests = Int(convertGuestsText.trimmingCharacters(in: .whitespaces)).flatMap { $0 > 0 ? $0 : nil }
+        let isComplete = !needsGuests(request) || guests != nil
+
+        return NavigationStack {
+            Form {
+                if let convertError {
+                    Section {
+                        Label(convertError, systemImage: "exclamationmark.triangle.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(SolennixColors.error)
+                    }
+                }
+                Section {
+                    if needsDate(request) {
+                        DatePicker(
+                            RequestsStrings.fieldDate,
+                            selection: $convertDate,
+                            in: Calendar.current.startOfDay(for: Date())...,
+                            displayedComponents: .date
+                        )
+                        .datePickerStyle(.graphical)
+                    }
+                    if needsGuests(request) {
+                        TextField(RequestsStrings.fieldGuests, text: $convertGuestsText)
+                            .keyboardType(.numberPad)
+                    }
+                } footer: {
+                    Text(RequestsStrings.convertHint)
+                }
+            }
+            .keyboardDoneToolbar()
+            .navigationTitle(RequestsStrings.actionConvert)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(RequestsStrings.actionCancel) { showConvert = false }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(RequestsStrings.convertSubmit) {
+                        Task {
+                            convertError = nil
+                            if await convert(
+                                request,
+                                date: needsDate(request) ? convertDate : nil,
+                                guests: guests
+                            ) {
+                                showConvert = false
+                            } else {
+                                convertError = viewModel.errorMessage
+                            }
+                        }
+                    }
+                    .disabled(viewModel.actionInFlight || !isComplete)
+                }
+            }
+        }
+        .presentationDetents([.large])
+    }
 
     private var declineSheet: some View {
         NavigationStack {

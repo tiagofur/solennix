@@ -13,6 +13,10 @@ struct CreatePublicRequestLinkBody: Encodable, Sendable {
     let submitMode: String
 }
 
+private struct DataEnvelope<T: Decodable>: Decodable {
+    let data: T
+}
+
 // MARK: - Request Links View Model
 
 @Observable
@@ -22,6 +26,8 @@ public final class RequestLinksViewModel {
     public var isLoading: Bool = false
     public var isGenerating: Bool = false
     public var errorMessage: String?
+    /// Failure of the last `generateLink`, shown inside the sheet.
+    public var generateErrorMessage: String?
 
     private let apiClient: APIClient
 
@@ -44,16 +50,20 @@ public final class RequestLinksViewModel {
         isLoading = false
     }
 
+    /// Returns `true` when the link was created.
     @MainActor
+    @discardableResult
     public func generateLink(
         label: String?,
         ttlDays: Int?,
         maxUses: Int?,
         submitMode: RequestLinkSubmitMode = .autoEvent,
         defaultEventType: String? = nil
-    ) async {
+    ) async -> Bool {
+        guard !isGenerating else { return false }
         isGenerating = true
-        errorMessage = nil
+        generateErrorMessage = nil
+        defer { isGenerating = false }
 
         do {
             let trimmed = label?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -65,16 +75,16 @@ public final class RequestLinksViewModel {
                 maxUses: maxUses,
                 submitMode: submitMode.rawValue
             )
-            let newLink: PublicRequestLink = try await apiClient.post(
+            let response: DataEnvelope<PublicRequestLink> = try await apiClient.post(
                 Endpoint.publicRequestLinks,
                 body: body
             )
-            links.insert(newLink, at: 0)
+            links.insert(response.data, at: 0)
+            return true
         } catch {
-            errorMessage = mapError(error)
+            generateErrorMessage = mapError(error)
+            return false
         }
-
-        isGenerating = false
     }
 
     @MainActor

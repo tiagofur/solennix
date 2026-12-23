@@ -96,13 +96,21 @@ public final class ProductListViewModel {
 
     // MARK: - Data Loading
 
+    /// Bumped by every full reload. Responses that belong to an older reload
+    /// are dropped, so a reload and an infinite-scroll page never mix.
+    private var loadGeneration = 0
+    /// Changes when a reload finishes; rows use it to re-check whether they are
+    /// the last one, because their `.task` does not run again by itself.
+    public private(set) var listRevision = 0
+
     @MainActor
     public func loadProducts() async {
+        loadGeneration += 1
+        let generation = loadGeneration
+        currentPage = 1
+        isLoadingMore = false
         isLoading = true
         errorMessage = nil
-        // Full reload always restarts pagination — without this, pull-to-refresh
-        // after paginating re-fetches the CURRENT page and appends duplicates.
-        currentPage = 1
 
         // Show cached data immediately while fetching
         if products.isEmpty, let cached = try? cacheManager?.getCachedProducts(maxAge: cacheMaxAge), !cached.isEmpty {
@@ -114,6 +122,7 @@ public final class ProductListViewModel {
         do {
             if isFiltering {
                 let result: [Product] = try await apiClient.getAll(Endpoint.products)
+                guard generation == loadGeneration else { return }
                 products = result
                 currentPage = 1
                 totalPages = 1
@@ -126,17 +135,14 @@ public final class ProductListViewModel {
                 case .category:  sortParam = "category"
                 }
                 let params: [String: String] = [
-                    "page": "\(currentPage)",
+                    "page": "1",
                     "limit": "\(pageSize)",
                     "sort": sortParam,
                     "order": sortAscending ? "asc" : "desc"
                 ]
                 let paginated: PaginatedResponse<Product> = try await apiClient.getPaginated(Endpoint.products, params: params)
-                if currentPage == 1 {
-                    products = paginated.data
-                } else {
-                    products.append(contentsOf: paginated.data)
-                }
+                guard generation == loadGeneration else { return }
+                products = paginated.data
                 totalPages = paginated.totalPages
                 totalItems = paginated.total
             }
@@ -146,6 +152,7 @@ public final class ProductListViewModel {
             // Update cache with fresh data
             try? cacheManager?.cacheProducts(products)
         } catch {
+            guard generation == loadGeneration else { return }
             if products.isEmpty, let cached = try? cacheManager?.getCachedProducts(maxAge: cacheMaxAge), !cached.isEmpty {
                 products = cached
                 isShowingCachedData = true
@@ -156,14 +163,16 @@ public final class ProductListViewModel {
         }
 
         isLoading = false
+        listRevision += 1
     }
 
     /// Load the next page of products (for infinite scroll).
     @MainActor
     public func loadNextPage() async {
-        guard !isLoadingMore, hasMorePages, !isFiltering else { return }
+        guard !isLoading, !isLoadingMore, hasMorePages, !isFiltering else { return }
         isLoadingMore = true
-        currentPage += 1
+        let generation = loadGeneration
+        let page = currentPage + 1
 
         do {
             let sortParam: String
@@ -173,19 +182,25 @@ public final class ProductListViewModel {
             case .category:  sortParam = "category"
             }
             let params: [String: String] = [
-                "page": "\(currentPage)",
+                "page": "\(page)",
                 "limit": "\(pageSize)",
                 "sort": sortParam,
                 "order": sortAscending ? "asc" : "desc"
             ]
             let paginated: PaginatedResponse<Product> = try await apiClient.getPaginated(Endpoint.products, params: params)
-            products.append(contentsOf: paginated.data)
+            guard generation == loadGeneration else { return }
+            let loaded = Set(products.map(\.id))
+            products.append(contentsOf: paginated.data.filter { !loaded.contains($0.id) })
+            currentPage = page
             totalPages = paginated.totalPages
             totalItems = paginated.total
             applyFilters()
         } catch {
-            currentPage -= 1
-            errorMessage = mapError(error)
+            guard generation == loadGeneration else { return }
+            // A row leaving the screen cancels its page request: not a failure.
+            if !Task.isCancelled {
+                errorMessage = mapError(error)
+            }
         }
         isLoadingMore = false
     }

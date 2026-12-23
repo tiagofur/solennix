@@ -380,6 +380,15 @@ private struct GenerateRequestLinkSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                if let error = viewModel.generateErrorMessage {
+                    Section {
+                        Label(error, systemImage: "exclamationmark.triangle.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(SolennixColors.error)
+                            .solennixRow()
+                    }
+                }
+
                 Section(RequestsStrings.linkSheetPresetsSection) {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
@@ -467,14 +476,14 @@ private struct GenerateRequestLinkSheet: View {
                         Task {
                             let maxUses = maxUsesText.trimmingCharacters(in: .whitespaces)
                             let parsedMax = maxUses.isEmpty ? nil : Int(maxUses)
-                            await viewModel.generateLink(
+                            let created = await viewModel.generateLink(
                                 label: label.isEmpty ? nil : label,
                                 ttlDays: ttlDays,
                                 maxUses: parsedMax,
                                 submitMode: submitMode,
                                 defaultEventType: defaultEventType.isEmpty ? nil : defaultEventType
                             )
-                            if viewModel.errorMessage == nil {
+                            if created {
                                 isPresented = false
                             }
                         }
@@ -484,6 +493,7 @@ private struct GenerateRequestLinkSheet: View {
                 }
             }
         }
+        .onAppear { viewModel.generateErrorMessage = nil }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }

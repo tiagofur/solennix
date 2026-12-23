@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -41,7 +42,7 @@ type publicRequestService interface {
 	Decline(ctx context.Context, requestID, organizerUserID uuid.UUID, reason *string) error
 	MarkRead(ctx context.Context, requestID, organizerUserID uuid.UUID) error
 	ClientAction(ctx context.Context, requestID uuid.UUID, clientToken uuid.UUID, action string) error
-	ConvertToEvent(ctx context.Context, requestID, organizerUserID uuid.UUID) (*uuid.UUID, error)
+	ConvertToEvent(ctx context.Context, requestID, organizerUserID uuid.UUID, details services.ConvertDetails) (*uuid.UUID, error)
 }
 
 // publicRequestInboxStore is the subset of *repository.PublicRequestRepo used
@@ -522,7 +523,21 @@ func (h *PublicRequestHandler) ConvertToEvent(w http.ResponseWriter, r *http.Req
 		writeError(w, http.StatusBadRequest, "Invalid request id")
 		return
 	}
-	eventID, err := h.svc.ConvertToEvent(r.Context(), id, userID)
+	var body struct {
+		EventDate  *string `json:"event_date,omitempty"`
+		GuestCount *int    `json:"guest_count,omitempty"`
+	}
+	// Body optional — clients only send what the visitor left empty.
+	if err := decodeJSON(w, r, &body); err != nil && !errors.Is(err, io.EOF) {
+		if !isRequestBodyTooLarge(err) {
+			writeError(w, http.StatusBadRequest, "Invalid request body")
+		}
+		return
+	}
+	eventID, err := h.svc.ConvertToEvent(r.Context(), id, userID, services.ConvertDetails{
+		EventDate:  trimStrPtr(body.EventDate),
+		GuestCount: body.GuestCount,
+	})
 	if err != nil {
 		// Idempotent: already converted returns 409 with the existing event_id.
 		if errors.Is(err, services.ErrAlreadyConverted) {

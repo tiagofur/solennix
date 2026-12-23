@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/tiagofur/solennix-backend/internal/bizday"
 	"github.com/tiagofur/solennix-backend/internal/models"
 	"github.com/tiagofur/solennix-backend/internal/planlimit"
 	"github.com/tiagofur/solennix-backend/internal/repository"
@@ -722,13 +723,47 @@ func (s *PublicRequestService) ClientAction(ctx context.Context, requestID uuid.
 	return s.requestRepo.UpdateStatus(ctx, requestID, req.OrganizerUserID, target, nil)
 }
 
+// ConvertDetails holds the optional event data an organizer supplies when
+// converting a request that arrived without it.
+type ConvertDetails struct {
+	EventDate  *string
+	GuestCount *int
+}
+
+func (d ConvertDetails) validate() error {
+	if d.EventDate != nil {
+		if _, err := time.Parse("2006-01-02", *d.EventDate); err != nil {
+			return fmt.Errorf("%w: event_date must be YYYY-MM-DD", ErrValidation)
+		}
+	}
+	if d.GuestCount != nil && *d.GuestCount < 1 {
+		return fmt.Errorf("%w: guest_count must be at least 1", ErrValidation)
+	}
+	return nil
+}
+
+func (d ConvertDetails) applyTo(req *models.PublicRequest) {
+	if d.EventDate != nil {
+		req.EventDate = d.EventDate
+	}
+	if d.GuestCount != nil {
+		req.GuestCount = d.GuestCount
+	}
+}
+
 // ConvertToEvent creates a Client + Event(status=quoted) from the request,
 // reusing the convert transactional helpers. Idempotent: if the request
 // already has an event_id, returns ErrAlreadyConverted.
 //
 // Field mapping (design D8): phone, guest_count→num_people, city, snapshot qty,
 // notes include source.
-func (s *PublicRequestService) ConvertToEvent(ctx context.Context, requestID, organizerUserID uuid.UUID) (*uuid.UUID, error) {
+//
+// details carries what the organizer filled in when the visitor left the date
+// or the guest count empty; it wins over the request's own values.
+func (s *PublicRequestService) ConvertToEvent(ctx context.Context, requestID, organizerUserID uuid.UUID, details ConvertDetails) (*uuid.UUID, error) {
+	if err := details.validate(); err != nil {
+		return nil, err
+	}
 	req, err := s.requestRepo.GetByID(ctx, requestID, organizerUserID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -748,6 +783,8 @@ func (s *PublicRequestService) ConvertToEvent(ctx context.Context, requestID, or
 		req.Status != models.RequestStatusAcceptedByClient {
 		return nil, ErrInvalidTransition
 	}
+
+	details.applyTo(req)
 
 	if s.pool == nil {
 		return nil, fmt.Errorf("pool required for convert")
@@ -853,7 +890,7 @@ func (s *PublicRequestService) convertToEventInTx(ctx context.Context, tx pgx.Tx
 	}
 	eventDate := strings.TrimSpace(derefString(req.EventDate))
 	if eventDate == "" {
-		eventDate = time.Now().UTC().Format("2006-01-02")
+		eventDate = bizday.Today()
 	}
 	event := &models.Event{
 		UserID:      req.OrganizerUserID,

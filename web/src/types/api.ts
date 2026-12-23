@@ -1734,7 +1734,7 @@ export interface paths {
         put?: never;
         /**
          * Convert an accepted/responded request into an Event (status=quoted, v2.0)
-         * @description Idempotent: returns 409 already_converted with the existing event_id if the request was already converted.
+         * @description Idempotent: returns 409 already_converted with the existing event_id if the request was already converted. The body is optional: clients send event_date and guest_count when the visitor left them empty, and the values sent win over the request's own. Without any date the event is created for the current business day.
          */
         post: operations["convertPublicRequestToEvent"];
         delete?: never;
@@ -3822,6 +3822,12 @@ export interface components {
             total?: number;
             applied_from_guests?: number | null;
             currency?: string;
+        };
+        /** @description Event data the organizer completes when converting a request */
+        ConvertPublicRequestRequest: {
+            /** Format: date */
+            event_date?: string;
+            guest_count?: number;
         };
         PublicFaqItem: {
             /** Format: uuid */
@@ -9841,7 +9847,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConvertPublicRequestRequest"];
+            };
+        };
         responses: {
             /** @description Event created */
             201: {
@@ -9856,6 +9866,13 @@ export interface operations {
                         };
                     };
                 };
+            };
+            /** @description Invalid event_date or guest_count */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthorized */
             401: {

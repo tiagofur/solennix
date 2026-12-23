@@ -1,11 +1,15 @@
 package com.creapolis.solennix.feature.requests.viewmodel
 
+import com.creapolis.solennix.core.model.ConvertEventData
+import com.creapolis.solennix.core.model.ConvertEventEnvelope
+import com.creapolis.solennix.core.model.ConvertPublicRequestBody
 import com.creapolis.solennix.core.model.CursorPaginatedPublicRequests
 import com.creapolis.solennix.core.model.PublicRequest
 import com.creapolis.solennix.core.model.UnreadCountData
 import com.creapolis.solennix.core.model.UnreadCountEnvelope
 import com.creapolis.solennix.core.network.ApiService
 import com.creapolis.solennix.core.network.get
+import com.creapolis.solennix.core.network.post
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -95,6 +99,32 @@ class RequestsInboxViewModelTest {
         val state = viewModel.uiState.value
         assertTrue(state.items.isEmpty())
         assertEquals("boom", state.error)
+    }
+
+    @Test
+    fun `convertToEvent sends the date and guests the organizer completed`() = runTest {
+        coEvery {
+            apiService.get<CursorPaginatedPublicRequests>("organizers/me/requests", any())
+        } returns CursorPaginatedPublicRequests(data = emptyList(), nextCursor = null, hasMore = false, limit = 20)
+        coEvery {
+            apiService.get<UnreadCountEnvelope>("organizers/me/requests/unread-count")
+        } returns UnreadCountEnvelope(UnreadCountData(count = 0))
+        coEvery {
+            apiService.post<ConvertEventEnvelope>("organizers/me/requests/r1/convert-to-event", any())
+        } returns ConvertEventEnvelope(ConvertEventData(eventId = "evt-1"))
+
+        val viewModel = RequestsInboxViewModel(apiService)
+        advanceUntilIdle()
+        viewModel.convertToEvent("r1", eventDate = "2027-02-14", guestCount = 80)
+        advanceUntilIdle()
+
+        assertEquals("evt-1", viewModel.uiState.value.convertedEventId)
+        coVerify(exactly = 1) {
+            apiService.post<ConvertEventEnvelope>(
+                "organizers/me/requests/r1/convert-to-event",
+                ConvertPublicRequestBody(eventDate = "2027-02-14", guestCount = 80)
+            )
+        }
     }
 
     @Test

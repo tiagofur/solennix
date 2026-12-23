@@ -75,6 +75,12 @@
     "inclusions_placeholder": "ej. Montaje, limpieza, 4h de servicio",
     "submit": "Enviar cotización"
   },
+  "convert_form": {
+    "hint": "La solicitud llegó sin estos datos. Complétalos para crear el evento.",
+    "date": "Fecha del evento",
+    "guests": "Número de invitados",
+    "submit": "Crear evento"
+  },
   "decline_form": {
     "title": "Rechazar solicitud",
     "reason": "Motivo (opcional)",

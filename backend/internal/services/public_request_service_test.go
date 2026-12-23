@@ -376,7 +376,7 @@ func TestConvertToEvent_AlreadyConverted_ReturnsErrAlreadyConverted(t *testing.T
 	}}
 	svc := newSvc(t, store, nil, nil, nil)
 
-	got, err := svc.ConvertToEvent(context.Background(), rid, uid)
+	got, err := svc.ConvertToEvent(context.Background(), rid, uid, ConvertDetails{})
 	assert.ErrorIs(t, err, ErrAlreadyConverted)
 	assert.NotNil(t, got) // returns existing event_id for idempotency
 	assert.Equal(t, existing, *got)
@@ -392,11 +392,33 @@ func TestConvertToEvent_FromActiveStatuses_PassesStatusCheck(t *testing.T) {
 	} {
 		store := &mockRequestStore{getByID: &models.PublicRequest{OrganizerUserID: uid, Status: status}}
 		svc := newSvc(t, store, nil, nil, nil)
-		_, err := svc.ConvertToEvent(context.Background(), uuid.New(), uid)
+		_, err := svc.ConvertToEvent(context.Background(), uuid.New(), uid, ConvertDetails{})
 		require.Error(t, err)
 		assert.NotErrorIs(t, err, ErrInvalidTransition, "status %s should be convertible", status)
 		assert.Contains(t, err.Error(), "pool required for convert")
 	}
+}
+
+func TestConvertDetails_Validate(t *testing.T) {
+	str := func(s string) *string { return &s }
+	num := func(n int) *int { return &n }
+	assert.NoError(t, ConvertDetails{}.validate())
+	assert.NoError(t, ConvertDetails{EventDate: str("2027-02-14"), GuestCount: num(1)}.validate())
+	assert.ErrorIs(t, ConvertDetails{EventDate: str("14/02/2027")}.validate(), ErrValidation)
+	assert.ErrorIs(t, ConvertDetails{GuestCount: num(0)}.validate(), ErrValidation)
+}
+
+func TestConvertDetails_ApplyTo_KeepsRequestValuesWhenEmpty(t *testing.T) {
+	date, guests := "2026-11-20", 10
+	req := &models.PublicRequest{EventDate: &date, GuestCount: &guests}
+	ConvertDetails{}.applyTo(req)
+	assert.Equal(t, "2026-11-20", *req.EventDate)
+	assert.Equal(t, 10, *req.GuestCount)
+
+	newDate, newGuests := "2027-02-14", 80
+	ConvertDetails{EventDate: &newDate, GuestCount: &newGuests}.applyTo(req)
+	assert.Equal(t, "2027-02-14", *req.EventDate)
+	assert.Equal(t, 80, *req.GuestCount)
 }
 
 func TestConvertToEvent_FromTerminalStatuses_ReturnsErrInvalidTransition(t *testing.T) {
@@ -409,7 +431,7 @@ func TestConvertToEvent_FromTerminalStatuses_ReturnsErrInvalidTransition(t *test
 	} {
 		store := &mockRequestStore{getByID: &models.PublicRequest{OrganizerUserID: uid, Status: status}}
 		svc := newSvc(t, store, nil, nil, nil)
-		_, err := svc.ConvertToEvent(context.Background(), uuid.New(), uid)
+		_, err := svc.ConvertToEvent(context.Background(), uuid.New(), uid, ConvertDetails{})
 		assert.ErrorIs(t, err, ErrInvalidTransition, "status %s should be rejected", status)
 	}
 }

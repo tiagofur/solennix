@@ -174,13 +174,21 @@ public final class InventoryListViewModel {
 
     // MARK: - Data Loading
 
+    /// Bumped by every full reload. Responses that belong to an older reload
+    /// are dropped, so a reload and an infinite-scroll page never mix.
+    private var loadGeneration = 0
+    /// Changes when a reload finishes; rows use it to re-check whether they are
+    /// the last one, because their `.task` does not run again by itself.
+    public private(set) var listRevision = 0
+
     @MainActor
     public func loadItems() async {
+        loadGeneration += 1
+        let generation = loadGeneration
+        currentPage = 1
+        isLoadingMore = false
         isLoading = true
         errorMessage = nil
-        // Fix 5a: full reload always restarts pagination — without this, pull-to-refresh
-        // after paginating re-fetches the CURRENT page and appends duplicates.
-        currentPage = 1
 
         // Show cached data immediately while fetching
         if items.isEmpty, let cached = try? cacheManager?.getCachedInventoryItems(maxAge: cacheMaxAge), !cached.isEmpty {
@@ -196,6 +204,7 @@ public final class InventoryListViewModel {
                     allParams["type"] = typeValue
                 }
                 let result: [InventoryItem] = try await apiClient.getAll(Endpoint.inventory, params: allParams.isEmpty ? nil : allParams)
+                guard generation == loadGeneration else { return }
                 guard !Task.isCancelled else { isLoading = false; return }
                 items = result
                 currentPage = 1
@@ -210,7 +219,7 @@ public final class InventoryListViewModel {
                 case .unitCost:     sortParam = "unit_cost"
                 }
                 var params: [String: String] = [
-                    "page": "\(currentPage)",
+                    "page": "1",
                     "limit": "\(pageSize)",
                     "sort": sortParam,
                     "order": sortAscending ? "asc" : "desc"
@@ -219,12 +228,9 @@ public final class InventoryListViewModel {
                     params["type"] = typeValue
                 }
                 let paginated: PaginatedResponse<InventoryItem> = try await apiClient.getPaginated(Endpoint.inventory, params: params)
+                guard generation == loadGeneration else { return }
                 guard !Task.isCancelled else { isLoading = false; return }
-                if currentPage == 1 {
-                    items = paginated.data
-                } else {
-                    items.append(contentsOf: paginated.data)
-                }
+                items = paginated.data
                 totalPages = paginated.totalPages
                 totalItems = paginated.total
             }
@@ -234,6 +240,7 @@ public final class InventoryListViewModel {
             // Update cache with fresh data
             try? cacheManager?.cacheInventoryItems(items)
         } catch {
+            guard generation == loadGeneration else { return }
             if items.isEmpty, let cached = try? cacheManager?.getCachedInventoryItems(maxAge: cacheMaxAge), !cached.isEmpty {
                 items = cached
                 isShowingCachedData = true
@@ -244,14 +251,16 @@ public final class InventoryListViewModel {
         }
 
         isLoading = false
+        listRevision += 1
     }
 
     /// Load the next page of inventory items (for infinite scroll).
     @MainActor
     public func loadNextPage() async {
-        guard !isLoadingMore, hasMorePages, !isFiltering else { return }
+        guard !isLoading, !isLoadingMore, hasMorePages, !isFiltering else { return }
         isLoadingMore = true
-        currentPage += 1
+        let generation = loadGeneration
+        let page = currentPage + 1
         let requestScope = scope
 
         do {
@@ -263,7 +272,7 @@ public final class InventoryListViewModel {
             case .unitCost:     sortParam = "unit_cost"
             }
             var params: [String: String] = [
-                "page": "\(currentPage)",
+                "page": "\(page)",
                 "limit": "\(pageSize)",
                 "sort": sortParam,
                 "order": sortAscending ? "asc" : "desc"
@@ -272,25 +281,25 @@ public final class InventoryListViewModel {
                 params["type"] = typeValue
             }
             let paginated: PaginatedResponse<InventoryItem> = try await apiClient.getPaginated(Endpoint.inventory, params: params)
+            guard generation == loadGeneration else { return }
             // Scope may have changed while this page was in flight — appending
             // would mix the previous scope's results into the new scope's list.
-            // The scope didSet already reset currentPage, so don't decrement here.
-            guard scope == requestScope else {
+            guard scope == requestScope, !Task.isCancelled else {
                 isLoadingMore = false
                 return
             }
-            if Task.isCancelled {
-                currentPage -= 1
-                isLoadingMore = false
-                return
-            }
-            items.append(contentsOf: paginated.data)
+            let loaded = Set(items.map(\.id))
+            items.append(contentsOf: paginated.data.filter { !loaded.contains($0.id) })
+            currentPage = page
             totalPages = paginated.totalPages
             totalItems = paginated.total
             applyFilters()
         } catch {
-            currentPage -= 1
-            errorMessage = mapError(error)
+            guard generation == loadGeneration else { return }
+            // A row leaving the screen cancels its page request: not a failure.
+            if !Task.isCancelled {
+                errorMessage = mapError(error)
+            }
         }
         isLoadingMore = false
     }

@@ -75,6 +75,12 @@
     "inclusions_placeholder": "e.g. Setup, cleanup, 4h service",
     "submit": "Send quote"
   },
+  "convert_form": {
+    "hint": "The request arrived without this information. Fill it in to create the event.",
+    "date": "Event date",
+    "guests": "Number of guests",
+    "submit": "Create event"
+  },
   "decline_form": {
     "title": "Decline request",
     "reason": "Reason (optional)",

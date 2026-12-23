@@ -99,8 +99,19 @@ public final class ClientListViewModel {
 
     // MARK: - Data Loading
 
+    /// Bumped by every full reload. Responses that belong to an older reload
+    /// are dropped, so a reload and an infinite-scroll page never mix.
+    private var loadGeneration = 0
+    /// Changes when a reload finishes; rows use it to re-check whether they are
+    /// the last one, because their `.task` does not run again by itself.
+    public private(set) var listRevision = 0
+
     @MainActor
     public func loadClients() async {
+        loadGeneration += 1
+        let generation = loadGeneration
+        currentPage = 1
+        isLoadingMore = false
         isLoading = true
         errorMessage = nil
 
@@ -115,6 +126,7 @@ public final class ClientListViewModel {
             if isFiltering {
                 // Fetch all clients for client-side search filtering.
                 let result: [Client] = try await apiClient.getAll(Endpoint.clients)
+                guard generation == loadGeneration else { return }
                 clients = result
                 currentPage = 1
                 totalPages = 1
@@ -129,17 +141,14 @@ public final class ClientListViewModel {
                 case .createdAt:   sortParam = "created_at"
                 }
                 let params: [String: String] = [
-                    "page": "\(currentPage)",
+                    "page": "1",
                     "limit": "\(pageSize)",
                     "sort": sortParam,
                     "order": sortAscending ? "asc" : "desc"
                 ]
                 let paginated: PaginatedResponse<Client> = try await apiClient.getPaginated(Endpoint.clients, params: params)
-                if currentPage == 1 {
-                    clients = paginated.data
-                } else {
-                    clients.append(contentsOf: paginated.data)
-                }
+                guard generation == loadGeneration else { return }
+                clients = paginated.data
                 totalPages = paginated.totalPages
                 totalItems = paginated.total
             }
@@ -149,6 +158,7 @@ public final class ClientListViewModel {
             // Update cache with fresh data
             try? cacheManager?.cacheClients(clients)
         } catch {
+            guard generation == loadGeneration else { return }
             // If we have no data at all, try cache as fallback
             if clients.isEmpty, let cached = try? cacheManager?.getCachedClients(maxAge: cacheMaxAge), !cached.isEmpty {
                 clients = cached
@@ -160,14 +170,16 @@ public final class ClientListViewModel {
         }
 
         isLoading = false
+        listRevision += 1
     }
 
     /// Load the next page of clients (for infinite scroll).
     @MainActor
     public func loadMore() async {
-        guard !isLoadingMore, hasMorePages, !isFiltering else { return }
+        guard !isLoading, !isLoadingMore, hasMorePages, !isFiltering else { return }
         isLoadingMore = true
-        currentPage += 1
+        let generation = loadGeneration
+        let page = currentPage + 1
 
         do {
             let sortParam: String
@@ -179,19 +191,25 @@ public final class ClientListViewModel {
             case .createdAt:   sortParam = "created_at"
             }
             let params: [String: String] = [
-                "page": "\(currentPage)",
+                "page": "\(page)",
                 "limit": "\(pageSize)",
                 "sort": sortParam,
                 "order": sortAscending ? "asc" : "desc"
             ]
             let paginated: PaginatedResponse<Client> = try await apiClient.getPaginated(Endpoint.clients, params: params)
-            clients.append(contentsOf: paginated.data)
+            guard generation == loadGeneration else { return }
+            let loaded = Set(clients.map(\.id))
+            clients.append(contentsOf: paginated.data.filter { !loaded.contains($0.id) })
+            currentPage = page
             totalPages = paginated.totalPages
             totalItems = paginated.total
             applyFilters()
         } catch {
-            currentPage -= 1
-            errorMessage = mapError(error)
+            guard generation == loadGeneration else { return }
+            // A row leaving the screen cancels its page request: not a failure.
+            if !Task.isCancelled {
+                errorMessage = mapError(error)
+            }
         }
         isLoadingMore = false
     }

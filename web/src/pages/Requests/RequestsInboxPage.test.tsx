@@ -252,6 +252,56 @@ describe("RequestsInboxPage", () => {
     );
   });
 
+  it("asks for the missing date and guests before converting", async () => {
+    const req = {
+      id: "r-empty",
+      contact_name: "Ana",
+      contact_email: "ana@example.com",
+      status: "pending" as const,
+      is_read: true,
+      created_at: "2026-08-01T12:00:00Z",
+    };
+    vi.mocked(organizerRequestsService.list).mockResolvedValue({
+      data: [req],
+      total: 1,
+      page: 1,
+      limit: 50,
+      total_pages: 1,
+    });
+    vi.mocked(organizerRequestsService.get).mockResolvedValue({
+      ...req,
+      responses: [],
+    });
+    vi.mocked(organizerRequestsService.convertToEvent).mockResolvedValue({
+      event_id: "evt-1",
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/requests"]}>
+        <RequestsInboxPage />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByTestId("request-row-r-empty"));
+    fireEvent.click(await screen.findByTestId("action-convert"));
+    expect(organizerRequestsService.convertToEvent).not.toHaveBeenCalled();
+    const submit = await screen.findByTestId("convert-submit");
+    expect(submit).toBeDisabled();
+
+    fireEvent.change(document.getElementById("convert-date")!, {
+      target: { value: "2027-02-14" },
+    });
+    fireEvent.change(document.getElementById("convert-guests")!, {
+      target: { value: "80" },
+    });
+    fireEvent.click(submit);
+    await waitFor(() => {
+      expect(organizerRequestsService.convertToEvent).toHaveBeenCalledWith(
+        "r-empty",
+        { event_date: "2027-02-14", guest_count: 80 },
+      );
+    });
+  });
+
   it("shows view event button when request already has an event_id", async () => {
     const req = {
       id: "r-booked",

@@ -87,4 +87,16 @@ describe("organizerRequestsService", () => {
     const res = await organizerRequestsService.convertToEvent("r1");
     expect(res.event_id).toBe("evt-9");
   });
+
+  it("convertToEvent sends the details the organizer completed", async () => {
+    postMock.mockResolvedValue({ data: { event_id: "evt-9" } });
+    await organizerRequestsService.convertToEvent("r1", {
+      event_date: "2027-02-14",
+      guest_count: 80,
+    });
+    expect(postMock).toHaveBeenCalledWith(
+      "/organizers/me/requests/r1/convert-to-event",
+      { event_date: "2027-02-14", guest_count: 80 },
+    );
+  });
 });

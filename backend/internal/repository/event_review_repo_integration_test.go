@@ -51,6 +51,43 @@ func TestListPendingEmailCandidates(t *testing.T) {
 	}
 }
 
+// Regression: $2/$3 had no casts, so Postgres typed responded_at as text and
+// every organizer reply failed.
+func TestUpdateOrganizerReply_SetsAndClearsResponse(t *testing.T) {
+	pool := openTestPool(t)
+	defer pool.Close()
+	resetDatabase(t, pool)
+	ctx := context.Background()
+
+	userID := seedUser(t, pool, "review-reply@test.dev")
+	clientID := seedClientWithEmail(t, pool, userID, "Cliente Respuesta", "cliente.reply@test.dev")
+	eventID := seedEvent(t, pool, userID, clientID, "2026-01-10")
+	reviewID := uuid.New()
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO event_reviews (id, event_id, client_id, user_id, rating, comment)
+		VALUES ($1, $2, $3, $4, 5, 'Excelente')`, reviewID, eventID, clientID, userID); err != nil {
+		t.Fatalf("failed to seed review: %v", err)
+	}
+
+	repo := NewEventReviewRepo(pool)
+	reply := "¡Gracias!"
+	got, err := repo.UpdateOrganizerReply(ctx, reviewID, &reply, userID)
+	if err != nil {
+		t.Fatalf("UpdateOrganizerReply() error = %v", err)
+	}
+	if got.OrganizerResponse == nil || *got.OrganizerResponse != reply || got.RespondedAt == nil {
+		t.Fatalf("reply not stored: response=%v responded_at=%v", got.OrganizerResponse, got.RespondedAt)
+	}
+
+	got, err = repo.UpdateOrganizerReply(ctx, reviewID, nil, userID)
+	if err != nil {
+		t.Fatalf("clearing reply error = %v", err)
+	}
+	if got.OrganizerResponse != nil || got.RespondedAt != nil {
+		t.Fatalf("reply not cleared: response=%v responded_at=%v", got.OrganizerResponse, got.RespondedAt)
+	}
+}
+
 func seedClientWithEmail(t *testing.T, pool *pgxpool.Pool, userID uuid.UUID, name, email string) uuid.UUID {
 	t.Helper()
 	id := uuid.New()
