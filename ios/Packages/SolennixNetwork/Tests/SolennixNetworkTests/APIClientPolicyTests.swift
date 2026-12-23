@@ -70,7 +70,7 @@ final class APIClientPolicyTests: XCTestCase {
 
     /// Typed account-status 403s are definitive — the session is dead.
     func testRefreshErrorDiscrimination_accountBlocked_isDefinitive() {
-        XCTAssertTrue(AuthManager.isDefinitiveAuthFailure(APIError.accountBlocked), "accountBlocked should be a definitive auth failure")
+        XCTAssertTrue(AuthManager.isDefinitiveAuthFailure(APIError.accountBlocked(unlockRequestToken: nil)), "accountBlocked should be a definitive auth failure")
     }
 
     func testRefreshErrorDiscrimination_accountDeleted_isDefinitive() {

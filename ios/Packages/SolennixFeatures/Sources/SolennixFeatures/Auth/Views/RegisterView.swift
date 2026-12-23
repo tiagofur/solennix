@@ -207,6 +207,12 @@ public struct RegisterView: View {
                 infoBanner(message: notice)
             }
 
+            if let unlockRequest = viewModel?.unlockRequest {
+                UnlockRequestCard(viewModel: unlockRequest)
+                    // A new blocked sign-in brings a new token: start the form over.
+                    .id(ObjectIdentifier(unlockRequest))
+            }
+
             SolennixTextField(
                 label: AuthStrings.registerNameLabel,
                 text: Binding(

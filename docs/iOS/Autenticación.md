@@ -50,6 +50,14 @@ sequenceDiagram
     UI->>UI: ContentView muestra MainLayout
 ```
 
+### Cuenta bloqueada: solicitar revisión (#367)
+
+Un login bloqueado (correo, Google o Apple) responde `403` con `code: account_blocked` y un `unlock_request_token` de 30 minutos. `APIClient` lo convierte en `APIError.accountBlocked(unlockRequestToken:)` y `AuthViewModel.unlockRequest` abre `UnlockRequestCard` en `LoginView` y `RegisterView`:
+
+- Aviso neutral: nunca muestra el motivo interno del bloqueo.
+- Formulario con el motivo (20 a 2000 caracteres) → `POST /auth/unlock-request`.
+- Los rechazos del backend llegan como `UnlockRequestError`: ya hay una solicitud en revisión, la cuenta ya no está bloqueada, token vencido, motivo inválido o límite de solicitudes alcanzado.
+
 ### Google Sign-In ✅
 
 ```swift

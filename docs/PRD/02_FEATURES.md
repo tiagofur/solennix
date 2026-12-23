@@ -202,6 +202,7 @@ Módulo central: cotizar → confirmar → ejecutar → cerrar.
 | Forgot / reset / change password | ✅ | ✅ | ✅ | ✅ |
 | Biometric unlock | ✅ | ✅ | ➖ | ➖ |
 | Invitación / rol `team_member` | ✅ | ✅ | ✅ | ✅ |
+| Cuenta bloqueada: aviso y solicitud de revisión en el login (#367) | ✅ | ✅ | ✅ | ✅ |
 
 ---
 

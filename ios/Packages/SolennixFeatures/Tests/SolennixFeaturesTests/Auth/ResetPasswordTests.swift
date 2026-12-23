@@ -62,7 +62,7 @@ final class ResetPasswordTests: XCTestCase {
     }
 
     /// URLSession hands the body to a URLProtocol as a stream.
-    private static func body(of request: URLRequest) -> Data {
+    static func body(of request: URLRequest) -> Data {
         if let body = request.httpBody { return body }
         guard let stream = request.httpBodyStream else { return Data() }
         stream.open()

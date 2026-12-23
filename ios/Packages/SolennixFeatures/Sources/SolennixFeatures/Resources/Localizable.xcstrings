@@ -35591,6 +35591,246 @@
           }
         }
       }
+    },
+    "auth.unlock_request.blocked_title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your account is blocked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu cuenta está bloqueada"
+          }
+        }
+      }
+    },
+    "auth.unlock_request.blocked_body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can't sign in right now. If you think this is a mistake, tell us and we'll review your account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por ahora no puedes iniciar sesión. Si crees que es un error, cuéntanos y revisaremos tu cuenta."
+          }
+        }
+      }
+    },
+    "auth.unlock_request.open_form" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request a review"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitar revisión"
+          }
+        }
+      }
+    },
+    "auth.unlock_request.reason_label" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Why should we review your account?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Por qué deberíamos revisar tu cuenta?"
+          }
+        }
+      }
+    },
+    "auth.unlock_request.reason_placeholder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tell us how you use Solennix and anything that helps us review it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuéntanos cómo usas Solennix y cualquier dato que nos ayude a revisarla."
+          }
+        }
+      }
+    },
+    "auth.unlock_request.reason_hint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Between %1$lld and %2$lld characters."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entre %1$lld y %2$lld caracteres."
+          }
+        }
+      }
+    },
+    "auth.unlock_request.counter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld/%2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "auth.unlock_request.sla" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An admin will review your request within 24 to 72 hours and we'll reply by email."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un administrador revisará tu solicitud en 24 a 72 horas y te responderemos por correo."
+          }
+        }
+      }
+    },
+    "auth.unlock_request.submit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send request"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar solicitud"
+          }
+        }
+      }
+    },
+    "auth.unlock_request.error" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We couldn't send the request. Please try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No pudimos enviar la solicitud. Intenta de nuevo."
+          }
+        }
+      }
+    },
+    "auth.unlock_request.limit_reached" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You reached the limit of review requests. Try again in a few days."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcanzaste el límite de solicitudes de revisión. Intenta de nuevo en unos días."
+          }
+        }
+      }
+    },
+    "auth.unlock_request.outcome.sent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We got your request. We'll reply by email within 24 to 72 hours."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recibimos tu solicitud. Te responderemos por correo en 24 a 72 horas."
+          }
+        }
+      }
+    },
+    "auth.unlock_request.outcome.already_pending" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You already have a request under review. We'll reply by email."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya tienes una solicitud en revisión. Te responderemos por correo."
+          }
+        }
+      }
+    },
+    "auth.unlock_request.outcome.not_blocked" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your account is no longer blocked. Sign in again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu cuenta ya no está bloqueada. Inicia sesión de nuevo."
+          }
+        }
+      }
+    },
+    "auth.unlock_request.outcome.expired" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The time to send the request ran out. Sign in again to continue."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El tiempo para enviar la solicitud venció. Inicia sesión de nuevo para continuar."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

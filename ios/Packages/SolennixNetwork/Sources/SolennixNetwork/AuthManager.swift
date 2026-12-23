@@ -407,6 +407,18 @@ public final class AuthManager {
         let _: EmptyResponse = try await client.post(Endpoint.verifyEmailResend, body: body)
     }
 
+    /// Asks for a review of a blocked account (#367).
+    /// - Parameter token: The `unlock_request_token` returned by the blocked sign-in.
+    /// - Throws: `UnlockRequestError` when the backend turns the request down.
+    public func requestAccountReview(token: String, reason: String) async throws {
+        guard let client = apiClient else {
+            throw APIError.unknown
+        }
+
+        let body = ["token": token, "reason": reason]
+        let _: EmptyResponse = try await client.post(Endpoint.unlockRequest, body: body)
+    }
+
     // MARK: - Accept Team Invite
 
     /// Accepts a team-member invitation token and creates an account with password.
