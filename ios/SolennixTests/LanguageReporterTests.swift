@@ -1,3 +1,4 @@
+import SolennixCore
 import XCTest
 @testable import Solennix
 
@@ -5,133 +6,106 @@ final class LanguageReporterTests: XCTestCase {
 
     private final class FakeStore: LanguageReportStoring {
         var lastReportedLanguage: String?
-        var lastReportedCurrency: String?
-        init(lastReportedLanguage: String? = nil, lastReportedCurrency: String? = nil) {
+        var currencySuggestedUserId: String?
+        init(lastReportedLanguage: String?) {
             self.lastReportedLanguage = lastReportedLanguage
-            self.lastReportedCurrency = lastReportedCurrency
         }
     }
 
-    // MARK: - Throttle: no-op when already reported
-
-    func test_throttle_whenAlreadyReported_doesNotCallBackend() async {
-        var reportCalls: [(String, String)] = []
-        let reporter = LanguageReporter(
-            store: FakeStore(lastReportedLanguage: "es", lastReportedCurrency: "MXN"),
-            currentLanguageProvider: { "es" },
-            currentCurrencyProvider: { "MXN" },
-            report: { lang, curr in reportCalls.append((lang, curr)) }
-        )
-
-        let reported = await reporter.reportIfNeeded()
-
-        XCTAssertFalse(reported, "reportIfNeeded() must be a no-op (false) when current == lastReported.")
-        XCTAssertTrue(reportCalls.isEmpty, "Backend MUST NOT be called when current == lastReported.")
+    private struct Report: Equatable {
+        let language: String
+        let currency: String?
     }
 
-    // MARK: - Report on change
+    private var reports: [Report] = []
 
-    func test_reports_whenLanguageChanged_callsBackendAndPersists() async {
-        let store = FakeStore(lastReportedLanguage: "en", lastReportedCurrency: "MXN")
-        var reportCalls: [(String, String)] = []
-        let reporter = LanguageReporter(
-            store: store,
-            currentLanguageProvider: { "es" },
-            currentCurrencyProvider: { "MXN" },
-            report: { lang, curr in reportCalls.append((lang, curr)) }
+    private let oldAccount = LanguageReporterTests.user(createdAt: "2025-01-10T12:00:00Z")
+    private let newAccount = LanguageReporterTests.user(createdAt: "2026-12-22T17:58:00.123456Z")
+
+    private static func user(createdAt: String, currency: String = "MXN") -> User {
+        User(
+            id: "1", email: "test@example.com", name: "Test", plan: .basic,
+            createdAt: createdAt, updatedAt: createdAt, defaultCurrency: currency
         )
-
-        let reported = await reporter.reportIfNeeded()
-
-        XCTAssertTrue(reported, "reportIfNeeded() must report when language changed.")
-        XCTAssertEqual(reportCalls.count, 1)
-        XCTAssertEqual(reportCalls[0].0, "es")
-        XCTAssertEqual(reportCalls[0].1, "MXN")
-        XCTAssertEqual(store.lastReportedLanguage, "es")
-        XCTAssertEqual(store.lastReportedCurrency, "MXN")
     }
 
-    func test_reports_whenCurrencyChanged_callsBackendAndPersists() async {
-        let store = FakeStore(lastReportedLanguage: "es", lastReportedCurrency: "MXN")
-        var reportCalls: [(String, String)] = []
-        let reporter = LanguageReporter(
+    private func makeReporter(
+        store: FakeStore, language: String, currency: String, user: User?, error: Error? = nil
+    ) -> LanguageReporter {
+        LanguageReporter(
             store: store,
-            currentLanguageProvider: { "es" },
-            currentCurrencyProvider: { "COP" },
-            report: { lang, curr in reportCalls.append((lang, curr)) }
-        )
-
-        let reported = await reporter.reportIfNeeded()
-
-        XCTAssertTrue(reported, "reportIfNeeded() must report when currency changed.")
-        XCTAssertEqual(reportCalls.count, 1)
-        XCTAssertEqual(reportCalls[0].0, "es")
-        XCTAssertEqual(reportCalls[0].1, "COP")
-        XCTAssertEqual(store.lastReportedLanguage, "es")
-        XCTAssertEqual(store.lastReportedCurrency, "COP")
-    }
-
-    // MARK: - Report on first launch (never reported)
-
-    func test_reports_onFirstLaunch_neverReported() async {
-        let store = FakeStore(lastReportedLanguage: nil, lastReportedCurrency: nil)
-        var reportCalls: [(String, String)] = []
-        let reporter = LanguageReporter(
-            store: store,
-            currentLanguageProvider: { "es" },
-            currentCurrencyProvider: { "COP" },
-            report: { lang, curr in reportCalls.append((lang, curr)) }
-        )
-
-        let reported = await reporter.reportIfNeeded()
-
-        XCTAssertTrue(reported, "First launch must report.")
-        XCTAssertEqual(reportCalls.count, 1)
-        XCTAssertEqual(reportCalls[0].0, "es")
-        XCTAssertEqual(reportCalls[0].1, "COP")
-        XCTAssertEqual(store.lastReportedLanguage, "es")
-        XCTAssertEqual(store.lastReportedCurrency, "COP")
-    }
-
-    // MARK: - Failure handling
-
-    func test_onFailure_keepsOldValueAndRetriesNextTime() async {
-        let store = FakeStore(lastReportedLanguage: "en", lastReportedCurrency: "MXN")
-        var attempts = 0
-        let reporter = LanguageReporter(
-            store: store,
-            currentLanguageProvider: { "es" },
-            currentCurrencyProvider: { "COP" },
-            report: { _, _ in
-                attempts += 1
-                throw NSError(domain: "LanguageReporterTests", code: 1)
+            currentLanguageProvider: { language },
+            currentCurrencyProvider: { currency },
+            currentUserProvider: { user },
+            nowProvider: { Date.from(isoString: "2026-12-22T18:00:00Z")! },
+            report: { [self] in
+                reports.append(Report(language: $0, currency: $1))
+                if let error { throw error }
             }
+        )
+    }
+
+    func test_languageAlreadyReported_doesNothing() async {
+        let reporter = makeReporter(
+            store: FakeStore(lastReportedLanguage: "en"), language: "en", currency: "USD", user: oldAccount
+        )
+
+        let reported = await reporter.reportIfNeeded()
+
+        XCTAssertFalse(reported)
+        XCTAssertTrue(reports.isEmpty)
+    }
+
+    func test_changingPhoneLanguage_neverChangesAccountCurrency() async {
+        let store = FakeStore(lastReportedLanguage: "es")
+        let reporter = makeReporter(store: store, language: "en", currency: "USD", user: oldAccount)
+
+        let first = await reporter.reportIfNeeded()
+        let second = await reporter.reportIfNeeded()
+
+        XCTAssertTrue(first)
+        XCTAssertFalse(second, "The same language must not be reported twice.")
+        XCTAssertEqual(reports, [Report(language: "en", currency: nil)])
+        XCTAssertEqual(store.lastReportedLanguage, "en")
+        XCTAssertNil(store.currencySuggestedUserId)
+    }
+
+    func test_newAccount_getsPhoneCurrencyOnce() async {
+        let store = FakeStore(lastReportedLanguage: "es")
+        let reporter = makeReporter(store: store, language: "es", currency: "COP", user: newAccount)
+
+        let first = await reporter.reportIfNeeded()
+        let second = await reporter.reportIfNeeded()
+
+        XCTAssertTrue(first)
+        XCTAssertFalse(second)
+        XCTAssertEqual(reports, [Report(language: "es", currency: "COP")])
+    }
+
+    func test_newAccountThatChoseACurrency_keepsIt() async {
+        let user = Self.user(createdAt: newAccount.createdAt, currency: "COP")
+        let reporter = makeReporter(
+            store: FakeStore(lastReportedLanguage: "es"), language: "es", currency: "USD", user: user
+        )
+
+        let reported = await reporter.reportIfNeeded()
+
+        XCTAssertFalse(reported)
+        XCTAssertTrue(reports.isEmpty)
+    }
+
+    func test_failedReport_isRetriedNextTime() async {
+        let store = FakeStore(lastReportedLanguage: "es")
+        let reporter = makeReporter(
+            store: store, language: "en", currency: "USD", user: oldAccount, error: URLError(.notConnectedToInternet)
         )
 
         let first = await reporter.reportIfNeeded()
-
-        XCTAssertFalse(first, "A failed report returns false.")
-        XCTAssertEqual(attempts, 1)
-        XCTAssertEqual(store.lastReportedLanguage, "en", "On failure language is kept.")
-        XCTAssertEqual(store.lastReportedCurrency, "MXN", "On failure currency is kept.")
-    }
-
-    // MARK: - Back-to-back: report then throttle
-
-    func test_afterReportImmediateSecondCallIsThrottled() async {
-        let store = FakeStore(lastReportedLanguage: "en", lastReportedCurrency: "MXN")
-        var reportCalls: [(String, String)] = []
-        let reporter = LanguageReporter(
-            store: store,
-            currentLanguageProvider: { "es" },
-            currentCurrencyProvider: { "COP" },
-            report: { lang, curr in reportCalls.append((lang, curr)) }
-        )
-
-        _ = await reporter.reportIfNeeded()
         let second = await reporter.reportIfNeeded()
 
-        XCTAssertFalse(second, "Second consecutive call must be throttled.")
-        XCTAssertEqual(reportCalls.count, 1)
+        XCTAssertFalse(first)
+        XCTAssertFalse(second)
+        XCTAssertEqual(reports.count, 2)
+        XCTAssertEqual(store.lastReportedLanguage, "es")
     }
 }

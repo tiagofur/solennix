@@ -36,6 +36,7 @@ export const changelogData = {
           "Cuenta: si tu cuenta está bloqueada, puedes pedir la revisión desde el inicio de sesión.",
           "Eventos: la lista abre con los próximos eventos primero.",
           "Pagos: aviso antes de guardar un pago mayor al saldo.",
+          "Moneda: cambiar el idioma o la región del iPhone ya no cambia la moneda de tu cuenta.",
           "Datos: corregidos casos en que editar eventos, productos o recetas podía perder cambios, duplicar eventos o alterar totales, precios y descuentos.",
           "Formularios: si un producto, insumo, cliente o integrante del personal no carga, la app ya no deja guardar encima y ofrece reintentar.",
           "Notificaciones y enlaces: tocar una notificación ya no cierra la app, y los enlaces, widgets y resultados de búsqueda abren su pantalla aunque la app estuviera cerrada.",
