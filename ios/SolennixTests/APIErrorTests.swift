@@ -10,7 +10,7 @@ final class APIErrorTests: XCTestCase {
         XCTAssertEqual(APIError.serverError(statusCode: 500, message: "boom").errorDescription, "Error del servidor. Intenta más tarde.")
         XCTAssertEqual(APIError.decodingError.errorDescription, "Error al procesar la respuesta del servidor.")
         XCTAssertEqual(APIError.unknown.errorDescription, "Ocurrió un error desconocido.")
-        XCTAssertEqual(APIError.accountBlocked.errorDescription, "Tu cuenta fue suspendida. Contacta a soporte para más información.")
+        XCTAssertEqual(APIError.accountBlocked(unlockRequestToken: nil).errorDescription, "Tu cuenta fue suspendida. Contacta a soporte para más información.")
         XCTAssertEqual(APIError.accountDeleted.errorDescription, "Esta cuenta fue eliminada y ya no está disponible.")
         XCTAssertEqual(APIError.queuedOffline.errorDescription, APIError.queuedOfflineUserMessage)
     }
@@ -43,7 +43,7 @@ final class APIErrorTests: XCTestCase {
         XCTAssertEqual(APIError.networkError("x").userFacingMessage, "Ocurrió un error de conexión. Intenta de nuevo.")
         XCTAssertEqual(APIError.decodingError.userFacingMessage, "Error al procesar la respuesta del servidor.")
         XCTAssertEqual(APIError.unknown.userFacingMessage, "Ocurrió un error inesperado. Intenta de nuevo.")
-        XCTAssertEqual(APIError.accountBlocked.userFacingMessage, "Tu cuenta fue suspendida. Contacta a soporte para más información.")
+        XCTAssertEqual(APIError.accountBlocked(unlockRequestToken: nil).userFacingMessage, "Tu cuenta fue suspendida. Contacta a soporte para más información.")
         XCTAssertEqual(APIError.accountDeleted.userFacingMessage, "Esta cuenta fue eliminada y ya no está disponible.")
         XCTAssertEqual(APIError.queuedOffline.userFacingMessage, APIError.queuedOfflineUserMessage)
     }

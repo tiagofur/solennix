@@ -11,8 +11,9 @@ public enum APIError: LocalizedError, Sendable {
     /// Thrown when the backend returns 403 `{ error: "plan_limit_exceeded" }`.
     /// Carries the structured limit info so the UI can show a paywall.
     case planLimitExceeded(message: String, limitType: String, current: Int, max: Int)
-    /// Thrown when the backend returns 403 `{ code: "auth.account_blocked" }`.
-    case accountBlocked
+    /// Thrown when the backend returns 403 `{ code: "account_blocked" }`. A blocked
+    /// sign-in also carries a short-lived token to ask for an account review (#367).
+    case accountBlocked(unlockRequestToken: String?)
     /// Thrown when the backend returns 403 `{ code: "auth.account_deleted" }`.
     case accountDeleted
     /// Thrown when the backend returns 400 `{ error: "event.completion_blocked" }`.

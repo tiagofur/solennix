@@ -163,6 +163,12 @@ public struct LoginView: View {
                 )
             }
 
+            if let unlockRequest = viewModel?.unlockRequest {
+                UnlockRequestCard(viewModel: unlockRequest)
+                    // A new blocked sign-in brings a new token: start the form over.
+                    .id(ObjectIdentifier(unlockRequest))
+            }
+
             SolennixTextField(
                 label: AuthStrings.loginEmailLabel,
                 text: Binding(

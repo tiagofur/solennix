@@ -26,6 +26,8 @@ public final class AuthViewModel {
     public var isPasswordVisible: Bool = false
     public var isConfirmPasswordVisible: Bool = false
     public var showSuccess: Bool = false
+    /// Set when a blocked account proved ownership and can ask for a review (#367).
+    public private(set) var unlockRequest: UnlockRequestViewModel?
 
     // MARK: - Dependencies
 
@@ -90,6 +92,7 @@ public final class AuthViewModel {
         isLoading = true
         errorMessage = nil
         verificationNotice = nil
+        unlockRequest = nil
 
         do {
             _ = try await authManager.signIn(email: trimmedEmail, password: password)
@@ -103,11 +106,24 @@ public final class AuthViewModel {
                 verificationNotice = AuthStrings.loginVerificationRequiredNotice
                 errorMessage = nil
             } else {
-                errorMessage = mapError(error)
+                handleSignInError(error)
             }
         }
 
         isLoading = false
+    }
+
+    /// A blocked account that proved ownership gets a token to ask for a review:
+    /// show the review form instead of a dead-end error (#367).
+    @MainActor
+    private func handleSignInError(_ error: Error) {
+        if case .accountBlocked(let token?) = error as? APIError {
+            errorMessage = nil
+            verificationNotice = nil
+            unlockRequest = UnlockRequestViewModel(token: token, authManager: authManager)
+        } else {
+            errorMessage = mapError(error)
+        }
     }
 
     // MARK: - Sign Up
@@ -137,6 +153,7 @@ public final class AuthViewModel {
         isLoading = true
         errorMessage = nil
         verificationNotice = nil
+        unlockRequest = nil
 
         do {
             _ = try await authManager.signUp(
@@ -200,6 +217,8 @@ public final class AuthViewModel {
                 if !name.isEmpty { fullName = name }
             }
 
+            // Only now: cancelling the Apple sheet must not lose a half-written review.
+            unlockRequest = nil
             do {
                 _ = try await authManager.signInWithApple(
                     identityToken: identityToken,
@@ -208,7 +227,7 @@ public final class AuthViewModel {
                     email: credential.email
                 )
             } catch {
-                errorMessage = mapError(error)
+                handleSignInError(error)
             }
         }
     }
@@ -233,6 +252,7 @@ public final class AuthViewModel {
                 }
             }
 
+            unlockRequest = nil
             _ = try await authManager.signInWithApple(
                 identityToken: result.identityToken,
                 authorizationCode: result.authorizationCode,
@@ -243,7 +263,7 @@ public final class AuthViewModel {
             if case .cancelled = error { return }
             errorMessage = mapError(error)
         } catch {
-            errorMessage = mapError(error)
+            handleSignInError(error)
         }
     }
 
@@ -253,11 +273,12 @@ public final class AuthViewModel {
     public func signInWithGoogle(idToken: String, fullName: String?) async {
         isLoading = true
         errorMessage = nil
+        unlockRequest = nil
 
         do {
             _ = try await authManager.signInWithGoogle(idToken: idToken, fullName: fullName)
         } catch {
-            errorMessage = mapError(error)
+            handleSignInError(error)
         }
 
         isLoading = false
@@ -425,6 +446,7 @@ public final class AuthViewModel {
         isConfirmPasswordVisible = false
         verificationNotice = nil
         verificationEmail = ""
+        unlockRequest = nil
     }
 
     // MARK: - Error Mapping
@@ -473,6 +495,8 @@ public final class AuthViewModel {
                 return AuthStrings.errorUnexpected
             case .networkError:
                 return AuthStrings.errorNetwork
+            case .accountBlocked:
+                return AuthStrings.unlockBlockedTitle
             default:
                 // Do NOT pass through errorDescription — APIError.planLimitExceeded and
                 // similar carry the raw server message (account/internal detail leak).

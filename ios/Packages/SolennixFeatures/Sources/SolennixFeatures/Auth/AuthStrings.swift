@@ -114,6 +114,27 @@ enum AuthStrings {
     static var socialAppleCancelled: String { FeatureL10n.text("auth.social.apple.cancelled", "Inicio de sesión con Apple cancelado.") }
     static var socialAppleError: String { FeatureL10n.text("auth.social.apple.error", "Error al iniciar sesión con Apple") }
 
+    // MARK: - Unlock request for a blocked account (#367)
+    static var unlockBlockedTitle: String { FeatureL10n.text("auth.unlock_request.blocked_title", "Tu cuenta está bloqueada") }
+    static var unlockBlockedBody: String { FeatureL10n.text("auth.unlock_request.blocked_body", "Por ahora no puedes iniciar sesión. Si crees que es un error, cuéntanos y revisaremos tu cuenta.") }
+    static var unlockOpenForm: String { FeatureL10n.text("auth.unlock_request.open_form", "Solicitar revisión") }
+    static var unlockReasonLabel: String { FeatureL10n.text("auth.unlock_request.reason_label", "¿Por qué deberíamos revisar tu cuenta?") }
+    static var unlockReasonPlaceholder: String { FeatureL10n.text("auth.unlock_request.reason_placeholder", "Cuéntanos cómo usas Solennix y cualquier dato que nos ayude a revisarla.") }
+    static var unlockSLA: String { FeatureL10n.text("auth.unlock_request.sla", "Un administrador revisará tu solicitud en 24 a 72 horas y te responderemos por correo.") }
+    static var unlockSubmit: String { FeatureL10n.text("auth.unlock_request.submit", "Enviar solicitud") }
+    static var unlockError: String { FeatureL10n.text("auth.unlock_request.error", "No pudimos enviar la solicitud. Intenta de nuevo.") }
+    static var unlockLimitReached: String { FeatureL10n.text("auth.unlock_request.limit_reached", "Alcanzaste el límite de solicitudes de revisión. Intenta de nuevo en unos días.") }
+    static var unlockOutcomeSent: String { FeatureL10n.text("auth.unlock_request.outcome.sent", "Recibimos tu solicitud. Te responderemos por correo en 24 a 72 horas.") }
+    static var unlockOutcomeAlreadyPending: String { FeatureL10n.text("auth.unlock_request.outcome.already_pending", "Ya tienes una solicitud en revisión. Te responderemos por correo.") }
+    static var unlockOutcomeNotBlocked: String { FeatureL10n.text("auth.unlock_request.outcome.not_blocked", "Tu cuenta ya no está bloqueada. Inicia sesión de nuevo.") }
+    static var unlockOutcomeExpired: String { FeatureL10n.text("auth.unlock_request.outcome.expired", "El tiempo para enviar la solicitud venció. Inicia sesión de nuevo para continuar.") }
+    static func unlockReasonHint(min: Int, max: Int) -> String {
+        FeatureL10n.format("auth.unlock_request.reason_hint", "Entre %1$lld y %2$lld caracteres.", min, max)
+    }
+    static func unlockCounter(_ length: Int, max: Int) -> String {
+        FeatureL10n.format("auth.unlock_request.counter", "%1$lld/%2$lld", length, max)
+    }
+
     // MARK: - Validation & Errors
     static var errorTooManyAttempts: String { FeatureL10n.text("auth.error.too_many_attempts", "Demasiados intentos. Espera unos minutos e intenta de nuevo.") }
     static var validationEmailRequired: String { FeatureL10n.text("auth.validation.email_required", "El correo es requerido") }

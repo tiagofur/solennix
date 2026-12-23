@@ -807,7 +807,9 @@ public actor APIClient {
             "/auth/apple",
             "/auth/forgot-password",
             "/auth/reset-password",
-            "/auth/change-password"
+            "/auth/change-password",
+            // Its 401 means the review token expired, not the session (#367).
+            Endpoint.unlockRequest
         ]
         return authPaths.contains { path.hasSuffix($0) }
     }
@@ -906,6 +908,10 @@ public actor APIClient {
         data: Data,
         suppressToastFor429: Bool = false
     ) throws {
+        if let rejection = UnlockRequestError(response: response, data: data) {
+            // No toast: the review form explains it (#367).
+            throw rejection
+        }
         switch response.statusCode {
         case 200...299:
             return // Success
@@ -998,18 +1004,18 @@ public actor APIClient {
         return .planLimitExceeded(message: message, limitType: limitType, current: current, max: max)
     }
 
-    /// Parse a 403 response body for `auth.account_blocked` / `auth.account_deleted` codes.
-    /// Backend emits `{ "error": "<translated>", "code": "auth.account_blocked"|"auth.account_deleted" }`
-    /// since the backend auth i18n error helpers (PR #538). The `code` field is optional
-    /// and absent on older backend versions — returns nil when the field is missing.
+    /// Parse a 403 response body for account-status codes.
+    /// A blocked sign-in emits `{ "error", "code": "account_blocked", "unlock_request_token" }` (#367).
+    /// The `code` field is optional — returns nil when the field is missing.
     private func extractAuthCodeError(from data: Data) -> APIError? {
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let code = json["code"] as? String else {
             return nil
         }
         switch code {
-        case "auth.account_blocked":
-            return .accountBlocked
+        case "account_blocked", "auth.account_blocked":
+            let token = json["unlock_request_token"] as? String
+            return .accountBlocked(unlockRequestToken: token?.isEmpty == false ? token : nil)
         case "auth.account_deleted":
             return .accountDeleted
         default:
@@ -1022,6 +1028,9 @@ public actor APIClient {
         switch error {
         case .unauthorized:
             // Silently fail auth; let AuthManager redirect to login
+            break
+        case .accountBlocked(unlockRequestToken: .some):
+            // The sign-in screen shows the blocked notice and the review form (#367).
             break
         default:
             let message = error.userFacingMessage
