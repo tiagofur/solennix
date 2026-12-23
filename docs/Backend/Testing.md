@@ -127,8 +127,13 @@ go test ./... -v
 # Paquete específico
 go test ./internal/handlers/ -v
 
-# Integration tests (requieren DB)
-go test ./internal/repository/ -v
+# Integration tests (requieren DB). Sin TEST_DATABASE_URL, los de handlers, router y
+# database se saltan. Usar SIEMPRE una base desechable: los tests truncan tablas.
+# El usuario necesita CREATEDB (los tests de migración crean su propia base).
+TEST_DATABASE_URL='postgres://user:pass@localhost:5432/solennix_test?sslmode=disable' go test ./...
+
+# Igual que el CI (job "Backend Tests", con Postgres 16 como servicio)
+TEST_DATABASE_URL='...' go test -race -timeout 20m ./...
 
 # Con coverage
 go test ./... -coverprofile=coverage.out
