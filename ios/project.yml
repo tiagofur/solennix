@@ -63,8 +63,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.solennix.app
-        MARKETING_VERSION: "1.6.0"
-        CURRENT_PROJECT_VERSION: "11"
+        MARKETING_VERSION: "1.6.1"
+        CURRENT_PROJECT_VERSION: "12"
         SWIFT_VERSION: "5.9"
         INFOPLIST_FILE: Solennix/Info.plist
         GENERATE_INFOPLIST_FILE: NO
@@ -94,8 +94,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.solennix.app.notifications
-        MARKETING_VERSION: "1.6.0"
-        CURRENT_PROJECT_VERSION: "11"
+        MARKETING_VERSION: "1.6.1"
+        CURRENT_PROJECT_VERSION: "12"
         SWIFT_VERSION: "5.9"
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_ENTITLEMENTS: SolennixNotificationServiceExtension/SolennixNotificationServiceExtension.entitlements
@@ -122,8 +122,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.solennix.app.widgets
-        MARKETING_VERSION: "1.6.0"
-        CURRENT_PROJECT_VERSION: "11"
+        MARKETING_VERSION: "1.6.1"
+        CURRENT_PROJECT_VERSION: "12"
         SWIFT_VERSION: "5.9"
         INFOPLIST_FILE: SolennixWidgetExtension/Info.plist
         GENERATE_INFOPLIST_FILE: NO
