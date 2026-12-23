@@ -49,7 +49,7 @@ public struct EventStatusChart: View {
             .frame(height: 12)
 
             // Labels
-            HStack(spacing: Spacing.md) {
+            FlowLayout(spacing: Spacing.md) {
                 ForEach(orderedStatuses, id: \.self) { status in
                     let count = statusCounts[status, default: 0]
                     HStack(spacing: Spacing.xs) {
@@ -66,6 +66,8 @@ public struct EventStatusChart: View {
                             .font(.caption2)
                             .foregroundStyle(SolennixColors.textSecondary)
                     }
+                    .lineLimit(1)
+                    .fixedSize()
                 }
             }
         }

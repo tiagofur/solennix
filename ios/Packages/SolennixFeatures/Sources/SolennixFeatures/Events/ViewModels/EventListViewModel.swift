@@ -102,6 +102,7 @@ public final class EventListViewModel {
     public let eventRepository: any EventRepository
     private var cacheManager: CacheManager?
     private let cacheMaxAge: TimeInterval = 30 * 60
+    private var loadGeneration = 0
 
     // MARK: - Init
 
@@ -356,6 +357,7 @@ public final class EventListViewModel {
             )
             unavailableDates = fetched
         } catch {
+            guard !Task.isCancelled else { return }
             self.calendarError = .loadFailed
         }
     }
@@ -587,6 +589,8 @@ public final class EventListViewModel {
     /// months looked empty.
     @MainActor
     public func loadEvents() async {
+        loadGeneration += 1
+        let generation = loadGeneration
         isLoading = true
         errorMessage = nil
 
@@ -599,13 +603,18 @@ public final class EventListViewModel {
         do {
             async let eventsResult: [Event] = apiClient.getAll(Endpoint.events)
             async let clientsResult: [Client] = apiClient.getAll(Endpoint.clients)
-            events = try await eventsResult
-            clients = try await clientsResult
+            let (loadedEvents, loadedClients) = try await (eventsResult, clientsResult)
+            guard generation == loadGeneration else { return }
+            events = loadedEvents
+            clients = loadedClients
             isShowingCachedData = false
 
             // Update cache with fresh data
             try? cacheManager?.cacheEvents(events)
         } catch {
+            guard generation == loadGeneration else { return }
+            // Leaving the screen cancels the request: not a failure.
+            guard !Task.isCancelled else { isLoading = false; return }
             if events.isEmpty, let cached = try? cacheManager?.getCachedEvents(maxAge: cacheMaxAge), !cached.isEmpty {
                 events = cached
                 isShowingCachedData = true

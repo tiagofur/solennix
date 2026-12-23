@@ -63,6 +63,9 @@ public struct PremiumButton: View {
                         Image(systemName: icon)
                     }
                     Text(title)
+                        // Compact buttons share a row: shrink a little, never hyphenate.
+                        .lineLimit(fullWidth ? nil : 1)
+                        .minimumScaleFactor(fullWidth ? 1 : 0.6)
                     if let icon, iconPosition == .trailing {
                         Image(systemName: icon)
                     }

@@ -68,6 +68,8 @@ public final class PaymentInboxViewModel {
             )
             submissions = result
         } catch {
+            // Leaving the screen cancels the request: not a failure.
+            guard !Task.isCancelled else { isLoading = false; return }
             let raw = mapError(error)
             if isProOnlyError(raw) {
                 isPlanLocked = true

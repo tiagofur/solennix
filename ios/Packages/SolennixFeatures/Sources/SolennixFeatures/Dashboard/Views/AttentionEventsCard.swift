@@ -6,6 +6,8 @@ struct AttentionEventsCard: View {
 
     let events: [DashboardAttentionEvent]
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     private func tr(_ key: String, _ value: String) -> String {
         FeatureL10n.text(key, value)
     }
@@ -61,6 +63,10 @@ struct AttentionEventsCard: View {
     private func attentionEventRow(_ attentionEvent: DashboardAttentionEvent) -> some View {
         HStack(alignment: .top, spacing: Spacing.md) {
             VStack(alignment: .leading, spacing: Spacing.xs) {
+                if dynamicTypeSize.isAccessibilitySize {
+                    reasonBadge(for: attentionEvent.kind)
+                }
+
                 Text(attentionEvent.event.serviceType)
                     .font(.subheadline)
                     .fontWeight(.semibold)
@@ -71,24 +77,18 @@ struct AttentionEventsCard: View {
                     .font(.caption)
                     .foregroundStyle(SolennixColors.textSecondary)
 
-                HStack(spacing: Spacing.sm) {
-                    Label(compactDate(for: attentionEvent.event.eventDate), systemImage: "calendar")
-                        .font(.caption)
-                        .foregroundStyle(SolennixColors.textTertiary)
-
-                    if shouldShowPendingAmount(for: attentionEvent) {
-                        Text(DashboardFormatting.currencyMXN(attentionEvent.outstandingAmount))
-                            .font(.caption)
-                            .fontWeight(.semibold)
-                            .foregroundStyle(SolennixColors.warning)
-                    }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Spacing.sm) { dateAndAmount(attentionEvent) }
+                    VStack(alignment: .leading, spacing: Spacing.xs) { dateAndAmount(attentionEvent) }
                 }
             }
 
             Spacer(minLength: Spacing.sm)
 
             VStack(alignment: .trailing, spacing: Spacing.sm) {
-                reasonBadge(for: attentionEvent.kind)
+                if !dynamicTypeSize.isAccessibilitySize {
+                    reasonBadge(for: attentionEvent.kind)
+                }
 
                 Image(systemName: "chevron.right")
                     .font(.caption)
@@ -104,6 +104,22 @@ struct AttentionEventsCard: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabel(for: attentionEvent))
         .accessibilityHint(tr("dashboard.attention.open_detail_hint", "Abrir detalle del evento"))
+    }
+
+    @ViewBuilder
+    private func dateAndAmount(_ attentionEvent: DashboardAttentionEvent) -> some View {
+        Label(compactDate(for: attentionEvent.event.eventDate), systemImage: "calendar")
+            .font(.caption)
+            .foregroundStyle(SolennixColors.textTertiary)
+            .lineLimit(1)
+
+        if shouldShowPendingAmount(for: attentionEvent) {
+            Text(DashboardFormatting.currencyMXN(attentionEvent.outstandingAmount))
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundStyle(SolennixColors.warning)
+                .lineLimit(1)
+        }
     }
 
     private func accessibilityLabel(for attentionEvent: DashboardAttentionEvent) -> String {
@@ -133,6 +149,8 @@ struct AttentionEventsCard: View {
         Text(kind.title)
             .font(.caption2)
             .fontWeight(.bold)
+            .lineLimit(1)
+            .fixedSize()
             .foregroundStyle(reasonForegroundColor(for: kind))
             .padding(.horizontal, Spacing.sm)
             .padding(.vertical, Spacing.xs)

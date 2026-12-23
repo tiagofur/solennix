@@ -192,10 +192,12 @@ public struct ClientListView: View {
 
     private var clientGrid: some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 300))], spacing: Spacing.lg) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: Spacing.md, alignment: .top)], spacing: Spacing.md) {
                 ForEach(viewModel.paginatedClients) { client in
                     NavigationLink(value: Route.clientDetail(id: client.id)) {
                         clientRow(client)
+                            .padding(Spacing.md)
+                            .solennixCard(radius: CornerRadius.lg, border: false)
                     }
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .ignore)

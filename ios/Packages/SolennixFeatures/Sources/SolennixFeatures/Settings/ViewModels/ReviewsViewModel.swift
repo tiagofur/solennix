@@ -52,7 +52,8 @@ public final class ReviewsViewModel {
             let result: [EventReview] = try await apiClient.getAll(Endpoint.reviews)
             reviews = result
         } catch {
-            errorMessage = mapError(error)
+            // Leaving the screen cancels the request: not a failure.
+            if !Task.isCancelled { errorMessage = mapError(error) }
         }
 
         isLoading = false

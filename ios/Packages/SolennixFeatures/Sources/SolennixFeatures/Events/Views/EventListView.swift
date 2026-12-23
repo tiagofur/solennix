@@ -708,10 +708,11 @@ public struct EventListView: View {
             emptyState
         } else {
             // iPad multi-column grid
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 300))], spacing: Spacing.sm) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: Spacing.sm, alignment: .top)], spacing: Spacing.sm) {
                 ForEach(filtered) { event in
                     NavigationLink(value: Route.eventDetail(id: event.id)) {
                         eventCard(event)
+                            .solennixCard(radius: CornerRadius.lg, border: false)
                     }
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .ignore)
@@ -877,7 +878,10 @@ public struct EventListView: View {
     /// One metadata row: location (if available) + people count, same `.caption` style.
     @ViewBuilder
     private func metadataRow(_ event: Event) -> some View {
-        HStack(spacing: Spacing.sm) {
+        let layout = dynamicTypeSize >= .accessibility1
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
+            : AnyLayout(HStackLayout(spacing: Spacing.sm))
+        layout {
             if let location = event.location, !location.isEmpty {
                 let displayLocation = [location, event.city]
                     .compactMap { $0 }
@@ -895,6 +899,8 @@ public struct EventListView: View {
             )
             .font(.caption)
             .foregroundStyle(SolennixColors.textSecondary)
+            .lineLimit(1)
+            .fixedSize()
         }
     }
 

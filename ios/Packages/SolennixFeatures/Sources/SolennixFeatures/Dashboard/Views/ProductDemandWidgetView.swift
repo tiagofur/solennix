@@ -6,6 +6,14 @@ struct ProductDemandWidgetView: View {
     let products: [ProductDemandItem]
     let isLoading: Bool
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var rowLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxs))
+            : AnyLayout(HStackLayout(spacing: Spacing.sm))
+    }
+
     private func tr(_ key: String, _ value: String) -> String {
         FeatureL10n.text(key, value)
     }
@@ -39,29 +47,34 @@ struct ProductDemandWidgetView: View {
                     ForEach(Array(products.prefix(5).enumerated()), id: \.element.id) { index, product in
                         NavigationLink(value: Route.productDetail(id: product.id)) {
                             HStack {
-                                VStack(alignment: .leading, spacing: Spacing.xxs) {
-                                    Text(product.name)
+                                rowLayout {
+                                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                                        Text(product.name)
+                                            .font(.subheadline)
+                                            .fontWeight(.medium)
+                                            .foregroundStyle(SolennixColors.text)
+                                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                                            .multilineTextAlignment(.leading)
+                                        Text(String.localizedStringWithFormat(
+                                            tr(
+                                                product.timesUsed == 1
+                                                    ? "dashboard.widgets.product_demand.uses_one"
+                                                    : "dashboard.widgets.product_demand.uses_other",
+                                                product.timesUsed == 1 ? "%lld uso" : "%lld usos"
+                                            ),
+                                            product.timesUsed
+                                        ))
+                                        .font(.caption)
+                                        .foregroundStyle(SolennixColors.textSecondary)
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    Text(DashboardFormatting.currencyMXN(product.totalRevenue))
                                         .font(.subheadline)
-                                        .fontWeight(.medium)
-                                        .foregroundStyle(SolennixColors.text)
+                                        .fontWeight(.semibold)
                                         .lineLimit(1)
-                                    Text(String.localizedStringWithFormat(
-                                        tr(
-                                            product.timesUsed == 1
-                                                ? "dashboard.widgets.product_demand.uses_one"
-                                                : "dashboard.widgets.product_demand.uses_other",
-                                            product.timesUsed == 1 ? "%lld uso" : "%lld usos"
-                                        ),
-                                        product.timesUsed
-                                    ))
-                                    .font(.caption)
-                                    .foregroundStyle(SolennixColors.textSecondary)
+                                        .fixedSize()
+                                        .foregroundStyle(SolennixColors.primary)
                                 }
-                                Spacer()
-                                Text(DashboardFormatting.currencyMXN(product.totalRevenue))
-                                    .font(.subheadline)
-                                    .fontWeight(.semibold)
-                                    .foregroundStyle(SolennixColors.primary)
                                 Image(systemName: "chevron.right")
                                     .font(.caption)
                                     .foregroundStyle(SolennixColors.textTertiary)

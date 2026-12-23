@@ -133,14 +133,12 @@ struct Step3ExtrasView: View {
 
     private var subtotalSection: some View {
         Section {
-            HStack {
+            AdaptiveValueRow {
                 Text(tr("events.form.finances.subtotal_extras", "Subtotal extras"))
                     .font(.subheadline)
                     .fontWeight(.medium)
                     .foregroundStyle(SolennixColors.textSecondary)
-
-                Spacer()
-
+            } value: {
                 Text(formatCurrency(viewModel.extrasSubtotal))
                     .font(.headline)
                     .foregroundStyle(SolennixColors.primary)

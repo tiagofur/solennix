@@ -8,6 +8,7 @@ import SolennixNetwork
 public struct StaffListView: View {
 
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @ScaledMetric(relativeTo: .caption) private var teamsChipSize: CGFloat = 36
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var viewModel: StaffListViewModel
     @State private var scoped: ViewScopedTask?
@@ -127,9 +128,9 @@ public struct StaffListView: View {
                 ZStack {
                     RoundedRectangle(cornerRadius: CornerRadius.md)
                         .fill(SolennixColors.primaryLight)
-                        .frame(width: 36, height: 36)
+                        .frame(width: teamsChipSize, height: teamsChipSize)
                     Image(systemName: "person.3.fill")
-                        .font(.subheadline)
+                        .font(.caption)
                         .foregroundStyle(SolennixColors.primary)
                 }
                 VStack(alignment: .leading, spacing: 2) {

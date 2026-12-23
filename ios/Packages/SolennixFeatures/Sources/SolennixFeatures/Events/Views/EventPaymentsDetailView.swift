@@ -14,6 +14,7 @@ public struct EventPaymentsDetailView: View {
     @State private var showDeletePaymentConfirm: Bool = false
     @Environment(CacheManager.self) private var cacheManager: CacheManager?
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     public init(eventId: String, apiClient: APIClient) {
         self.eventId = eventId
@@ -73,7 +74,10 @@ public struct EventPaymentsDetailView: View {
         ScrollView {
             VStack(spacing: Spacing.lg) {
                 // Summary KPIs
-                HStack(spacing: Spacing.sm) {
+                let kpiLayout = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: Spacing.sm))
+                    : AnyLayout(HStackLayout(spacing: Spacing.sm))
+                kpiLayout {
                     kpiCard(label: tr("events.detail.payments.kpi.total", "Total"), value: event.totalAmount.formattedCurrency(code: event.currency), color: SolennixColors.primary, bgColor: SolennixColors.primaryLight)
                     kpiCard(label: tr("events.detail.payments.kpi.paid", "Pagado"), value: viewModel.totalPaid.formattedCurrency(code: event.currency), color: SolennixColors.success, bgColor: SolennixColors.successBg)
                     kpiCard(label: tr("events.detail.payments.kpi.balance", "Saldo"), value: viewModel.remaining.formattedCurrency(code: event.currency),
@@ -115,22 +119,24 @@ public struct EventPaymentsDetailView: View {
                             .font(.title3)
                             .foregroundStyle(isDepositMet ? SolennixColors.success : SolennixColors.warning)
 
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(trf("events.detail.payments.deposit.title", "Anticipo %@%%", String(Int(depositPercent))))
+                        AdaptiveValueRow {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(trf("events.detail.payments.deposit.title", "Anticipo %@%%", String(Int(depositPercent))))
+                                    .font(.subheadline)
+                                    .fontWeight(.semibold)
+                                    .foregroundStyle(SolennixColors.text)
+                                Text(isDepositMet
+                                     ? tr("events.detail.payments.deposit.covered", "Anticipo cubierto")
+                                     : trf("events.detail.payments.deposit.missing", "Faltan %@", (depositAmount - viewModel.totalPaid).formattedCurrency(code: event.currency)))
+                                    .font(.caption)
+                                    .foregroundStyle(isDepositMet ? SolennixColors.success : SolennixColors.warning)
+                            }
+                        } value: {
+                            Text(depositAmount.formattedCurrency(code: event.currency))
                                 .font(.subheadline)
-                                .fontWeight(.semibold)
-                                .foregroundStyle(SolennixColors.text)
-                            Text(isDepositMet
-                                 ? tr("events.detail.payments.deposit.covered", "Anticipo cubierto")
-                                 : trf("events.detail.payments.deposit.missing", "Faltan %@", (depositAmount - viewModel.totalPaid).formattedCurrency(code: event.currency)))
-                                .font(.caption)
+                                .fontWeight(.bold)
                                 .foregroundStyle(isDepositMet ? SolennixColors.success : SolennixColors.warning)
                         }
-                        Spacer()
-                        Text(depositAmount.formattedCurrency(code: event.currency))
-                            .font(.subheadline)
-                            .fontWeight(.bold)
-                            .foregroundStyle(isDepositMet ? SolennixColors.success : SolennixColors.warning)
                     }
                     .padding(Spacing.lg)
                     .background(isDepositMet ? SolennixColors.successBg : SolennixColors.warningBg)
@@ -212,11 +218,12 @@ public struct EventPaymentsDetailView: View {
     private func kpiCard(label: String, value: String, color: Color, bgColor: Color) -> some View {
         VStack(spacing: Spacing.xs) {
             Text(value)
-                .font(.caption)
+                .font(dynamicTypeSize.isAccessibilitySize ? .subheadline : .caption)
                 .fontWeight(.bold)
                 .foregroundStyle(color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+                .padding(.horizontal, Spacing.xs)
 
             Text(label)
                 .font(.caption2)
@@ -229,30 +236,36 @@ public struct EventPaymentsDetailView: View {
     }
 
     private func paymentRow(_ payment: Payment) -> some View {
-        HStack(spacing: Spacing.sm) {
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(formatDate(payment.paymentDate))
-                    .font(.subheadline)
-                    .fontWeight(.medium)
-                    .foregroundStyle(SolennixColors.text)
+        let rowLayout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
+            : AnyLayout(HStackLayout(spacing: Spacing.sm))
+        return HStack(spacing: Spacing.sm) {
+            rowLayout {
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text(formatDate(payment.paymentDate))
+                        .font(.subheadline)
+                        .fontWeight(.medium)
+                        .foregroundStyle(SolennixColors.text)
 
-                Text(paymentMethodLabel(payment.paymentMethod))
-                    .font(.caption)
-                    .foregroundStyle(SolennixColors.textSecondary)
+                    Text(paymentMethodLabel(payment.paymentMethod))
+                        .font(.caption)
+                        .foregroundStyle(SolennixColors.textSecondary)
 
-                if let notes = payment.notes, !notes.isEmpty {
-                    Text(notes)
-                        .font(.caption2)
-                        .foregroundStyle(SolennixColors.textTertiary)
+                    if let notes = payment.notes, !notes.isEmpty {
+                        Text(notes)
+                            .font(.caption2)
+                            .foregroundStyle(SolennixColors.textTertiary)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Text(payment.amount.formattedCurrency(code: viewModel.event?.currency))
+                    .font(.body)
+                    .fontWeight(.bold)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .foregroundStyle(SolennixColors.success)
             }
-
-            Spacer()
-
-            Text(payment.amount.formattedCurrency(code: viewModel.event?.currency))
-                .font(.body)
-                .fontWeight(.bold)
-                .foregroundStyle(SolennixColors.success)
 
             Button {
                 deletePaymentTarget = payment

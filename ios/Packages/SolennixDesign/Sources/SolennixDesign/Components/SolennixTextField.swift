@@ -55,7 +55,7 @@ public struct SolennixTextField: View {
                     Image(systemName: leftIcon)
                         .font(.body)
                         .foregroundStyle(isFocused ? SolennixColors.primary : SolennixColors.textTertiary)
-                        .frame(width: 20)
+                        .frame(minWidth: 20)
                 }
 
                 // Text input

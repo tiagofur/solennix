@@ -26,6 +26,7 @@ struct EventDetailDocumentsCard: View {
                 Text(title)
                     .font(.headline)
                     .foregroundStyle(SolennixColors.text)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             LazyVGrid(columns: columns,

@@ -42,34 +42,30 @@ public struct FinancialComparisonChart: View {
                     .padding(.vertical, Spacing.xxs)
                     .background(SolennixColors.primaryLight)
                     .clipShape(Capsule())
+                    .lineLimit(1)
+                    .fixedSize()
             }
 
             // Bar rows
-            GeometryReader { geometry in
-                VStack(alignment: .leading, spacing: Spacing.sm) {
-                    barRow(
-                        label: tr("dashboard.kpi.net_sales", "Ventas netas"),
-                        value: netSales,
-                        color: SolennixColors.kpiGreen,
-                        maxWidth: geometry.size.width
-                    )
+            VStack(alignment: .leading, spacing: Spacing.sm) {
+                barRow(
+                    label: tr("dashboard.kpi.net_sales", "Ventas netas"),
+                    value: netSales,
+                    color: SolennixColors.kpiGreen
+                )
 
-                    barRow(
-                        label: tr("dashboard.kpi.collected", "Cobrado"),
-                        value: cashCollected,
-                        color: SolennixColors.primary,
-                        maxWidth: geometry.size.width
-                    )
+                barRow(
+                    label: tr("dashboard.kpi.collected", "Cobrado"),
+                    value: cashCollected,
+                    color: SolennixColors.primary
+                )
 
-                    barRow(
-                        label: tr("dashboard.kpi.vat_outstanding", "IVA pendiente"),
-                        value: vatOutstanding,
-                        color: SolennixColors.error,
-                        maxWidth: geometry.size.width
-                    )
-                }
+                barRow(
+                    label: tr("dashboard.kpi.vat_outstanding", "IVA pendiente"),
+                    value: vatOutstanding,
+                    color: SolennixColors.error
+                )
             }
-            .frame(height: 100)
         }
         .padding(Spacing.md)
         .solennixCard(border: false)
@@ -84,30 +80,30 @@ public struct FinancialComparisonChart: View {
 
     // MARK: - Bar Row
 
-    private func barRow(label: String, value: Double, color: Color, maxWidth: CGFloat) -> some View {
+    private func barRow(label: String, value: Double, color: Color) -> some View {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
-            HStack {
+            AdaptiveValueRow {
                 Text(label)
                     .font(.caption)
                     .foregroundStyle(SolennixColors.textSecondary)
-
-                Spacer()
-
+            } value: {
                 Text(DashboardFormatting.currencyMXN(value))
                     .font(.caption)
                     .fontWeight(.semibold)
                     .foregroundStyle(SolennixColors.text)
             }
 
-            ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: CornerRadius.sm)
-                    .fill(SolennixColors.surfaceAlt)
-                    .frame(height: 10)
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: CornerRadius.sm)
+                        .fill(SolennixColors.surfaceAlt)
 
-                RoundedRectangle(cornerRadius: CornerRadius.sm)
-                    .fill(color)
-                    .frame(width: max(maxWidth * CGFloat(value / maxValue), 4), height: 10)
+                    RoundedRectangle(cornerRadius: CornerRadius.sm)
+                        .fill(color)
+                        .frame(width: max(geometry.size.width * CGFloat(value / maxValue), 4))
+                }
             }
+            .frame(height: 10)
         }
     }
 }

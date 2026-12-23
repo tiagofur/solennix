@@ -152,7 +152,8 @@ public final class RequestsInboxViewModel {
             nextCursor = page.nextCursor
             hasMore = page.hasMore
         } catch {
-            errorMessage = mapError(error)
+            // Leaving the screen cancels the request: not a failure.
+            if !Task.isCancelled { errorMessage = mapError(error) }
         }
 
         isLoading = false

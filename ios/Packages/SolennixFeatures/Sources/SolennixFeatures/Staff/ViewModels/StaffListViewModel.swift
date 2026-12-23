@@ -162,6 +162,8 @@ public final class StaffListViewModel {
             applyFilters()
         } catch {
             guard generation == loadGeneration else { return }
+            // Leaving the screen cancels the request: not a failure.
+            guard !Task.isCancelled else { isLoading = false; return }
             errorMessage = mapError(error)
         }
 

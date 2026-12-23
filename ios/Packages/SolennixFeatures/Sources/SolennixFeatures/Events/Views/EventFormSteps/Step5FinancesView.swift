@@ -239,14 +239,12 @@ struct Step5FinancesView: View {
             }
 
             // Total
-            HStack {
+            AdaptiveValueRow {
                 Text(tr("events.form.finances.total", "Total"))
                     .font(.title3)
                     .fontWeight(.bold)
                     .foregroundStyle(SolennixColors.text)
-
-                Spacer()
-
+            } value: {
                 Text(formatCurrency(viewModel.total))
                     .font(.title3)
                     .fontWeight(.bold)
@@ -311,13 +309,11 @@ struct Step5FinancesView: View {
     // MARK: - Total Row
 
     private func totalRow(label: String, value: Double, color: Color = SolennixColors.text) -> some View {
-        HStack {
+        AdaptiveValueRow {
             Text(label)
                 .font(.subheadline)
                 .foregroundStyle(SolennixColors.textSecondary)
-
-            Spacer()
-
+        } value: {
             Text(formatCurrency(value))
                 .font(.subheadline)
                 .fontWeight(.medium)
