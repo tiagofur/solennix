@@ -36,7 +36,7 @@ Stack skills are loaded **on demand** by `explorer`, `implementer`, or `reviewer
 | :--- | :--- | :--- |
 | `branch-pr` | `.agents/skills/branch-pr/SKILL.md` | PR creation workflow following conventional commits, labels, and issue-linking rules. |
 | `issue-creation` | `.agents/skills/issue-creation/SKILL.md` | Authoring or refining GitHub Issues with verifiable acceptance criteria (`S1..Sn`), exclusions, and taxonomy labels. |
-| `solennix-video-creator` | `.agents/skills/solennix-video-creator/SKILL.md` | Creating tutorials and marketing videos for Solennix using Remotion. |
+| `solennix-video-creator` | `.agents/skills/solennix-video-creator/SKILL.md` | Creating viral short-form videos (Reels/TikTok/Shorts), long-form tutorials, and marketing assets for Solennix with Remotion, brand guardrails, and free/AI asset workflows. |
 | `remotion-best-practices` | `.agents/skills/remotion-best-practices/SKILL.md` | Best practices for Remotion video creation in React. |
 
 ---

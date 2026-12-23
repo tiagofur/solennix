@@ -244,3 +244,15 @@ export const V07InventorySchema = z.object({
   url: z.string().default('solennix.com'),
 });
 export type V07InventoryProps = z.infer<typeof V07InventorySchema>;
+
+export const V08CompleteProductSchema = z.object({
+  productName: z.string().default('Barra de Churros y Helados'),
+  unitPrice: z.string().default('$95.00'),
+  unitCost: z.string().default('$18.00'),
+  fixedEventCost: z.string().default('$60.00'),
+  url: z.string().default('solennix.com'),
+  includeVoiceover: z.boolean().default(true),
+  includeMusic: z.boolean().default(true),
+  includeSfx: z.boolean().default(true),
+});
+export type V08CompleteProductProps = z.infer<typeof V08CompleteProductSchema>;

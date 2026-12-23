@@ -14,7 +14,9 @@
     "render:chaos": "remotion render ChaosToOrder-Reel out/chaos-to-order.mp4",
     "render:v05": "remotion render V05-Quotes-Reel out/v05-quotes-reel.mp4",
     "render:v06": "remotion render V06-Payments-Reel out/v06-payments-reel.mp4",
-    "render:v07": "remotion render V07-Inventory-Reel out/v07-inventory-reel.mp4"
+    "render:v07": "remotion render V07-Inventory-Reel out/v07-inventory-reel.mp4",
+    "render:v08": "remotion render V08-CompleteProduct-Reel out/v08-complete-product-reel.mp4",
+    "render:v08:social": "remotion render V08-CompleteProduct-Reel out/v08-complete-product-reel-nomusic.mp4 --props='{\"includeMusic\":false}'"
   },
   "dependencies": {
     "remotion": "^4.0.550",

@@ -21,6 +21,7 @@ import {
   V05QuotesSchema,
   V06PaymentsSchema,
   V07InventorySchema,
+  V08CompleteProductSchema,
 } from './schema';
 import { FPS, DURATION_FRAMES, COTIZACION_DURATION_FRAMES, SOCIAL_FPS, SOCIAL_FORMATS } from './constants';
 import { BrandIntro } from './social/BrandIntro';
@@ -43,6 +44,7 @@ import { V04_CalendarSquare } from './marketing/V04CalendarSquare';
 import { V05_Quotes } from './marketing/V05Quotes';
 import { V06_Payments } from './marketing/V06Payments';
 import { V07_Inventory } from './marketing/V07Inventory';
+import { V08_CompleteProduct } from './marketing/V08CompleteProduct';
 
 export const RemotionRoot = () => {
   return (
@@ -454,6 +456,25 @@ export const RemotionRoot = () => {
           fps={SOCIAL_FPS}
           width={SOCIAL_FORMATS.FEED.width}
           height={SOCIAL_FORMATS.FEED.height}
+        />
+        <Composition
+          id="V08-CompleteProduct-Reel"
+          component={V08_CompleteProduct}
+          schema={V08CompleteProductSchema}
+          durationInFrames={995}
+          fps={SOCIAL_FPS}
+          width={SOCIAL_FORMATS.REEL.width}
+          height={SOCIAL_FORMATS.REEL.height}
+          defaultProps={{
+            productName: 'Barra de Churros y Helados',
+            unitPrice: '$95.00',
+            unitCost: '$18.00',
+            fixedEventCost: '$60.00',
+            url: 'solennix.com',
+            includeVoiceover: true,
+            includeMusic: true,
+            includeSfx: true,
+          }}
         />
       </Folder>
     </>
