@@ -160,13 +160,18 @@ public final class ClientListViewModel {
             applyFilters()
 
             // Update cache with fresh data
-            try? cacheManager?.cacheClients(clients)
+            if currentPage >= totalPages {
+                try? cacheManager?.cacheClients(clients)
+            } else {
+                try? cacheManager?.cacheSomeClients(clients)
+            }
         } catch {
             guard generation == loadGeneration else { return }
             // Leaving the screen cancels the request: not a failure.
             guard !Task.isCancelled else { isLoading = false; return }
             // If we have no data at all, try cache as fallback
-            if clients.isEmpty, let cached = try? cacheManager?.getCachedClients(maxAge: cacheMaxAge), !cached.isEmpty {
+            // The load failed: old saved data, marked as such, beats an empty list.
+            if clients.isEmpty, let cached = try? cacheManager?.getCachedClients(), !cached.isEmpty {
                 clients = cached
                 isShowingCachedData = true
                 applyFilters()

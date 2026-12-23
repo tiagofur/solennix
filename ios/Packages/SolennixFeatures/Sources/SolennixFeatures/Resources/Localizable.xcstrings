@@ -15583,13 +15583,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your current stock (%lld %@) is below the recommended minimum (%lld %@)."
+            "value" : "Your current stock (%@ %@) is below the recommended minimum (%@ %@)."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu stock actual (%lld %@) está por debajo del mínimo recomendado (%lld %@)."
+            "value" : "Tu stock actual (%@ %@) está por debajo del mínimo recomendado (%@ %@)."
           }
         }
       }
@@ -15655,13 +15655,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "(min: %lld)"
+            "value" : "(min: %@)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "(min: %lld)"
+            "value" : "(min: %@)"
           }
         }
       }
@@ -15703,13 +15703,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld %@"
+            "value" : "%@ %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld %@"
+            "value" : "%@ %@"
           }
         }
       }
@@ -15912,13 +15912,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld %@"
+            "value" : "%@ %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld %@"
+            "value" : "%@ %@"
           }
         }
       }
@@ -16168,13 +16168,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You need %lld %@ in the next 7 days. You have %lld %@. Missing %lld %@."
+            "value" : "You need %@ %@ in the next 7 days. You have %@ %@. Missing %@ %@."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Necesitas %lld %@ en los próximos 7 días. Tienes %lld %@. Faltan %lld %@."
+            "value" : "Necesitas %@ %@ en los próximos 7 días. Tienes %@ %@. Faltan %@ %@."
           }
         }
       }
@@ -16328,13 +16328,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Current stock: %lld %@"
+            "value" : "Current stock: %@ %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stock actual: %lld %@"
+            "value" : "Stock actual: %@ %@"
           }
         }
       }
@@ -16424,13 +16424,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "below minimum of %lld"
+            "value" : "below minimum of %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bajo el mínimo de %lld"
+            "value" : "bajo el mínimo de %@"
           }
         }
       }
@@ -19635,13 +19635,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stock: %lld %@"
+            "value" : "Stock: %@ %@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stock: %lld %@"
+            "value" : "Stock: %@ %@"
           }
         }
       }
@@ -35588,6 +35588,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Si existe una cuenta con %@, recibirás un enlace para restablecer tu contraseña."
+          }
+        }
+      }
+    },
+    "common.cached_data" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Showing saved data"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrando datos guardados"
+          }
+        }
+      }
+    },
+    "common.form.load_error_title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load the data"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron cargar los datos"
+          }
+        }
+      }
+    },
+    "common.form.load_error_retry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retry"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reintentar"
+          }
+        }
+      }
+    },
+    "requests.event_type.other" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otro"
           }
         }
       }

@@ -161,7 +161,7 @@ struct RecipeItemRow: View {
 
                         if let inv = selectedItem {
                             HStack(spacing: Spacing.sm) {
-                                Text(ProductStrings.stockWithUnit(Int(inv.currentStock), unit: inv.unit))
+                                Text(ProductStrings.stockWithUnit(inv.currentStock, unit: inv.unit))
                                     .font(.caption)
                                     .foregroundStyle(SolennixColors.textSecondary)
 
@@ -294,7 +294,7 @@ private struct InventoryPickerSheet: View {
                                 .font(.body)
                                 .foregroundStyle(SolennixColors.text)
 
-                            Text(ProductStrings.stockWithUnit(Int(item.currentStock), unit: item.unit))
+                            Text(ProductStrings.stockWithUnit(item.currentStock, unit: item.unit))
                                 .font(.caption)
                                 .foregroundStyle(SolennixColors.textSecondary)
                         }

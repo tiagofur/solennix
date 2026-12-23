@@ -526,7 +526,7 @@ public struct ClientDetailView: View {
                         }
                         .foregroundStyle(SolennixColors.textSecondary)
 
-                        StatusBadge(status: event.status.rawValue)
+                        StatusBadge(event.status)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

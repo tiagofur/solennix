@@ -604,8 +604,8 @@ public struct SearchView: View {
 
             Spacer()
 
-            if let status = item.status {
-                StatusBadge(status: status)
+            if let status = item.status.flatMap(EventStatus.init(rawValue:)) {
+                StatusBadge(status)
             } else if let meta = item.meta {
                 Text(meta)
                     .font(.caption)

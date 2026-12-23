@@ -133,6 +133,7 @@ struct EventDetailPaymentSheetContent: View {
                         }
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text(notesLabel)

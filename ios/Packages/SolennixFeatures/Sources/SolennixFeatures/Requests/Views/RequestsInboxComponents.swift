@@ -58,7 +58,7 @@ struct PublicRequestRow: View {
                         .foregroundStyle(SolennixColors.text)
                         .lineLimit(isLargeText ? 2 : 1)
                 }
-                Text(request.eventType ?? RequestsStrings.noEventType)
+                Text(RequestsStrings.eventTypeLabel(request.eventType))
                     .font(.subheadline)
                     .foregroundStyle(SolennixColors.textSecondary)
                     .lineLimit(isLargeText ? 2 : 1)
@@ -73,11 +73,13 @@ struct PublicRequestRow: View {
                         Label(location, systemImage: "mappin")
                     }
                 }
+                .labelStyle(.compact)
                 .font(.caption)
                 .foregroundStyle(SolennixColors.textTertiary)
                 .lineLimit(1)
                 if request.dateConflict != nil {
                     Label(RequestsStrings.conflictBadge, systemImage: "exclamationmark.triangle.fill")
+                        .labelStyle(.compact)
                         .font(.caption2.weight(.semibold))
                         .lineLimit(1)
                         .foregroundStyle(SolennixColors.warning)

@@ -41,6 +41,20 @@ final class DashboardViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.vatOutstandingThisMonth, 0.0)
     }
 
+    /// Zero products because nothing loaded must not offer the sample catalog.
+    @MainActor
+    func testOnboardingProgressIsUnknownUntilCountsLoad() async {
+        XCTAssertFalse(viewModel.knowsOnboardingProgress)
+        MockURLProtocol.requestHandler = { request in
+            (HTTPURLResponse(url: request.url!, statusCode: 500, httpVersion: nil, headerFields: nil)!, Data("{}".utf8))
+        }
+
+        await viewModel.loadDashboard()
+
+        XCTAssertTrue(viewModel.hasLoadedOnce)
+        XCTAssertFalse(viewModel.knowsOnboardingProgress)
+    }
+
     @MainActor
     func testKPIValuesWhenKPIPopulated() {
         let kpis = DashboardKPIs(

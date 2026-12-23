@@ -257,4 +257,16 @@ final class NotificationManagerTests: XCTestCase {
             updatedAt: "2026-01-01T00:00:00Z"
         )
     }
+
+    @MainActor
+    func testRouteAwaitingSessionIsHandedOverOnce() {
+        let saved = NotificationManager.shared.isAuthorizedForNavigation
+        defer { NotificationManager.shared.isAuthorizedForNavigation = saved }
+        NotificationManager.shared.isAuthorizedForNavigation = nil
+
+        NotificationManager.shared.followTappedRoute(.eventDetail(id: "e1"))
+
+        XCTAssertEqual(NotificationManager.shared.takeRouteAwaitingSession(), .eventDetail(id: "e1"))
+        XCTAssertNil(NotificationManager.shared.takeRouteAwaitingSession())
+    }
 }

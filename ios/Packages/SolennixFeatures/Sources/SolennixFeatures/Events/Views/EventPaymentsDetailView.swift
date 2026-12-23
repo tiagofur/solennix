@@ -300,9 +300,7 @@ public struct EventPaymentsDetailView: View {
     // MARK: - Helpers
 
     private func formatDate(_ dateString: String) -> String {
-        guard let date = Date.fromServerDay(dateString) else { return dateString }
-        // UTC display formatter — parse/display timezone must match to avoid day shift.
-        return date.formattedServerDay(style: "d MMM yyyy")
+        CommonFormatting.serverDay(dateString)
     }
 
     private func paymentMethodLabel(_ method: String) -> String {

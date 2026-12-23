@@ -24,6 +24,8 @@ public final class ClientFormViewModel {
     public var isLoading: Bool = false
     public var isSaving: Bool = false
     public var errorMessage: String?
+    /// Set when the record being edited did not load. Saving is blocked until a retry works.
+    public private(set) var loadError: String?
     public var planLimitMessage: String?
     public var isEdit: Bool = false
     public var editId: String?
@@ -83,7 +85,7 @@ public final class ClientFormViewModel {
     }
 
     public var isFormValid: Bool {
-        isNameValid && isPhoneValid && isEmailValid
+        loadError == nil && isNameValid && isPhoneValid && isEmailValid
     }
 
     // MARK: - Load Client (Edit Mode)
@@ -92,6 +94,7 @@ public final class ClientFormViewModel {
     public func loadClient(id: String) async {
         isLoading = true
         errorMessage = nil
+        loadError = nil
 
         do {
             let client: Client = try await apiClient.get(Endpoint.client(id))
@@ -112,7 +115,7 @@ public final class ClientFormViewModel {
             initialCity = city
             initialNotes = notes
         } catch {
-            errorMessage = mapError(error)
+            loadError = mapError(error)
         }
 
         isLoading = false
@@ -177,6 +180,7 @@ public final class ClientFormViewModel {
 
     @MainActor
     public func validateAndSave() async -> Client? {
+        guard loadError == nil else { return nil }
         guard isNameValid else {
             errorMessage = FeatureL10n.text("clients.form.validation.name_min", "El nombre debe tener al menos 2 caracteres")
             return nil

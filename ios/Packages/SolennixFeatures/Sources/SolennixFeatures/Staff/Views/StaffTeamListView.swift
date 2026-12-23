@@ -132,6 +132,7 @@ public struct StaffTeamListView: View {
                         } label: {
                             Label(StaffStrings.deleteAction, systemImage: "trash")
                         }
+                        .tint(SolennixColors.error)
 
                         NavigationLink(value: Route.staffTeamForm(id: team.id)) {
                             Label(StaffStrings.edit, systemImage: "pencil")

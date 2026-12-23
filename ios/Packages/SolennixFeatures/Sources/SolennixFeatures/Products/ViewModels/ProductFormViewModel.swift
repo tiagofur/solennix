@@ -21,6 +21,8 @@ private struct ProductBody: Encodable {
 private struct RecipeIngredientBody: Encodable {
     let inventoryId: String
     let quantityRequired: Double
+    let capacity: Double?
+    let bringToEvent: Bool?
 }
 
 private struct RecipeIngredientsWrapper: Encodable {
@@ -45,6 +47,9 @@ public struct RecipeItem: Identifiable, Hashable {
     public var inventoryName: String?
     public var unit: String?
     public var type: InventoryType
+    /// Not editable here, but the save replaces the whole recipe, so both must be sent back.
+    public let capacity: Double?
+    public let bringToEvent: Bool?
 
     public init(
         id: String = UUID().uuidString,
@@ -52,7 +57,9 @@ public struct RecipeItem: Identifiable, Hashable {
         quantityRequired: Double = 1,
         inventoryName: String? = nil,
         unit: String? = nil,
-        type: InventoryType = .ingredient
+        type: InventoryType = .ingredient,
+        capacity: Double? = nil,
+        bringToEvent: Bool? = nil
     ) {
         self.id = id
         self.inventoryId = inventoryId
@@ -60,6 +67,8 @@ public struct RecipeItem: Identifiable, Hashable {
         self.inventoryName = inventoryName
         self.unit = unit
         self.type = type
+        self.capacity = capacity
+        self.bringToEvent = bringToEvent
     }
 }
 
@@ -128,6 +137,8 @@ public final class ProductFormViewModel {
     public var isLoading: Bool = false
     public var isSaving: Bool = false
     public var errorMessage: String?
+    /// Set when the record being edited did not load. Saving is blocked until a retry works.
+    public private(set) var loadError: String?
     public var planLimitMessage: String?
 
     // MARK: - Haptic Counters (observed by ProductFormView via .sensoryFeedback)
@@ -175,7 +186,7 @@ public final class ProductFormViewModel {
     public var isValid: Bool {
         let nameOk = name.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2
         let categoryOk = !category.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return nameOk && categoryOk
+        return loadError == nil && nameOk && categoryOk
     }
 
     // MARK: - Mode
@@ -201,6 +212,7 @@ public final class ProductFormViewModel {
     public func loadData() async {
         isLoading = true
         errorMessage = nil
+        loadError = nil
 
         do {
             // Load inventory (non-blocking: if it fails, continue with empty list)
@@ -235,7 +247,11 @@ public final class ProductFormViewModel {
                 await loadRecipe(id)
             }
         } catch {
-            errorMessage = mapError(error)
+            if isEditing, !isProductLoaded {
+                loadError = mapError(error)
+            } else {
+                errorMessage = mapError(error)
+            }
         }
 
         isLoading = false
@@ -297,7 +313,9 @@ public final class ProductFormViewModel {
                 quantityRequired: pi.quantityRequired,
                 inventoryName: pi.ingredientName,
                 unit: pi.unit,
-                type: pi.type ?? .ingredient
+                type: pi.type ?? .ingredient,
+                capacity: pi.capacity,
+                bringToEvent: pi.bringToEvent
             )
 
             switch item.type {
@@ -425,7 +443,7 @@ public final class ProductFormViewModel {
 
     @MainActor
     public func save() async -> Bool {
-        guard validateForm() else { return false }
+        guard loadError == nil, validateForm() else { return false }
 
         isSaving = true
         errorMessage = nil
@@ -461,7 +479,9 @@ public final class ProductFormViewModel {
             let recipeData = validRecipeItems.map { item in
                 RecipeIngredientBody(
                     inventoryId: item.inventoryId,
-                    quantityRequired: item.quantityRequired
+                    quantityRequired: item.quantityRequired,
+                    capacity: item.capacity,
+                    bringToEvent: item.bringToEvent
                 )
             }
 

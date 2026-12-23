@@ -88,6 +88,9 @@ public final class DashboardViewModel {
     public var totalEvents: Int = 0
     public var isLoading: Bool = false
     public private(set) var hasLoadedOnce: Bool = false
+    /// Until the counts arrive, zero products means "unknown", not "none": the
+    /// checklist would offer the sample catalog to an account that has its own.
+    public var knowsOnboardingProgress: Bool { hasLoadedOnce && kpis != nil }
     public var errorMessage: String?
     public var attentionEvents: [DashboardAttentionEvent] = []
     public var updatingEventId: String?

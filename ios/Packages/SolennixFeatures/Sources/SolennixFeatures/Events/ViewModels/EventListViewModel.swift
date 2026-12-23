@@ -618,6 +618,7 @@ public final class EventListViewModel {
         // Show cached data immediately while fetching
         if events.isEmpty, let cached = try? cacheManager?.getCachedEvents(maxAge: cacheMaxAge), !cached.isEmpty {
             events = cached
+            if clients.isEmpty { clients = (try? cacheManager?.getCachedClients()) ?? [] }
             isShowingCachedData = true
         }
 
@@ -632,12 +633,15 @@ public final class EventListViewModel {
 
             // Update cache with fresh data
             try? cacheManager?.cacheEvents(events)
+            try? cacheManager?.cacheClients(clients)
         } catch {
             guard generation == loadGeneration else { return }
             // Leaving the screen cancels the request: not a failure.
             guard !Task.isCancelled else { isLoading = false; return }
-            if events.isEmpty, let cached = try? cacheManager?.getCachedEvents(maxAge: cacheMaxAge), !cached.isEmpty {
+            // The load failed: old saved data, marked as such, beats an empty list.
+            if events.isEmpty, let cached = try? cacheManager?.getCachedEvents(), !cached.isEmpty {
                 events = cached
+                if clients.isEmpty { clients = (try? cacheManager?.getCachedClients()) ?? [] }
                 isShowingCachedData = true
             } else {
                 errorMessage = tr("events.list.error.load_failed", "Error cargando eventos")

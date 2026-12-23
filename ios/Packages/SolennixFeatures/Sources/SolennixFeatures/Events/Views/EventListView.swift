@@ -121,8 +121,7 @@ public struct EventListView: View {
 
                     // Only static banners live in safeAreaInset below the chips.
                     if viewModel.isShowingCachedData {
-                        CachedDataBanner()
-                            .background(SolennixColors.surfaceGrouped)
+                        CachedDataBanner(text: FeatureL10n.text("common.cached_data", "Mostrando datos guardados"))
                     }
 
                     if !planLimitsManager.canCreateEvent {
@@ -140,8 +139,9 @@ public struct EventListView: View {
                     }
                 }
                 // Opaque: the cards scroll under this bar and showed between
-                // the chips.
-                .background(SolennixColors.surfaceGrouped)
+                // the chips. Its own height only: by default the color
+                // reaches the top of the screen and hides the title.
+                .background(SolennixColors.surfaceGrouped, ignoresSafeAreaEdges: [])
             }
             .refreshable {
                 await viewModel.refresh()
@@ -645,6 +645,7 @@ public struct EventListView: View {
                         } label: {
                             Label(tr("events.list.actions.delete", "Eliminar"), systemImage: "trash")
                         }
+                        .tint(SolennixColors.error)
                         NavigationLink(value: Route.eventForm(id: event.id)) {
                             Label(tr("events.list.actions.edit", "Editar"), systemImage: "pencil")
                         }
@@ -826,7 +827,7 @@ public struct EventListView: View {
                         ProgressView()
                             .controlSize(.mini)
                     } else {
-                        StatusBadge(status: event.status.rawValue)
+                        StatusBadge(event.status)
                     }
                 }
             } else {
@@ -842,7 +843,7 @@ public struct EventListView: View {
                         ProgressView()
                             .controlSize(.mini)
                     } else {
-                        StatusBadge(status: event.status.rawValue)
+                        StatusBadge(event.status)
                     }
                 }
             }

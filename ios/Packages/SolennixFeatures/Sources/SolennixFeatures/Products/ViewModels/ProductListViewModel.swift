@@ -159,7 +159,8 @@ public final class ProductListViewModel {
             guard generation == loadGeneration else { return }
             // Leaving the screen cancels the request: not a failure.
             guard !Task.isCancelled else { isLoading = false; return }
-            if products.isEmpty, let cached = try? cacheManager?.getCachedProducts(maxAge: cacheMaxAge), !cached.isEmpty {
+            // The load failed: old saved data, marked as such, beats an empty list.
+            if products.isEmpty, let cached = try? cacheManager?.getCachedProducts(), !cached.isEmpty {
                 products = cached
                 isShowingCachedData = true
                 applyFilters()

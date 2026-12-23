@@ -33,7 +33,7 @@ public struct ProductListView: View {
                 // not steal scroll-edge tracking from the large title.
                 VStack(spacing: 0) {
                     if viewModel.isShowingCachedData {
-                        CachedDataBanner()
+                        CachedDataBanner(text: FeatureL10n.text("common.cached_data", "Mostrando datos guardados"))
                     }
                     if !planLimitsManager.canCreateProduct {
                         // Fix 14: wrap in NavigationLink(value: Route.pricing) — same pattern as
@@ -53,7 +53,8 @@ public struct ProductListView: View {
                         .padding(.top, Spacing.sm)
                     }
                 }
-                .background(SolennixColors.surfaceGrouped)
+                // Its own height only: by default it reaches the top and hides the title.
+                .background(SolennixColors.surfaceGrouped, ignoresSafeAreaEdges: [])
             }
             .refreshable { await viewModel.loadProducts() }
             .toolbar {
@@ -311,6 +312,7 @@ public struct ProductListView: View {
                             } label: {
                                 Label(ProductStrings.deleteAction, systemImage: "trash")
                             }
+                            .tint(SolennixColors.error)
 
                             NavigationLink(value: Route.productForm(id: product.id)) {
                                 Label(ProductStrings.edit, systemImage: "pencil")

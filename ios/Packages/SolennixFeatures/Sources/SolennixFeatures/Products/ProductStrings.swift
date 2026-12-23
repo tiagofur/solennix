@@ -145,8 +145,8 @@ enum ProductStrings {
         return String(format: template, locale: FeatureL10n.locale, units, events)
     }
 
-    static func stockWithUnit(_ stock: Int, unit: String) -> String {
-        FeatureL10n.format("products.stock_with_unit", "Stock: %lld %@", stock, unit)
+    static func stockWithUnit(_ stock: Double, unit: String) -> String {
+        FeatureL10n.format("products.stock_with_unit", "Stock: %@ %@", CommonFormatting.quantity(stock), unit)
     }
 
     static func costPerUnit(_ amount: String, unit: String) -> String {

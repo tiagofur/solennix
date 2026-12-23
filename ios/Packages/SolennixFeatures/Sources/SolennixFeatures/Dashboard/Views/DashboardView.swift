@@ -48,7 +48,7 @@ public struct DashboardView: View {
                 }
 
                 // Onboarding Checklist
-                if let vm = viewModel, !hasCompletedOnboarding {
+                if let vm = viewModel, !hasCompletedOnboarding, vm.knowsOnboardingProgress {
                     OnboardingChecklistView(
                         hasProducts: vm.totalProducts > 0,
                         hasEvents: vm.totalEvents > 0,
@@ -509,7 +509,7 @@ public struct DashboardView: View {
     private func lowStockCard(item: InventoryItem) -> some View {
         DashboardLowStockCard(
             itemName: item.ingredientName,
-            stockText: "\(Int(item.currentStock))/\(Int(item.minimumStock)) \(item.unit)"
+            stockText: "\(CommonFormatting.quantity(item.currentStock))/\(CommonFormatting.quantity(item.minimumStock)) \(item.unit)"
         )
     }
 
@@ -606,7 +606,7 @@ public struct DashboardView: View {
                         .controlSize(.small)
                 }
 
-                StatusBadge(status: event.status.rawValue)
+                StatusBadge(event.status)
 
                 Image(systemName: "chevron.down")
                     .font(.caption2)

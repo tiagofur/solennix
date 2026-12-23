@@ -134,7 +134,7 @@ public struct PublicRequestDetailView: View {
             Section(RequestsStrings.sectionEvent) {
                 labeledRow(
                     RequestsStrings.fieldType,
-                    value: request.eventType ?? RequestsStrings.noEventType
+                    value: RequestsStrings.eventTypeLabel(request.eventType)
                 )
                 if let date = request.eventDate, !date.isEmpty {
                     labeledRow(RequestsStrings.fieldDate, value: CommonFormatting.serverDay(date))
@@ -305,7 +305,7 @@ public struct PublicRequestDetailView: View {
 
     private func quickReplyBody(for request: PublicRequest) -> String {
         var parts: [String] = []
-        if let type = request.eventType, !type.isEmpty { parts.append(type) }
+        if let type = request.eventType, !type.isEmpty { parts.append(RequestsStrings.eventTypeLabel(type)) }
         if let date = request.eventDate, !date.isEmpty { parts.append(CommonFormatting.serverDay(date)) }
         if let guests = request.guestCount { parts.append("\(guests) invitados") }
         let summary = parts.isEmpty ? "" : "\n" + parts.joined(separator: " · ")
@@ -324,7 +324,7 @@ public struct PublicRequestDetailView: View {
     private func mailtoURL(for request: PublicRequest) -> URL? {
         let email = request.contactEmail.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !email.isEmpty else { return nil }
-        let subject = RequestsStrings.quickReplySubject(request.eventType ?? RequestsStrings.noEventType)
+        let subject = RequestsStrings.quickReplySubject(RequestsStrings.eventTypeLabel(request.eventType))
         var comps = URLComponents()
         comps.scheme = "mailto"
         comps.path = email
