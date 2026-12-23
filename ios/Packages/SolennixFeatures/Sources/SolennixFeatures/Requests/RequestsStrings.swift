@@ -285,7 +285,14 @@ enum RequestsStrings {
         case "corporate": return FeatureL10n.text("requests.links.preset.corporate", "Corporativo")
         case "birthday": return FeatureL10n.text("requests.links.preset.birthday", "Cumpleaños")
         case "graduation": return FeatureL10n.text("requests.links.preset.graduation", "Graduación")
+        case "other": return FeatureL10n.text("requests.event_type.other", "Otro")
         default: return eventType
         }
+    }
+
+    /// The public form stores a key such as "wedding"; older requests hold free text.
+    static func eventTypeLabel(_ eventType: String?) -> String {
+        guard let eventType, !eventType.isEmpty else { return noEventType }
+        return presetLabel(eventType)
     }
 }

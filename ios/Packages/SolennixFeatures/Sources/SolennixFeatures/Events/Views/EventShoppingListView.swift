@@ -358,7 +358,8 @@ public struct EventShoppingListView: View {
     private func formatDate(_ dateString: String) -> String {
         guard let date = Date.fromServerDay(dateString) else { return dateString }
         // UTC display formatter — parse/display timezone must match to avoid day shift.
-        return date.formattedServerDay(style: "EEEE d 'de' MMMM, yyyy").capitalized
+        let day = date.formattedServerDayTemplate("EEEEdMMMMyyyy", locale: FeatureL10n.locale)
+        return day.prefix(1).uppercased() + day.dropFirst()
     }
 
     private func formatQuantity(_ value: Double) -> String {

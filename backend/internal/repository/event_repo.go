@@ -96,7 +96,7 @@ var eventAllowedSortCols = []string{
 
 func (r *EventRepo) GetAllPaginated(ctx context.Context, userID uuid.UUID, offset, limit int, sortCol, order string) ([]models.Event, int, error) {
 	sortCol = safeSortColumn(sortCol, eventAllowedSortCols, "e.event_date")
-	return r.getPage(ctx, userID, offset, limit, sortCol+" "+safeSortOrder(order))
+	return r.getPage(ctx, userID, offset, limit, sortCol+" "+safeSortOrder(order)+", e.id")
 }
 
 // GetUpcomingFirstPaginated pages through every event with today's and future
@@ -1389,7 +1389,7 @@ func (r *EventRepo) SearchEventsAdvanced(ctx context.Context, userID uuid.UUID, 
 		argN++
 	}
 
-	baseQuery += fmt.Sprintf(` ORDER BY e.event_date DESC LIMIT %d OFFSET %d`, filters.Limit, filters.Offset)
+	baseQuery += fmt.Sprintf(` ORDER BY e.event_date DESC, e.id LIMIT %d OFFSET %d`, filters.Limit, filters.Offset)
 
 	rows, err := r.pool.Query(ctx, baseQuery, args...)
 	if err != nil {

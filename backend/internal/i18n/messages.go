@@ -17,6 +17,12 @@ const (
 
 var catalogs = map[string]map[string]string{
 	"es": {
+		"event_type.wedding":                         "Boda",
+		"event_type.birthday":                        "Cumpleaños",
+		"event_type.xv_years":                        "XV Años",
+		"event_type.corporate":                       "Corporativo",
+		"event_type.graduation":                      "Graduación",
+		"event_type.other":                           "Evento",
 		"common.invalid_request_body":                "Cuerpo de solicitud invalido",
 		"auth.required":                              "Autenticacion requerida",
 		"auth.service_unavailable":                   "Servicio no disponible temporalmente",
@@ -200,6 +206,12 @@ var catalogs = map[string]map[string]string{
 		"staff.mark_timeline_read_failed":            "No se pudieron marcar los items como leidos",
 	},
 	"en": {
+		"event_type.wedding":                         "Wedding",
+		"event_type.birthday":                        "Birthday",
+		"event_type.xv_years":                        "Quinceañera",
+		"event_type.corporate":                       "Corporate",
+		"event_type.graduation":                      "Graduation",
+		"event_type.other":                           "Event",
 		"common.invalid_request_body":                "Invalid request body",
 		"auth.required":                              "Authentication required",
 		"auth.service_unavailable":                   "Service temporarily unavailable",

@@ -30,7 +30,7 @@ public struct InventoryListView: View {
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: 0) {
                     if viewModel.isShowingCachedData {
-                        CachedDataBanner()
+                        CachedDataBanner(text: FeatureL10n.text("common.cached_data", "Mostrando datos guardados"))
                     }
                     if !planLimitsManager.canCreateInventoryItem {
                         // Fix 14: wrap in NavigationLink(value: Route.pricing) so the banner
@@ -49,7 +49,8 @@ public struct InventoryListView: View {
                         .padding(.top, Spacing.sm)
                     }
                 }
-                .background(SolennixColors.surfaceGrouped)
+                // Its own height only: by default it reaches the top and hides the title.
+                .background(SolennixColors.surfaceGrouped, ignoresSafeAreaEdges: [])
             }
             .refreshable { await viewModel.loadItems() }
             .toolbar {
@@ -262,14 +263,14 @@ public struct InventoryListView: View {
                 }
 
                 HStack(spacing: Spacing.sm) {
-                    Text(InventoryStrings.quantityWithUnit(Int(item.currentStock), unit: item.unit))
+                    Text(InventoryStrings.quantityWithUnit(item.currentStock, unit: item.unit))
                         .font(.caption)
                         .foregroundStyle(
                             isLow ? SolennixColors.error : SolennixColors.textSecondary
                         )
 
                     if isLow {
-                        Text(InventoryStrings.minLabel(Int(item.minimumStock)))
+                        Text(InventoryStrings.minLabel(item.minimumStock))
                             .font(.caption2)
                             .foregroundStyle(SolennixColors.textTertiary)
                     }
@@ -498,6 +499,7 @@ public struct InventoryListView: View {
             } label: {
                 Label(InventoryStrings.deleteAction, systemImage: "trash")
             }
+            .tint(SolennixColors.error)
 
             NavigationLink(value: Route.inventoryForm(id: item.id)) {
                 Label(InventoryStrings.edit, systemImage: "pencil")
@@ -547,7 +549,7 @@ public struct InventoryListView: View {
 
     /// Composed ordered label: name, (type if includeType), stock with unit, low-stock state if applicable, cost.
     private func inventoryAccessibilityLabel(_ item: InventoryItem, isLow: Bool, includeType: Bool = true) -> String {
-        let stock = InventoryStrings.quantityWithUnit(Int(item.currentStock), unit: item.unit)
+        let stock = InventoryStrings.quantityWithUnit(item.currentStock, unit: item.unit)
         var parts: [String] = [item.ingredientName]
         if includeType {
             parts.append(localizedTypeName(item.type))
@@ -662,7 +664,7 @@ public struct InventoryListView: View {
                         .font(.title3)
                         .fontWeight(.semibold)
 
-                    Text(InventoryStrings.stockActual(Int(item.currentStock), unit: item.unit))
+                    Text(InventoryStrings.stockActual(item.currentStock, unit: item.unit))
                         .font(.subheadline)
                         .foregroundStyle(SolennixColors.textSecondary)
 
@@ -777,11 +779,13 @@ struct InventoryRowContent: View {
                     }
                     stockAndCostInfo(item: item, isLow: isLow)
                 }
-                Spacer()
+                .layoutPriority(1) // or the spacer takes half of the free width
+                Spacer(minLength: 0)
                 if let cost = item.unitCost, cost > 0 {
                     Text(cost.formatted(.currency(code: "MXN")))
                         .font(.caption)
                         .foregroundStyle(SolennixColors.textSecondary)
+                        .fixedSize()
                 }
             }
             .padding(.vertical, Spacing.xs)
@@ -810,12 +814,12 @@ struct InventoryRowContent: View {
 
     private func stockAndCostInfo(item: InventoryItem, isLow: Bool) -> some View {
         HStack(spacing: Spacing.sm) {
-            Text(InventoryStrings.quantityWithUnit(Int(item.currentStock), unit: item.unit))
+            Text(InventoryStrings.quantityWithUnit(item.currentStock, unit: item.unit))
                 .font(.caption)
                 .foregroundStyle(isLow ? SolennixColors.error : SolennixColors.textSecondary)
 
             if isLow {
-                Text(InventoryStrings.minLabel(Int(item.minimumStock)))
+                Text(InventoryStrings.minLabel(item.minimumStock))
                     .font(.caption2)
                     .foregroundStyle(SolennixColors.textTertiary)
             }

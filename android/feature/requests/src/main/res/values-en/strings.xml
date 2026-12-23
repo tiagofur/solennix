@@ -98,6 +98,7 @@
     <string name="requests_links_preset_corporate">Corporate</string>
     <string name="requests_links_preset_birthday">Birthday</string>
     <string name="requests_links_preset_graduation">Graduation</string>
+    <string name="requests_event_type_other">Other</string>
     <string name="requests_links_label_field">Label (optional)</string>
     <string name="requests_links_label_placeholder">e.g. Garcia Wedding</string>
     <string name="requests_links_ttl_days">Validity days</string>

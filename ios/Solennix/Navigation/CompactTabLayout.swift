@@ -108,7 +108,7 @@ struct CompactTabLayout: View {
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewSearchActivation(.searchTabSelection)
         .persistable($selectedTab, data: $selectedTabData)
-        .onChange(of: pendingSpotlightRoute) { _, newRoute in
+        .onChange(of: pendingSpotlightRoute, initial: true) { _, newRoute in
             guard let route = newRoute else { return }
             // F-1: route the Spotlight tab-transition through the same clear-on-
             // exit chokepoint as user tab taps, so a search query held on the
@@ -174,7 +174,7 @@ struct CompactTabLayout: View {
         }
         .tint(SolennixColors.tabBarActive)
         .persistable($selectedTab, data: $selectedTabData)
-        .onChange(of: pendingSpotlightRoute) { _, newRoute in
+        .onChange(of: pendingSpotlightRoute, initial: true) { _, newRoute in
             guard let route = newRoute else { return }
             // F-1: route the Spotlight tab-transition through the same clear-on-
             // exit chokepoint (see the ios26 branch). Keeps the search query from

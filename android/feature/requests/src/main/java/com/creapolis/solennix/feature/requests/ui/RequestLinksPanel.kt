@@ -269,7 +269,7 @@ private fun RequestLinkCard(
                         shape = RoundedCornerShape(6.dp)
                     ) {
                         Text(
-                            text = presetEventTypeLabel(eventType),
+                            text = eventTypeLabel(eventType),
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                             color = SolennixTheme.colors.primary,
                             style = MaterialTheme.typography.labelSmall
@@ -425,16 +425,6 @@ private fun submitModeLabel(mode: String): String {
         "standard" -> stringResource(R.string.requests_links_mode_standard)
         else -> stringResource(R.string.requests_links_mode_auto_event)
     }
-}
-
-@Composable
-private fun presetEventTypeLabel(eventType: String): String = when (eventType) {
-    "wedding" -> stringResource(R.string.requests_links_preset_wedding)
-    "xv_years" -> stringResource(R.string.requests_links_preset_xv_years)
-    "corporate" -> stringResource(R.string.requests_links_preset_corporate)
-    "birthday" -> stringResource(R.string.requests_links_preset_birthday)
-    "graduation" -> stringResource(R.string.requests_links_preset_graduation)
-    else -> eventType
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

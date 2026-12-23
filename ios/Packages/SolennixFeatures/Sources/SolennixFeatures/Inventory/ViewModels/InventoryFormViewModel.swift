@@ -33,6 +33,8 @@ public final class InventoryFormViewModel {
     public var isLoading: Bool = false
     public var isSaving: Bool = false
     public var errorMessage: String?
+    /// Set when the record being edited did not load. Saving is blocked until a retry works.
+    public private(set) var loadError: String?
 
     // MARK: - Haptic Counters (observed by InventoryFormView via .sensoryFeedback)
 
@@ -70,7 +72,7 @@ public final class InventoryFormViewModel {
     public var isValid: Bool {
         let nameOk = ingredientName.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2
         let stockOk = currentStock >= 0 && minimumStock >= 0 && (unitCost == nil || (unitCost ?? 0) >= 0)
-        return nameOk && stockOk
+        return loadError == nil && nameOk && stockOk
     }
 
     // MARK: - Unit Options
@@ -107,12 +109,13 @@ public final class InventoryFormViewModel {
 
         isLoading = true
         errorMessage = nil
+        loadError = nil
 
         do {
             let item: InventoryItem = try await apiClient.get(Endpoint.inventoryItem(id))
             populateForm(from: item)
         } catch {
-            errorMessage = mapError(error)
+            loadError = mapError(error)
         }
 
         isLoading = false
@@ -164,7 +167,7 @@ public final class InventoryFormViewModel {
 
     @MainActor
     public func save() async -> Bool {
-        guard validateForm() else { return false }
+        guard loadError == nil, validateForm() else { return false }
 
         isSaving = true
         errorMessage = nil

@@ -114,24 +114,24 @@ enum InventoryStrings {
         FeatureL10n.format("inventory.permanent_delete_prompt", "¿Estás seguro de que quieres eliminar \"%@\"? Esta acción no se puede deshacer.", name)
     }
 
-    static func minLabel(_ value: Int) -> String {
-        FeatureL10n.format("inventory.min_label", "(min: %lld)", value)
+    static func minLabel(_ value: Double) -> String {
+        FeatureL10n.format("inventory.min_label", "(min: %@)", CommonFormatting.quantity(value))
     }
 
-    static func stockActual(_ stock: Int, unit: String) -> String {
-        FeatureL10n.format("inventory.stock_actual", "Stock actual: %lld %@", stock, unit)
+    static func stockActual(_ stock: Double, unit: String) -> String {
+        FeatureL10n.format("inventory.stock_actual", "Stock actual: %@ %@", CommonFormatting.quantity(stock), unit)
     }
 
-    static func minimumValue(_ value: Int, unit: String) -> String {
-        FeatureL10n.format("inventory.minimum_value", "%lld %@", value, unit)
+    static func minimumValue(_ value: Double, unit: String) -> String {
+        FeatureL10n.format("inventory.minimum_value", "%@ %@", CommonFormatting.quantity(value), unit)
     }
 
     static func perUnit(_ unit: String) -> String {
         FeatureL10n.format("inventory.per_unit", "por %@", unit)
     }
 
-    static func quantityWithUnit(_ value: Int, unit: String) -> String {
-        FeatureL10n.format("inventory.quantity_with_unit", "%lld %@", value, unit)
+    static func quantityWithUnit(_ value: Double, unit: String) -> String {
+        FeatureL10n.format("inventory.quantity_with_unit", "%@ %@", CommonFormatting.quantity(value), unit)
     }
 
     static func defaultEventName(serviceType: String?) -> String {
@@ -145,19 +145,21 @@ enum InventoryStrings {
         FeatureL10n.format("inventory.event_with_client", "Evento - %@", clientName)
     }
 
-    static func shortageMessage(demand: Int, stock: Int, missing: Int, unit: String) -> String {
+    static func shortageMessage(demand: Double, stock: Double, missing: Double, unit: String) -> String {
         FeatureL10n.format(
             "inventory.shortage_message",
-            "Necesitas %lld %@ en los próximos 7 días. Tienes %lld %@. Faltan %lld %@.",
-            demand, unit, stock, unit, missing, unit
+            "Necesitas %@ %@ en los próximos 7 días. Tienes %@ %@. Faltan %@ %@.",
+            CommonFormatting.quantity(demand), unit,
+            CommonFormatting.quantity(stock), unit,
+            CommonFormatting.quantity(missing), unit
         )
     }
 
-    static func lowStockMessage(stock: Int, unit: String, minimum: Int) -> String {
+    static func lowStockMessage(stock: Double, unit: String, minimum: Double) -> String {
         FeatureL10n.format(
             "inventory.low_stock_message",
-            "Tu stock actual (%lld %@) está por debajo del mínimo recomendado (%lld %@).",
-            stock, unit, minimum, unit
+            "Tu stock actual (%@ %@) está por debajo del mínimo recomendado (%@ %@).",
+            CommonFormatting.quantity(stock), unit, CommonFormatting.quantity(minimum), unit
         )
     }
 
@@ -165,10 +167,10 @@ enum InventoryStrings {
         FeatureL10n.plural("inventory.in_days", "en %lld días", count: days)
     }
 
-    static func stockStatusA11y(stock: String, unit: String, isLow: Bool, minimum: Int?) -> String {
+    static func stockStatusA11y(stock: String, unit: String, isLow: Bool, minimum: Double?) -> String {
         var label = FeatureL10n.format("inventory.stock_status_a11y_base", "Stock: %@ %@", stock, unit)
         if isLow, let min = minimum {
-            label += ". " + FeatureL10n.format("inventory.stock_status_a11y_low", "bajo el mínimo de %lld", min)
+            label += ". " + FeatureL10n.format("inventory.stock_status_a11y_low", "bajo el mínimo de %@", CommonFormatting.quantity(min))
         }
         return label
     }

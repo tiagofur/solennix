@@ -24,6 +24,10 @@ public struct ProductFormView: View {
                 ProgressView(ProductStrings.loading)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(SolennixColors.surfaceGrouped)
+            } else if let loadError = viewModel.loadError {
+                FormLoadErrorView(message: loadError) {
+                    scoped?.start { await viewModel.loadData() }
+                }
             } else {
                 formContent
             }

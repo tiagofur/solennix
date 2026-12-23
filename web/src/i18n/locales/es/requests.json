@@ -95,6 +95,14 @@
     "converted": "Evento creado",
     "error": "La acción falló. Probá de nuevo."
   },
+  "event_types": {
+    "wedding": "Boda",
+    "birthday": "Cumpleaños",
+    "xv_years": "XV Años",
+    "corporate": "Corporativo",
+    "graduation": "Graduación",
+    "other": "Otro"
+  },
   "tabs": {
     "aria": "Secciones de solicitudes",
     "inbox": "Bandeja",

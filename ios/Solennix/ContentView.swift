@@ -75,9 +75,24 @@ struct ContentView: View {
             handleDeepLink(url)
         }
         .onReceive(NotificationCenter.default.publisher(for: .spotlightNavigationRequested)) { notification in
-            guard authManager.isAuthenticated,
+            guard canStageRoute,
                   let route = notification.userInfo?["route"] as? Route else { return }
             pendingSpotlightRoute = route
+        }
+        .onChange(of: authManager.authState) { oldState, newState in
+            switch newState {
+            case .unauthenticated:
+                // Whoever signs in next must not land on a route opened before.
+                pendingSpotlightRoute = nil
+                DeepLinkPendingAction.openPaymentEventId = nil
+            case .authenticated:
+                let tappedRoute = NotificationManager.shared.takeRouteAwaitingSession()
+                if oldState != .unauthenticated, let tappedRoute {
+                    pendingSpotlightRoute = tappedRoute
+                }
+            case .unknown, .biometricLocked:
+                break
+            }
         }
         .onAppear {
             WidgetDataSync.shared.syncUserPlan(authManager.currentUser?.plan.rawValue)
@@ -185,6 +200,14 @@ struct ContentView: View {
 
     // MARK: - Deep Link Handling
 
+    /// Opened from a closed app, the link arrives while the session is still being
+    /// restored (or behind Face ID). The route waits in `pendingSpotlightRoute`
+    /// until the main layout appears; only a signed-out user has nowhere to go.
+    private var canStageRoute: Bool {
+        if case .unauthenticated = authManager.authState { return false }
+        return true
+    }
+
     private func handleDeepLink(_ url: URL) {
         guard let action = DeepLinkHandler.handle(url) else { return }
 
@@ -194,20 +217,19 @@ struct ContentView: View {
         case .teamInvite(let token):
             deepLinkTeamInviteToken = token
         case .showEvent(let id):
-            // Event/payment deep links are post-auth: they require an active
-            // session and the main layout to navigate into. Mirror the guard
-            // used by `.spotlightNavigationRequested`.
-            guard authManager.isAuthenticated else { return }
+            // Event/payment deep links need the main layout to navigate into.
+            // Mirror the guard used by `.spotlightNavigationRequested`.
+            guard canStageRoute else { return }
             pendingSpotlightRoute = .eventDetail(id: id)
         case .showEventPayment(let id):
-            guard authManager.isAuthenticated else { return }
+            guard canStageRoute else { return }
             // Stage the one-shot flag before pushing the route so EventDetailView
             // consumes it in its `.task` right after `loadData`.
             DeepLinkPendingAction.openPaymentEventId = id
             pendingSpotlightRoute = .eventDetail(id: id)
         case .showPublicRequest(let id):
             // #1124 — push / cold-start deep link into request detail (UI #1122).
-            guard authManager.isAuthenticated else { return }
+            guard canStageRoute else { return }
             pendingSpotlightRoute = .publicRequestDetail(id: id)
         }
     }

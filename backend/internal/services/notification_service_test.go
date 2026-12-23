@@ -262,6 +262,19 @@ func TestPublicRequestPushBody_UsesNameAndEventType(t *testing.T) {
 	assert.Contains(t, body, "xv")
 }
 
+func TestPublicRequestPushBody_TranslatesEventTypeKey(t *testing.T) {
+	name := "Ana"
+	for eventType, want := range map[string]string{
+		"wedding":          "Ana — Boda. Revisá la solicitud.",
+		" xv_years ":       "Ana — XV Años. Revisá la solicitud.",
+		"other":            "Ana — Evento. Revisá la solicitud.",
+		"Boda en la playa": "Ana — Boda en la playa. Revisá la solicitud.",
+	} {
+		req := &models.PublicRequest{ContactName: &name, EventType: &eventType}
+		assert.Equal(t, want, publicRequestPushBody(req))
+	}
+}
+
 func TestSendEventConfirmed_GivenTokensAndDisabledPush_WhenSending_ThenReturnsNil(t *testing.T) {
 	ps := &PushService{enabled: false}
 	repo := &mockDeviceTokenFetcher{

@@ -31,6 +31,7 @@ public struct ClientFormView: View {
             notesSection
         }
         .solennixListStyle()
+        .accessibilityHidden(viewModel.loadError != nil)
         .scrollDismissesKeyboard(.interactively)
         .keyboardDoneToolbar()
         .navigationTitle(clientId != nil
@@ -75,6 +76,11 @@ public struct ClientFormView: View {
             Button(tr("common.discard_changes.cancel", "Cancelar"), role: .cancel) {}
         }
         .overlay {
+            if let loadError = viewModel.loadError, let id = clientId {
+                FormLoadErrorView(message: loadError) {
+                    scoped?.start { await viewModel.loadClient(id: id) }
+                }
+            }
             if viewModel.isLoading {
                 ProgressView(tr("clients.loading", "Cargando..."))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -247,7 +247,8 @@ public final class InventoryListViewModel {
             guard generation == loadGeneration else { return }
             // Leaving the screen cancels the request: not a failure.
             guard !Task.isCancelled else { isLoading = false; return }
-            if items.isEmpty, let cached = try? cacheManager?.getCachedInventoryItems(maxAge: cacheMaxAge), !cached.isEmpty {
+            // The load failed: old saved data, marked as such, beats an empty list.
+            if items.isEmpty, let cached = try? cacheManager?.getCachedInventoryItems(), !cached.isEmpty {
                 items = cached
                 isShowingCachedData = true
                 applyFilters()

@@ -22,6 +22,8 @@ public final class StaffFormViewModel {
     public var isLoading: Bool = false
     public var isSaving: Bool = false
     public var errorMessage: String?
+    /// Set when the record being edited did not load. Saving is blocked until a retry works.
+    public private(set) var loadError: String?
     public var isEdit: Bool = false
     public var editId: String?
 
@@ -87,7 +89,7 @@ public final class StaffFormViewModel {
     }
 
     public var isFormValid: Bool {
-        isNameValid && isEmailValidIfProvided && isOptInConsistent
+        loadError == nil && isNameValid && isEmailValidIfProvided && isOptInConsistent
     }
 
     // MARK: - Load Staff (Edit Mode)
@@ -96,6 +98,7 @@ public final class StaffFormViewModel {
     public func loadStaff(id: String) async {
         isLoading = true
         errorMessage = nil
+        loadError = nil
 
         do {
             let item: Staff = try await apiClient.get(Endpoint.staff(id))
@@ -115,7 +118,7 @@ public final class StaffFormViewModel {
             initialNotes = notes
             initialNotificationEmailOptIn = notificationEmailOptIn
         } catch {
-            errorMessage = mapError(error)
+            loadError = mapError(error)
         }
 
         isLoading = false
@@ -171,6 +174,7 @@ public final class StaffFormViewModel {
 
     @MainActor
     public func validateAndSave() async -> Staff? {
+        guard loadError == nil else { return nil }
         guard isNameValid else {
             errorMessage = StaffStrings.validationNameMin
             return nil

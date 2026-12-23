@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tiagofur/solennix-backend/internal/bizday"
+	"github.com/tiagofur/solennix-backend/internal/i18n"
 	"github.com/tiagofur/solennix-backend/internal/models"
 	"github.com/tiagofur/solennix-backend/internal/planlimit"
 	"github.com/tiagofur/solennix-backend/internal/repository"
@@ -812,30 +813,32 @@ func (s *PublicRequestService) ConvertToEvent(ctx context.Context, requestID, or
 // (unit tests that never convert for real) pass through. Infrastructure
 // failures are wrapped with errConvertGateFailed so callers can tell "gate
 // could not verify" apart from real conversion failures.
-func (s *PublicRequestService) enforceConvertPlanLimits(ctx context.Context, tx pgx.Tx, userID uuid.UUID) error {
+// Returns the organizer it loaded (nil without a lookup) so the conversion can
+// reuse it instead of querying again.
+func (s *PublicRequestService) enforceConvertPlanLimits(ctx context.Context, tx pgx.Tx, userID uuid.UUID) (*models.User, error) {
 	if s.userLookup == nil {
-		return nil
+		return nil, nil
 	}
 	user, err := s.userLookup.GetByID(ctx, userID)
 	if err != nil {
-		return fmt.Errorf("%w: fetch user: %w", errConvertGateFailed, err)
+		return nil, fmt.Errorf("%w: fetch user: %w", errConvertGateFailed, err)
 	}
 	if models.NormalizePlan(user.Plan) != "basic" {
-		return nil
+		return user, nil
 	}
 	if count, err := planlimit.CheckTx(ctx, tx, userID, planlimit.ResourceEvents, planlimit.BasicEventLimit, planlimit.EventCountSQL); err != nil {
 		if errors.Is(err, planlimit.ErrLimitReached) {
-			return &PlanLimitError{Resource: planlimit.ResourceEvents, Current: count, Limit: planlimit.BasicEventLimit}
+			return nil, &PlanLimitError{Resource: planlimit.ResourceEvents, Current: count, Limit: planlimit.BasicEventLimit}
 		}
-		return fmt.Errorf("%w: count events: %w", errConvertGateFailed, err)
+		return nil, fmt.Errorf("%w: count events: %w", errConvertGateFailed, err)
 	}
 	if count, err := planlimit.CheckTx(ctx, tx, userID, planlimit.ResourceClients, planlimit.BasicClientLimit, planlimit.ClientCountSQL); err != nil {
 		if errors.Is(err, planlimit.ErrLimitReached) {
-			return &PlanLimitError{Resource: planlimit.ResourceClients, Current: count, Limit: planlimit.BasicClientLimit}
+			return nil, &PlanLimitError{Resource: planlimit.ResourceClients, Current: count, Limit: planlimit.BasicClientLimit}
 		}
-		return fmt.Errorf("%w: count clients: %w", errConvertGateFailed, err)
+		return nil, fmt.Errorf("%w: count clients: %w", errConvertGateFailed, err)
 	}
-	return nil
+	return user, nil
 }
 
 // autoEventConvertTx converts for auto_event links. When the organizer hits
@@ -860,8 +863,13 @@ func (s *PublicRequestService) autoEventConvertTx(ctx context.Context, tx pgx.Tx
 // convertToEventInTx creates Client + Event + products and marks request booked.
 // Used by manual ConvertToEvent and auto_event submit_mode.
 func (s *PublicRequestService) convertToEventInTx(ctx context.Context, tx pgx.Tx, req *models.PublicRequest) (*uuid.UUID, error) {
-	if err := s.enforceConvertPlanLimits(ctx, tx, req.OrganizerUserID); err != nil {
+	organizer, err := s.enforceConvertPlanLimits(ctx, tx, req.OrganizerUserID)
+	if err != nil {
 		return nil, err
+	}
+	locale := i18n.DefaultLocale
+	if organizer != nil {
+		locale = organizer.PreferredLanguage
 	}
 	clientEmail := req.ContactEmail
 	var emailPtr *string
@@ -896,7 +904,7 @@ func (s *PublicRequestService) convertToEventInTx(ctx context.Context, tx pgx.Tx
 		UserID:      req.OrganizerUserID,
 		ClientID:    client.ID,
 		EventDate:   eventDate,
-		ServiceType: derefString(req.EventType),
+		ServiceType: eventTypeLabel(locale, derefString(req.EventType)),
 		NumPeople:   numPeople,
 		Status:      "quoted",
 		TotalAmount: 0,
@@ -972,6 +980,18 @@ func derefString(p *string) string {
 		return ""
 	}
 	return *p
+}
+
+// eventTypeLabel turns an event type key sent by the public request form into
+// the text shown as the event's title, quote and contract. Anything that is not
+// a known key is free text and is returned unchanged.
+func eventTypeLabel(locale, eventType string) string {
+	switch eventType {
+	case "wedding", "birthday", "xv_years", "corporate", "graduation", "other":
+		return i18n.T(locale, "event_type."+eventType)
+	default:
+		return eventType
+	}
 }
 
 func clientNameFromRequest(req *models.PublicRequest) string {

@@ -87,7 +87,7 @@ struct InventoryDemandRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
                     // Fix #1: entry.eventDate already parsed with fromServerDay; format with UTC formatter
-                    Text(entry.eventDate.formattedServerDay(style: "d MMM"))
+                    Text(entry.eventDate.formattedServerDay(style: "d MMM", locale: FeatureL10n.locale))
                         .font(.subheadline)
                         .fontWeight(.medium)
                         .foregroundStyle(SolennixColors.text)

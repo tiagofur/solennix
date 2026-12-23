@@ -43,18 +43,18 @@ struct InventorySmartAlertSection: View {
 
                 if isCritical {
                     Text(InventoryStrings.shortageMessage(
-                        demand: Int(demand),
-                        stock: Int(item.currentStock),
-                        missing: Int(-stockAfter),
+                        demand: demand,
+                        stock: item.currentStock,
+                        missing: -stockAfter,
                         unit: item.unit
                     ))
                     .font(.caption)
                     .foregroundStyle(SolennixColors.textSecondary)
                 } else if isLowOnly {
                     Text(InventoryStrings.lowStockMessage(
-                        stock: Int(item.currentStock),
+                        stock: item.currentStock,
                         unit: item.unit,
-                        minimum: Int(item.minimumStock)
+                        minimum: item.minimumStock
                     ))
                     .font(.caption)
                     .foregroundStyle(SolennixColors.textSecondary)
@@ -88,20 +88,20 @@ struct InventoryStockHealthBars: View {
 
             InventoryHealthBar(
                 label: InventoryStrings.currentStock,
-                value: InventoryStrings.quantityWithUnit(Int(item.currentStock), unit: item.unit),
+                value: InventoryStrings.quantityWithUnit(item.currentStock, unit: item.unit),
                 fraction: item.currentStock / maxBar,
                 color: isLowStock ? SolennixColors.error : SolennixColors.primary
             )
             InventoryHealthBar(
                 label: InventoryStrings.recommendedMinimum,
-                value: InventoryStrings.quantityWithUnit(Int(item.minimumStock), unit: item.unit),
+                value: InventoryStrings.quantityWithUnit(item.minimumStock, unit: item.unit),
                 fraction: item.minimumStock / maxBar,
                 color: SolennixColors.warning
             )
             if demand > 0 {
                 InventoryHealthBar(
                     label: InventoryStrings.demandNext7Days,
-                    value: InventoryStrings.quantityWithUnit(Int(demand), unit: item.unit),
+                    value: InventoryStrings.quantityWithUnit(demand, unit: item.unit),
                     fraction: demand / maxBar,
                     color: stockAfter7Days < 0 ? SolennixColors.error : SolennixColors.warning
                 )
