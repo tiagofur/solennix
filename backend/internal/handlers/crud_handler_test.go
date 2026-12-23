@@ -986,7 +986,7 @@ func TestUpdateEventItemsValidation(t *testing.T) {
 	})
 
 	t.Run("ValidateEventProduct_DiscountOver100_ValidForFixedAmount", func(t *testing.T) {
-		ep := &models.EventProduct{Quantity: 1, UnitPrice: 10, Discount: 101}
+		ep := &models.EventProduct{Quantity: 1, UnitPrice: 500, Discount: 101}
 		err := ValidateEventProduct(ep)
 		if err != nil {
 			t.Fatalf("expected no error for fixed amount discount over 100, got %v", err)

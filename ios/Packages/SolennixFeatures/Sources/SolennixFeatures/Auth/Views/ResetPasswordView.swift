@@ -31,6 +31,11 @@ public struct ResetPasswordView: View {
         .background(SolennixColors.surfaceGrouped.ignoresSafeArea())
         .navigationTitle(AuthStrings.resetPasswordTitle)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button(FeatureL10n.text("events.detail.share.close", "Cerrar")) { dismiss() }
+            }
+        }
         .onAppear {
             if viewModel == nil {
                 viewModel = AuthViewModel(authManager: authManager)
@@ -186,6 +191,13 @@ public struct ResetPasswordView: View {
                 // auto-fill both with the same suggestion, defeating confirmation.
                 textContentType: nil
             )
+
+            if let hint = viewModel?.passwordHint {
+                Text(hint)
+                    .font(.caption)
+                    .foregroundStyle(SolennixColors.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
 
             PremiumButton(
                 title: AuthStrings.resetPasswordSubmit,

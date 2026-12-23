@@ -293,6 +293,10 @@ public final class DashboardViewModel {
             return day >= startStr && day <= endStr
         }
         eventsThisMonth = monthEvents
+        if isBasicPlan {
+            // Basic skips the summary endpoint, which carries this breakdown.
+            eventStatusCounts = Dictionary(monthEvents.map { ($0.status, 1) }, uniquingKeysWith: +)
+        }
         allEvents = loadedAllEvents
         allPayments = loadedAllPayments
 

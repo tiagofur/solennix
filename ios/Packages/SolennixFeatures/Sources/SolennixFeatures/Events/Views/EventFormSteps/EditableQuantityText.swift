@@ -20,7 +20,7 @@ struct EditableQuantityText: View {
     let minValue: Int
     let id: AnyHashable
     var font: Font = .body
-    var width: CGFloat = 36
+    var width: CGFloat = 44
     /// Si true, pinta el número en gris cuando está al mínimo. Usado en
     /// Step 1 (personas en 0 → placeholder-like tertiary).
     var showTertiaryAtMin: Bool = false
@@ -88,7 +88,7 @@ struct EditableQuantityTextDouble: View {
     let minValue: Double
     let id: AnyHashable
     var font: Font = .body
-    var width: CGFloat = 44
+    var width: CGFloat = 56
     var colorOverride: Color? = nil
 
     @State private var text: String = ""

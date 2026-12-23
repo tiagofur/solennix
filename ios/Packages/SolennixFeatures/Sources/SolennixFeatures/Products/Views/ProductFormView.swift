@@ -386,7 +386,7 @@ public struct ProductFormView: View {
                     .foregroundStyle(SolennixColors.textSecondary)
                 DecimalField("0.00", value: $viewModel.basePrice)
                     .multilineTextAlignment(.trailing)
-                    .frame(width: 80)
+                    .frame(width: 120)
             }
             .solennixRow()
 

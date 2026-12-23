@@ -61,12 +61,10 @@ func GenerateEquipmentList(data EquipmentListData) ([]byte, error) {
 
 	colWidths := []float64{ContentWidth * 0.07, ContentWidth * 0.53, ContentWidth * 0.20, ContentWidth * 0.20}
 	headers := []string{"✓", "Artículo", "Cant.", "Unidad"}
-	y = drawTableHeader(doc, y, headers, colWidths)
+	y = drawTableHeader(doc, y, headers, colWidths, 1, 3)
 
 	if len(data.Equipment) > 0 {
 		for _, eq := range data.Equipment {
-			y = doc.EnsureSpace(y, 8)
-
 			name := "Equipo"
 			if eq.EquipmentName != nil {
 				name = *eq.EquipmentName
@@ -81,13 +79,14 @@ func GenerateEquipmentList(data EquipmentListData) ([]byte, error) {
 				notes = " (" + *eq.Notes + ")"
 			}
 
-			drawTableRow(doc, y, []string{
+			cells := []string{
 				"☐",
 				name + notes,
 				fmt.Sprintf("%d", eq.Quantity),
 				unit,
-			}, colWidths)
-			y += 7
+			}
+			y = ensureTableSpace(doc, y, cells, headers, colWidths, 1, 3)
+			y = drawTableRow(doc, y, cells, colWidths)
 		}
 	} else {
 		doc.SetFont(FontDejaVuSans, "", 9)

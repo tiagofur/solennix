@@ -481,15 +481,9 @@ public struct SettingsView: View {
         .accessibilityHint(SettingsStrings.legalTermsHint)
 
         NavigationLink(value: Route.deleteAccount) {
-            HStack {
-                Label(SettingsStrings.actionDeleteAccount, systemImage: "trash")
-                    .foregroundStyle(SolennixColors.error)
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.caption)
-                    .foregroundStyle(SolennixColors.textTertiary)
-            }
-            .contentShape(Rectangle())
+            // The list row already draws its own chevron.
+            Label(SettingsStrings.actionDeleteAccount, systemImage: "trash")
+                .foregroundStyle(SolennixColors.error)
         }
         .listRowSeparator(.hidden)
     }

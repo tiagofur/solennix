@@ -148,7 +148,11 @@ func FormatCurrency(amount float64, currency ...string) string {
 
 // FormatDate formats a "2006-01-02" date string to "15 de junio de 2026" (es-MX).
 func FormatDate(dateStr string) string {
-	t, err := time.Parse("2006-01-02", dateStr)
+	day := dateStr
+	if len(day) > 10 { // "2026-05-01T00:00:00Z"
+		day = day[:10]
+	}
+	t, err := time.Parse("2006-01-02", day)
 	if err != nil {
 		return dateStr
 	}

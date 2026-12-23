@@ -1267,7 +1267,7 @@ func (h *CRUDHandler) UpdateEventItems(w http.ResponseWriter, r *http.Request) {
 	// Validate all products
 	for i, product := range req.Products {
 		if err := ValidateEventProduct(&product); err != nil {
-			writeError(w, http.StatusBadRequest, fmt.Sprintf("products[%d]: %s", i, err.Error()))
+			writeError(w, http.StatusBadRequest, fmt.Sprintf("products[%d]: %s", i, validationErrorMessage(r.Context(), err)))
 			return
 		}
 	}
@@ -1275,7 +1275,7 @@ func (h *CRUDHandler) UpdateEventItems(w http.ResponseWriter, r *http.Request) {
 	// Validate all extras
 	for i, extra := range req.Extras {
 		if err := ValidateEventExtra(&extra); err != nil {
-			writeError(w, http.StatusBadRequest, fmt.Sprintf("extras[%d]: %s", i, err.Error()))
+			writeError(w, http.StatusBadRequest, fmt.Sprintf("extras[%d]: %s", i, validationErrorMessage(r.Context(), err)))
 			return
 		}
 	}
@@ -1284,7 +1284,7 @@ func (h *CRUDHandler) UpdateEventItems(w http.ResponseWriter, r *http.Request) {
 	if req.Equipment != nil {
 		for i, eq := range *req.Equipment {
 			if err := ValidateEventEquipment(&eq); err != nil {
-				writeError(w, http.StatusBadRequest, fmt.Sprintf("equipment[%d]: %s", i, err.Error()))
+				writeError(w, http.StatusBadRequest, fmt.Sprintf("equipment[%d]: %s", i, validationErrorMessage(r.Context(), err)))
 				return
 			}
 		}
@@ -1294,7 +1294,7 @@ func (h *CRUDHandler) UpdateEventItems(w http.ResponseWriter, r *http.Request) {
 	if req.Supplies != nil {
 		for i, s := range *req.Supplies {
 			if err := ValidateEventSupply(&s); err != nil {
-				writeError(w, http.StatusBadRequest, fmt.Sprintf("supplies[%d]: %s", i, err.Error()))
+				writeError(w, http.StatusBadRequest, fmt.Sprintf("supplies[%d]: %s", i, validationErrorMessage(r.Context(), err)))
 				return
 			}
 		}
@@ -1304,7 +1304,7 @@ func (h *CRUDHandler) UpdateEventItems(w http.ResponseWriter, r *http.Request) {
 	if req.Staff != nil {
 		for i, s := range *req.Staff {
 			if err := ValidateEventStaff(&s); err != nil {
-				writeError(w, http.StatusBadRequest, fmt.Sprintf("staff[%d]: %s", i, err.Error()))
+				writeError(w, http.StatusBadRequest, fmt.Sprintf("staff[%d]: %s", i, validationErrorMessage(r.Context(), err)))
 				return
 			}
 		}
@@ -2262,7 +2262,7 @@ func (h *CRUDHandler) UpdateProductIngredients(w http.ResponseWriter, r *http.Re
 	seenInventory := make(map[uuid.UUID]bool)
 	for i, ingredient := range req.Ingredients {
 		if err := ValidateProductIngredient(&ingredient); err != nil {
-			writeError(w, http.StatusBadRequest, fmt.Sprintf("ingredients[%d]: %s", i, err.Error()))
+			writeError(w, http.StatusBadRequest, fmt.Sprintf("ingredients[%d]: %s", i, validationErrorMessage(r.Context(), err)))
 			return
 		}
 		if seenInventory[ingredient.InventoryID] {

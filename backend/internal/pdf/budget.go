@@ -152,8 +152,14 @@ func GenerateBudget(data BudgetData) ([]byte, error) {
 	return doc.Output()
 }
 
-// drawTableHeader draws a table header row with brand-colored text.
-func drawTableHeader(doc *PDFDoc, y float64, headers []string, colWidths []float64) float64 {
+// drawTableHeader draws a table header row with brand-colored text. The first
+// column is left-aligned and the rest right-aligned (amounts), except those in
+// leftColumns. The rows drawn next follow the same alignment.
+func drawTableHeader(doc *PDFDoc, y float64, headers []string, colWidths []float64, leftColumns ...int) float64 {
+	doc.leftColumns = map[int]bool{0: true}
+	for _, column := range leftColumns {
+		doc.leftColumns[column] = true
+	}
 	doc.SetFont(FontDejaVuSansBold, "", 8)
 	doc.SetBrandColor()
 
@@ -163,7 +169,11 @@ func drawTableHeader(doc *PDFDoc, y float64, headers []string, colWidths []float
 
 	x := MarginLeft
 	for i, h := range headers {
-		doc.Text(x+2, y+1, h)
+		headerX := x + 2
+		if !doc.leftColumns[i] {
+			headerX = x + colWidths[i] - doc.GetStringWidth(h) - 2
+		}
+		doc.Text(headerX, y+1, h)
 		x += colWidths[i]
 	}
 
@@ -211,6 +221,15 @@ func ensureBudgetTableSpace(doc *PDFDoc, y, rowHeight float64, headers []string,
 	return drawTableHeader(doc, y, headers, colWidths)
 }
 
+// ensureTableSpace breaks the page when the row does not fit, repeating the table header.
+func ensureTableSpace(doc *PDFDoc, y float64, cells, headers []string, colWidths []float64, leftColumns ...int) float64 {
+	if y+estimateTableRowHeight(doc, cells, colWidths) <= PageHeight-MarginBottom {
+		return y
+	}
+	doc.AddPage()
+	return drawTableHeader(doc, MarginTop+3, headers, colWidths, leftColumns...)
+}
+
 // drawTableRow draws a single table row.
 func drawTableRow(doc *PDFDoc, y float64, cells []string, colWidths []float64) float64 {
 	const (
@@ -223,7 +242,7 @@ func drawTableRow(doc *PDFDoc, y float64, cells []string, colWidths []float64) f
 
 	x := MarginLeft
 	for i, cell := range cells {
-		alignRight := i > 0
+		alignRight := !doc.leftColumns[i]
 		availableWidth := colWidths[i] - (cellPadding * 2)
 		if availableWidth < 6 {
 			availableWidth = 6

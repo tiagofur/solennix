@@ -16,6 +16,8 @@ public struct DashboardView: View {
     @State private var viewModel: DashboardViewModel?
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
     @State private var showQuickQuote = false
+    @State private var isConvertingQuote = false
+    @State private var showConvertedEvent = false
 
     private var isIPad: Bool { sizeClass == .regular }
     private var sectionHorizontalPadding: CGFloat { isIPad ? Spacing.xl : Spacing.md }
@@ -155,8 +157,11 @@ public struct DashboardView: View {
             await viewModel?.loadDashboard()
             await planLimitsManager.checkLimits()
         }
-        .sheet(isPresented: $showQuickQuote) {
-            QuickQuoteView(apiClient: apiClient)
+        .sheet(isPresented: $showQuickQuote, onDismiss: openConvertedEvent) {
+            QuickQuoteView(apiClient: apiClient) { isConvertingQuote = true }
+        }
+        .navigationDestination(isPresented: $showConvertedEvent) {
+            EventFormView(apiClient: apiClient)
         }
         .overlay {
             // Non-empty refresh spinner — shown only when dashboard has data
@@ -182,6 +187,13 @@ public struct DashboardView: View {
             // don't leave the user staring at last month's KPIs.
             Task { await viewModel?.refresh() }
         }
+    }
+
+    /// The event form opens once the quote sheet is gone; it picks up the quote data.
+    private func openConvertedEvent() {
+        guard isConvertingQuote else { return }
+        isConvertingQuote = false
+        showConvertedEvent = true
     }
 
     // MARK: - Plan Limits Banner
@@ -526,6 +538,17 @@ public struct DashboardView: View {
         .padding(.horizontal, sectionHorizontalPadding)
     }
 
+    @ViewBuilder
+    private func eventRowDetails(_ event: Event) -> some View {
+        Text(event.serviceType)
+            .font(.caption)
+            .foregroundStyle(SolennixColors.textSecondary)
+
+        Text(FeatureL10n.plural("dashboard.event.people", "%lld personas", count: event.numPeople))
+            .font(.caption)
+            .foregroundStyle(SolennixColors.textTertiary)
+    }
+
     private func upcomingEventRow(event: Event) -> some View {
         HStack(spacing: Spacing.md) {
             NavigationLink(value: Route.eventDetail(id: event.id)) {
@@ -540,16 +563,12 @@ public struct DashboardView: View {
                             .fontWeight(.semibold)
                             .foregroundStyle(SolennixColors.text)
 
-                        HStack(spacing: Spacing.sm) {
-                            Text(event.serviceType)
-                                .font(.caption)
-                                .foregroundStyle(SolennixColors.textSecondary)
-
-                            Text(
-                                FeatureL10n.plural("dashboard.event.people", "%lld personas", count: event.numPeople)
-                            )
-                                .font(.caption)
-                                .foregroundStyle(SolennixColors.textTertiary)
+                        // Side by side when both fit; otherwise one below the
+                        // other, never a word split in two.
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: Spacing.sm) { eventRowDetails(event) }
+                                .lineLimit(1)
+                            VStack(alignment: .leading, spacing: 2) { eventRowDetails(event) }
                         }
                     }
 

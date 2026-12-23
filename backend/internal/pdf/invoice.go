@@ -58,7 +58,7 @@ func GenerateInvoice(data InvoiceData) ([]byte, error) {
 	y += 6
 
 	doc.SetFont(FontDejaVuSansBold, "", 9)
-	doc.Text(labelX, y, "Fecha Emisión:")
+	doc.Text(labelX, y, "Emisión:")
 	doc.SetFont(FontDejaVuSans, "", 9)
 	w = doc.GetStringWidth(invoiceDate)
 	doc.Text(valueX-w, y, invoiceDate)
@@ -142,26 +142,28 @@ func GenerateInvoice(data InvoiceData) ([]byte, error) {
 		discount := p.Discount
 		subtotal := (unitPrice - discount) * qty
 
-		y = doc.EnsureSpace(y, 8)
-		drawTableRow(doc, y, []string{
+		cells := []string{
 			name,
 			fmt.Sprintf("%.0f", qty),
 			FormatCurrency(unitPrice),
 			FormatCurrency(discount),
 			FormatCurrency(subtotal),
-		}, colWidths)
+		}
+		y = ensureTableSpace(doc, y, cells, headers, colWidths)
+		y = drawTableRow(doc, y, cells, colWidths)
 		rowCount++
 	}
 
 	for _, e := range data.Extras {
-		y = doc.EnsureSpace(y, 8)
-		drawTableRow(doc, y, []string{
+		cells := []string{
 			e.Description,
 			"1",
 			FormatCurrency(e.Price),
 			"$0.00",
 			FormatCurrency(e.Price),
-		}, colWidths)
+		}
+		y = ensureTableSpace(doc, y, cells, headers, colWidths)
+		y = drawTableRow(doc, y, cells, colWidths)
 		rowCount++
 	}
 

@@ -951,22 +951,6 @@
         }
       }
     },
-    "auth.forgot_password.success_message" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If an account exists for that email, you’ll receive a link to reset your password."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Si existe una cuenta con ese correo, recibirás un enlace para restablecer tu contraseña."
-          }
-        }
-      }
-    },
     "auth.forgot_password.success_title" : {
       "localizations" : {
         "en" : {
@@ -4222,7 +4206,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crea un cliente rapidamente"
+            "value" : "Crea un cliente rápidamente"
           }
         }
       }
@@ -13974,13 +13958,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This event has no supplies marked to buy"
+            "value" : "This event has nothing left to buy"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este evento no tiene insumos marcados para comprar"
+            "value" : "Este evento no tiene nada pendiente de comprar"
           }
         }
       }
@@ -27171,7 +27155,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocurrio un error inesperado."
+            "value" : "Ocurrió un error inesperado."
           }
         }
       }
@@ -27187,7 +27171,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocurrio un error inesperado. Intenta de nuevo."
+            "value" : "Ocurrió un error inesperado. Intenta de nuevo."
           }
         }
       }
@@ -27491,7 +27475,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ej: Boda Rodriguez, Evento Mayo"
+            "value" : "Ej: Boda Rodríguez, Evento Mayo"
           }
         }
       }
@@ -27539,7 +27523,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usos maximos"
+            "value" : "Usos máximos"
           }
         }
       }
@@ -35396,6 +35380,134 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No pudimos actualizar el bloqueo."
+          }
+        }
+      }
+    },
+    "events.detail.generating_pdf" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generating PDF..."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generando PDF..."
+          }
+        }
+      }
+    },
+    "events.form.missing.client" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a client to continue."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige un cliente para continuar."
+          }
+        }
+      }
+    },
+    "events.form.missing.service" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the event type to continue."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe el tipo de evento para continuar."
+          }
+        }
+      }
+    },
+    "events.form.missing.people" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the number of guests to continue."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indica el número de personas para continuar."
+          }
+        }
+      }
+    },
+    "quick_quote.discard_title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard this quote?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Descartar la cotización?"
+          }
+        }
+      }
+    },
+    "settings.public_profile.saved" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Public profile saved"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perfil público guardado"
+          }
+        }
+      }
+    },
+    "auth.error.too_many_attempts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too many attempts. Wait a few minutes and try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demasiados intentos. Espera unos minutos e intenta de nuevo."
+          }
+        }
+      }
+    },
+    "auth.forgot_password.success_message_email" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If an account exists for %@, you will receive a link to reset your password."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si existe una cuenta con %@, recibirás un enlace para restablecer tu contraseña."
           }
         }
       }

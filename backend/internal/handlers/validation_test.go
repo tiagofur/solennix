@@ -291,7 +291,7 @@ func TestValidateEventProduct(t *testing.T) {
 			name: "discount above 100 is valid for fixed amount",
 			product: &models.EventProduct{
 				Quantity:  1,
-				UnitPrice: 100.0,
+				UnitPrice: 200.0,
 				Discount:  150.0,
 			},
 			wantErr: false,

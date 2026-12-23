@@ -47,7 +47,7 @@ struct InventoryInfoCard: View {
             }
 
             // Fix #1: lastUpdated display via cached Date.from(isoString:) helper — no per-render allocation
-            if let lastUpdated = Date.from(isoString: item.lastUpdated) {
+            if Date.from(isoString: item.lastUpdated) != nil {
                 Divider()
 
                 HStack(spacing: Spacing.md) {
@@ -58,7 +58,7 @@ struct InventoryInfoCard: View {
                         Text(InventoryStrings.lastUpdated)
                             .font(.caption)
                             .foregroundStyle(SolennixColors.textSecondary)
-                        Text(lastUpdated.formattedServerDayTemplate("dMMMyyyy HH:mm", locale: Date.mexicanLocale))
+                        Text(CommonFormatting.dateTimeFromISO(item.lastUpdated, locale: FeatureL10n.locale))
                             .font(.subheadline.weight(.medium))
                     }
                 }

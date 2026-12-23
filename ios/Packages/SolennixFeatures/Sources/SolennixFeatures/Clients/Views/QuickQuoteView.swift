@@ -10,6 +10,7 @@ public struct QuickQuoteView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(AuthManager.self) private var authManager
     @State private var viewModel: QuickQuoteViewModel
+    @State private var showDiscardDialog = false
     var onConvertToEvent: (() -> Void)?
 
     public init(apiClient: APIClient, onConvertToEvent: (() -> Void)? = nil) {
@@ -229,7 +230,11 @@ public struct QuickQuoteView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(QuickQuoteStrings.close) {
-                        dismiss()
+                        if viewModel.hasUnsavedQuote {
+                            showDiscardDialog = true
+                        } else {
+                            dismiss()
+                        }
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -258,6 +263,17 @@ public struct QuickQuoteView: View {
             }
             .task {
                 await viewModel.loadData()
+            }
+            .interactiveDismissDisabled(viewModel.hasUnsavedQuote)
+            .confirmationDialog(
+                QuickQuoteStrings.discardTitle,
+                isPresented: $showDiscardDialog,
+                titleVisibility: .visible
+            ) {
+                Button(FeatureL10n.text("common.discard_changes.confirm", "Descartar"), role: .destructive) {
+                    dismiss()
+                }
+                Button(FeatureL10n.text("common.discard_changes.cancel", "Cancelar"), role: .cancel) {}
             }
             .sheet(isPresented: $viewModel.showShareSheet) {
                 // pdfURL is written by generatePDF() before showShareSheet becomes true.

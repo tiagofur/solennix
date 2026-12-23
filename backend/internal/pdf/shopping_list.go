@@ -7,7 +7,7 @@ import (
 )
 
 // ShoppingListData holds all data needed to generate a Shopping List PDF.
-// Ingredients are ProductIngredient records (with bring_to_event = true) joined
+// Ingredients holds the event supplies plus the recipe ingredients of its products,
 // with their inventory names and units.
 type ShoppingListData struct {
 	Event       models.Event
@@ -58,12 +58,10 @@ func GenerateShoppingList(data ShoppingListData) ([]byte, error) {
 
 	colWidths := []float64{ContentWidth * 0.50, ContentWidth * 0.25, ContentWidth * 0.25}
 	headers := []string{"Ingrediente / Insumo", "Cantidad", "Unidad"}
-	y = drawTableHeader(doc, y, headers, colWidths)
+	y = drawTableHeader(doc, y, headers, colWidths, 2)
 
 	if len(data.Ingredients) > 0 {
 		for _, ing := range data.Ingredients {
-			y = doc.EnsureSpace(y, 8)
-
 			name := "—"
 			if ing.IngredientName != nil {
 				name = *ing.IngredientName
@@ -73,12 +71,13 @@ func GenerateShoppingList(data ShoppingListData) ([]byte, error) {
 				unit = *ing.Unit
 			}
 
-			drawTableRow(doc, y, []string{
+			cells := []string{
 				name,
 				fmt.Sprintf("%.2f", ing.QuantityRequired),
 				unit,
-			}, colWidths)
-			y += 7
+			}
+			y = ensureTableSpace(doc, y, cells, headers, colWidths, 2)
+			y = drawTableRow(doc, y, cells, colWidths)
 		}
 	} else {
 		doc.SetFont(FontDejaVuSans, "", 9)

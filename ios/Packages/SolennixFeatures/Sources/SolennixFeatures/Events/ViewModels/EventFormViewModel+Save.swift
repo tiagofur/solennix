@@ -88,24 +88,35 @@ extension EventFormViewModel {
 
         if let startTime {
             body["start_time"] = timeFormatter.string(from: startTime)
+        } else if isEdit {
+            // A missing key keeps the stored value; null clears it.
+            body["start_time"] = NSNull()
         }
         if let endTime {
             body["end_time"] = timeFormatter.string(from: endTime)
+        } else if isEdit {
+            body["end_time"] = NSNull()
         }
 
         let trimmedLocation = location.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmedLocation.isEmpty {
             body["location"] = trimmedLocation
+        } else if isEdit {
+            body["location"] = NSNull()
         }
 
         let trimmedCity = city.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmedCity.isEmpty {
             body["city"] = trimmedCity
+        } else if isEdit {
+            body["city"] = NSNull()
         }
 
         let trimmedNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmedNotes.isEmpty {
             body["notes"] = trimmedNotes
+        } else if isEdit {
+            body["notes"] = NSNull()
         }
 
         // Defensive validation: avoid sending malformed staff rows that can fail

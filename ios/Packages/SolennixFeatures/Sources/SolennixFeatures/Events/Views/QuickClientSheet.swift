@@ -39,7 +39,7 @@ public struct QuickClientSheet: View {
                         .font(.headline)
                         .foregroundStyle(SolennixColors.text)
 
-                    Text(tr("clients.quick.subtitle", "Crea un cliente rapidamente"))
+                    Text(tr("clients.quick.subtitle", "Crea un cliente rápidamente"))
                         .font(.caption)
                         .foregroundStyle(SolennixColors.textSecondary)
                 }
@@ -148,9 +148,9 @@ public struct QuickClientSheet: View {
             dismiss()
         } catch {
             if let apiError = error as? APIError {
-                errorMessage = apiError.errorDescription ?? "Ocurrio un error inesperado."
+                errorMessage = apiError.errorDescription ?? "Ocurrió un error inesperado."
             } else {
-                errorMessage = "Ocurrio un error inesperado. Intenta de nuevo."
+                errorMessage = "Ocurrió un error inesperado. Intenta de nuevo."
             }
         }
 

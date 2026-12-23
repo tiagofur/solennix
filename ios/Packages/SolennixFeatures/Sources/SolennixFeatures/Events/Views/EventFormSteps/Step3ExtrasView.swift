@@ -275,6 +275,8 @@ private struct ExtraRowView: View {
                     Image(systemName: "trash")
                         .font(.body)
                         .foregroundStyle(SolennixColors.error)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(tr("events.form.extras.delete_a11y", "Eliminar extra"))

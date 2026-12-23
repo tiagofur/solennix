@@ -30,6 +30,9 @@ public final class EventChecklistViewModel {
 
     public var items: [ChecklistItem] = []
     public var checkedIds: Set<String> = []
+    /// Recipe ingredients missing from stock. Only the purchase checklist lists them:
+    /// the loading checklist is about what travels to the event.
+    public private(set) var missingIngredients: [ChecklistItem] = []
     public var isLoading: Bool = false
     public var errorMessage: String?
 
@@ -49,7 +52,7 @@ public final class EventChecklistViewModel {
 
     public var progress: Double {
         guard !items.isEmpty else { return 0 }
-        return Double(checkedIds.count) / Double(items.count)
+        return Double(items.filter { checkedIds.contains($0.id) }.count) / Double(items.count)
     }
 
     public var equipmentItems: [ChecklistItem] {
@@ -58,6 +61,11 @@ public final class EventChecklistViewModel {
 
     public var stockItems: [ChecklistItem] {
         items.filter { $0.section == .stock }
+    }
+
+    /// Everything to buy for the event.
+    public var shoppingItems: [ChecklistItem] {
+        purchaseItems + missingIngredients
     }
 
     public var purchaseItems: [ChecklistItem] {
@@ -98,6 +106,8 @@ public final class EventChecklistViewModel {
             // Fetch product ingredients for aggregation
             var ingredientMap: [String: (name: String, quantity: Double, unit: String?)] = [:]
 
+            var recipe: [String: (ingredient: ProductIngredient, required: Double)] = [:]
+
             for product in products {
                 do {
                     let ingredients: [ProductIngredient] = try await apiClient.get(
@@ -105,9 +115,12 @@ public final class EventChecklistViewModel {
                     )
 
                     for ingredient in ingredients {
-                        guard ingredient.bringToEvent == true else { continue }
                         let key = ingredient.inventoryId
                         let totalQty = ingredient.quantityRequired * product.quantity
+                        if ingredient.type == .ingredient {
+                            recipe[key, default: (ingredient, 0)].required += totalQty
+                        }
+                        guard ingredient.bringToEvent == true else { continue }
 
                         if var existing = ingredientMap[key] {
                             existing.quantity += totalQty
@@ -149,6 +162,18 @@ public final class EventChecklistViewModel {
             }
 
             items = checklistItems
+            missingIngredients = recipe.values
+                .filter { $0.required > ($0.ingredient.currentStock ?? 0) }
+                .map { entry in
+                    ChecklistItem(
+                        id: "buy_\(entry.ingredient.inventoryId)",
+                        name: entry.ingredient.ingredientName ?? "Ingrediente",
+                        quantity: entry.required - (entry.ingredient.currentStock ?? 0),
+                        unit: entry.ingredient.unit,
+                        section: .purchase
+                    )
+                }
+                .sorted { $0.name < $1.name }
 
             // Load checked state from UserDefaults
             loadCheckedState()

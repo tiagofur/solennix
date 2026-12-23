@@ -26,6 +26,7 @@ const (
 	HeaderLogoMaxH    = 20.0 // mm, max logo height
 	HeaderSeparatorH  = 0.8  // mm, separator line thickness
 	HeaderHeight      = 30.0 // mm, reserved header block height
+	summaryWidth      = 65.0 // mm, financial summary block width
 )
 
 // PDFDoc wraps fpdf.Fpdf with Solennix-specific helpers.
@@ -42,6 +43,8 @@ type PDFDoc struct {
 	logoWidth    float64
 	logoHeight   float64
 	logoImageID  string
+	// leftColumns marks the table columns drawn left-aligned (see drawTableHeader).
+	leftColumns map[int]bool
 }
 
 // sanitizePDFText strips characters that go-pdf/fpdf cannot encode safely.
@@ -294,7 +297,9 @@ func (d *PDFDoc) DrawSectionHeader(y float64, title string) float64 {
 	d.SetFont(FontDejaVuSansBold, "", 11)
 	d.SetBrandColor()
 	d.Text(MarginLeft, y+5, title)
-	y += 8
+	// The table header band starts 3mm above the returned position; leave it clear
+	// of the title.
+	y += 11
 	d.SetTextColorDefault()
 	return y
 }
@@ -392,7 +397,8 @@ func (d *PDFDoc) DrawSummaryRow(y float64, label, value string, bold bool) float
 		d.SetFont(FontDejaVuSans, "", 10)
 	}
 	d.SetTextColorDefault()
-	d.Text(MarginLeft, y, label)
+	// Same left edge as the separator and the TOTAL row.
+	d.Text(PageWidth-MarginRight-summaryWidth, y, label)
 	// Right-align value
 	valW := d.GetStringWidth(value)
 	d.Text(PageWidth-MarginRight-valW, y, value)

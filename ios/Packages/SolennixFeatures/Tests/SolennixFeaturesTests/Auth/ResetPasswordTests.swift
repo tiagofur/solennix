@@ -9,6 +9,28 @@ final class ResetPasswordTests: XCTestCase {
         try await super.tearDown()
     }
 
+    @MainActor
+    func testForgotPassword_NeedsACompleteEmail() {
+        let viewModel = AuthViewModel(authManager: AuthManager())
+        for (email, valid) in [("", false), ("ana", false), ("ana@", false), ("ana@correo", false), (" ana@correo.mx ", true)] {
+            viewModel.email = email
+            XCTAssertEqual(viewModel.isForgotValid, valid, email)
+        }
+    }
+
+    @MainActor
+    func testPasswordHint_ExplainsWhatToCorrect() {
+        let viewModel = AuthViewModel(authManager: AuthManager())
+        viewModel.password = "corta"
+        XCTAssertEqual(viewModel.passwordHint, AuthStrings.validationPasswordMin8)
+        viewModel.password = "Secret123!"
+        XCTAssertNil(viewModel.passwordHint)
+        viewModel.confirmPassword = "Secret"
+        XCTAssertEqual(viewModel.passwordHint, AuthStrings.validationPasswordMismatch)
+        viewModel.confirmPassword = "Secret123!"
+        XCTAssertNil(viewModel.passwordHint)
+    }
+
     /// The backend reads `new_password`; any other key is rejected with a 400.
     @MainActor
     func testResetPassword_SendsTokenAndNewPassword() async throws {

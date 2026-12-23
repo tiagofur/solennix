@@ -311,10 +311,7 @@ public struct ReviewsView: View {
 
 private extension String {
     func formattedDateFromISODate() -> String {
-        let formatter = ISO8601DateFormatter()
-        if let date = formatter.date(from: self) {
-            return date.formatted(date: .abbreviated, time: .omitted)
-        }
-        return self
+        guard let date = Date.from(isoString: self) else { return self }
+        return date.formatted(.dateTime.day().month(.abbreviated).year().locale(FeatureL10n.locale))
     }
 }

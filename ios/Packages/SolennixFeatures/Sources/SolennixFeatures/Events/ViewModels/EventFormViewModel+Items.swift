@@ -48,7 +48,7 @@ extension EventFormViewModel {
 
     public func updateProductDiscount(at index: Int, discount: Double) {
         guard selectedProducts.indices.contains(index) else { return }
-        selectedProducts[index].discount = max(0, discount)
+        selectedProducts[index].discount = min(max(0, discount), selectedProducts[index].unitPrice)
     }
 
     public func moveProduct(from source: Int, to destination: Int) {
