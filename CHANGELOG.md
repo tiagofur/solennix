@@ -2,16 +2,43 @@
 
 Historial oficial de cambios de Solennix para Web, iOS, Android y Backend.
 
-Última actualización: 2026-12-18
+Última actualización: 2026-12-23
 
 ## Versiones actuales
 
 | Plataforma | Versión | Build | Source |
 | --- | --- | --- | --- |
 | Web | 1.0.1 | - | web/package.json |
-| iOS | 1.6.0 | 11 | ios/project.yml |
+| iOS | 1.6.1 | 12 | ios/project.yml |
 | Android | 1.6.0 | 11 | android/app/build.gradle.kts |
 | Backend | 1.0.4 | - | backend/VERSION |
+
+## 2026-12-23 - iOS 1.6.1: correcciones de uso diario en iPhone y iPad
+
+Release de iOS centrado en correcciones tras probar la app completa en iPhone y iPad: datos que podían perderse al editar, montos, notificaciones y enlaces, uso sin conexión y diseño en iPad. Suma respuesta rápida en Solicitudes y la revisión de cuentas bloqueadas.
+
+### WEB
+
+### IOS
+- Solicitudes: respuesta rápida por WhatsApp o correo, aviso si la fecha choca con otro evento, tipo de evento predefinido en los enlaces y conversión a evento que pide la fecha y las personas cuando faltan.
+- Cuenta: si tu cuenta está bloqueada, puedes pedir la revisión desde el inicio de sesión.
+- Eventos: la lista abre con los próximos eventos primero.
+- Pagos: aviso antes de guardar un pago mayor al saldo.
+- Datos: corregidos casos en que editar eventos, productos o recetas podía perder cambios, duplicar eventos o alterar totales, precios y descuentos.
+- Formularios: si un producto, insumo, cliente o integrante del personal no carga, la app ya no deja guardar encima y ofrece reintentar.
+- Notificaciones y enlaces: tocar una notificación ya no cierra la app, y los enlaces, widgets y resultados de búsqueda abren su pantalla aunque la app estuviera cerrada.
+- Sin conexión: eventos, clientes, productos e inventario muestran los últimos datos guardados, con aviso.
+- Inventario: las cantidades con decimales se muestran completas, y la lista de compras usa el stock real e incluye los ingredientes de las recetas.
+- Contrato: la plantilla predeterminada ya no muestra texto de código en lugar de los nombres de las partes.
+- Fechas: los eventos de hoy ya no aparecen como vencidos por la tarde.
+- Reseñas: tocar una reseña ya no la publica; solo cambian la visibilidad sus botones.
+- Contraseña: restablecer la contraseña desde la app vuelve a funcionar.
+- Diseño: mejoras en iPad y con texto grande, las listas conservan su posición al volver, y se completaron textos en español e inglés.
+- Versionado: 1.6.1 (build 12).
+
+### ANDROID
+
+### BACKEND
 
 ## 2026-12-18 - Móvil 1.6.0: catálogo inicial, equipo y Android 17
 
