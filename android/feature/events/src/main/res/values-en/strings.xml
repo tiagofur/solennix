@@ -23,7 +23,7 @@
     <string name="events_list_empty_results_message">No events matched that filter</string>
     <string name="events_list_empty_events_message">Create your first event to get started</string>
     <string name="events_list_delete_title">Delete event</string>
-    <string name="events_list_delete_description">"%1$s" will be deleted. This action cannot be undone.</string>
+    <string name="events_list_delete_description">"%1$s" will be deleted. You can undo it for a few seconds.</string>
     <string name="events_list_delete">Delete</string>
     <string name="events_list_delete_undone">Event deleted</string>
     <string name="events_list_delete_undo">Undo</string>

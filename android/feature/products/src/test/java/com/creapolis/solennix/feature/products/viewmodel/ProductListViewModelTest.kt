@@ -1,5 +1,6 @@
 package com.creapolis.solennix.feature.products.viewmodel
 
+import com.creapolis.solennix.core.data.delete.PendingDeletes
 import com.creapolis.solennix.core.data.plan.LimitCheckResult
 import com.creapolis.solennix.core.data.plan.PlanLimitsManager
 import com.creapolis.solennix.core.data.repository.ProductRepository
@@ -56,7 +57,7 @@ class ProductListViewModelTest {
         coEvery { planLimitsManager.canCreateProduct(any()) } returns LimitCheckResult.Allowed
         every { authManager.currentUser } returns MutableStateFlow(null)
 
-        val vm = ProductListViewModel(productRepository, planLimitsManager, authManager)
+        val vm = ProductListViewModel(productRepository, planLimitsManager, authManager, PendingDeletes(this))
         val collector = backgroundScope.launch { vm.uiState.collect { } }
 
         vm.onSearchQueryChange("cake")
@@ -89,7 +90,7 @@ class ProductListViewModelTest {
         coEvery { planLimitsManager.canCreateProduct(any()) } returns LimitCheckResult.Allowed
         every { authManager.currentUser } returns MutableStateFlow(null)
 
-        val vm = ProductListViewModel(productRepository, planLimitsManager, authManager)
+        val vm = ProductListViewModel(productRepository, planLimitsManager, authManager, PendingDeletes(this))
         val collector = backgroundScope.launch { vm.uiState.collect { } }
 
         vm.onSortChange(ProductSortKey.PRICE)
@@ -122,7 +123,7 @@ class ProductListViewModelTest {
         coEvery { planLimitsManager.canCreateProduct(any()) } returns LimitCheckResult.Allowed
         every { authManager.currentUser } returns MutableStateFlow(null)
 
-        val vm = ProductListViewModel(productRepository, planLimitsManager, authManager)
+        val vm = ProductListViewModel(productRepository, planLimitsManager, authManager, PendingDeletes(this))
         val collector = backgroundScope.launch { vm.uiState.collect { } }
 
         vm.onSortChange(ProductSortKey.PRICE)

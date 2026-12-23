@@ -175,7 +175,8 @@ fun EventsScreen(
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        // The quick actions button floats over this screen from the app layout; keep "undo" above it.
+        snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = 72.dp)) },
         topBar = {
             SolennixTopAppBar(
                 title = { Text(stringResource(R.string.events_list_title)) },
@@ -355,16 +356,8 @@ fun EventsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     hapticFeedback(com.creapolis.solennix.core.designsystem.util.HapticFeedbackType.SUCCESS)
-                    val removed = viewModel.softDeleteEvent(event)
+                    viewModel.deleteEvent(event, snackbarHostState)
                     deleteConfirmEvent = null
-                    if (removed != null) {
-                        val (deletedEvent, index) = removed
-                        viewModel.showUndoSnackbar(
-                            snackbarHostState = snackbarHostState,
-                            onUndo = { viewModel.restoreEvent(deletedEvent, index) },
-                            onExpire = { viewModel.confirmDeleteEvent(deletedEvent) { viewModel.restoreEvent(deletedEvent, index) } }
-                        )
-                    }
                 }) {
                     Text(stringResource(R.string.events_list_delete), color = SolennixTheme.colors.error)
                 }

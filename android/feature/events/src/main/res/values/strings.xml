@@ -23,7 +23,7 @@
     <string name="events_list_empty_results_message">No se encontraron eventos con ese filtro</string>
     <string name="events_list_empty_events_message">Crea tu primer evento para comenzar</string>
     <string name="events_list_delete_title">Eliminar evento</string>
-    <string name="events_list_delete_description">Se eliminará "%1$s". Esta acción no se puede deshacer.</string>
+    <string name="events_list_delete_description">Se eliminará "%1$s". Podrás deshacerlo durante unos segundos.</string>
     <string name="events_list_delete">Eliminar</string>
     <string name="events_list_delete_undone">Evento eliminado</string>
     <string name="events_list_delete_undo">Deshacer</string>

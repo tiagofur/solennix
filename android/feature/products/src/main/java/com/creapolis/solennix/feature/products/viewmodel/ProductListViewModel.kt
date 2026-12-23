@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.creapolis.solennix.core.data.delete.PendingDeletes
 import com.creapolis.solennix.core.data.plan.LimitCheckResult
 import com.creapolis.solennix.core.data.plan.PlanLimitsManager
 import com.creapolis.solennix.core.data.repository.ProductRepository
@@ -14,8 +15,6 @@ import com.creapolis.solennix.core.model.Product
 import com.creapolis.solennix.core.network.AuthManager
 import com.creapolis.solennix.feature.products.ProductStrings
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -40,7 +39,8 @@ data class ProductListUiState(
 class ProductListViewModel @Inject constructor(
     private val productRepository: ProductRepository,
     private val planLimitsManager: PlanLimitsManager,
-    private val authManager: AuthManager
+    private val authManager: AuthManager,
+    private val pendingDeletes: PendingDeletes
 ) : ViewModel() {
 
     // Plan limit check
@@ -65,14 +65,11 @@ class ProductListViewModel @Inject constructor(
     private val _uiEvents = MutableSharedFlow<UiEvent>(extraBufferCapacity = 1)
     val uiEvents: SharedFlow<UiEvent> = _uiEvents.asSharedFlow()
 
-    private val _pendingDeleteIds = MutableStateFlow<Set<String>>(emptySet())
-    private var pendingDeleteJob: Job? = null
-
     val uiState: StateFlow<ProductListUiState> = combine(
         productRepository.getProducts(),
         _searchQuery,
         _selectedCategory,
-        combine(_isRefreshing, _sortKey, _sortAscending, _pendingDeleteIds, _showInactive) { r, k, a, p, si ->
+        combine(_isRefreshing, _sortKey, _sortAscending, pendingDeletes.ids, _showInactive) { r, k, a, p, si ->
             Triple(r, k, a) to (p to si)
         }
     ) { products, query, category, (triple, pair) ->
@@ -153,41 +150,29 @@ class ProductListViewModel @Inject constructor(
     }
 
     fun deleteProduct(id: String) {
-        _pendingDeleteIds.update { it + id }
-        pendingDeleteJob?.cancel()
-        _uiEvents.tryEmit(
-            UiEvent.PendingDelete(
-                message = ProductStrings.productDeleted,
-                undoActionId = "$ACTION_DELETE:$id",
-            )
-        )
-        pendingDeleteJob = viewModelScope.launch {
-            delay(UNDO_TIMEOUT_MS)
-            commitDelete(id)
-        }
-    }
-
-    fun undoDelete(actionId: String) {
-        val id = actionId.split(":", limit = 2).getOrNull(1) ?: return
-        pendingDeleteJob?.cancel()
-        _pendingDeleteIds.update { it - id }
-    }
-
-    private fun commitDelete(id: String) {
-        viewModelScope.launch {
-            try {
-                productRepository.deleteProduct(id)
-            } catch (e: Exception) {
+        pendingDeletes.schedule(
+            id = id,
+            onFailure = {
                 _uiEvents.tryEmit(
                     UiEvent.Error(
                         message = ProductStrings.deleteFailed,
                         retryActionId = "$ACTION_DELETE:$id",
                     )
                 )
-            } finally {
-                _pendingDeleteIds.update { it - id }
-            }
-        }
+            },
+            delete = { productRepository.deleteProduct(id) },
+        )
+        _uiEvents.tryEmit(
+            UiEvent.PendingDelete(
+                message = ProductStrings.productDeleted,
+                undoActionId = "$ACTION_DELETE:$id",
+            )
+        )
+    }
+
+    fun undoDelete(actionId: String) {
+        val id = actionId.split(":", limit = 2).getOrNull(1) ?: return
+        pendingDeletes.undo(id)
     }
 
     fun refresh() {
@@ -223,6 +208,5 @@ class ProductListViewModel @Inject constructor(
     private companion object {
         const val ACTION_DELETE = "delete"
         const val ACTION_REFRESH = "refresh"
-        const val UNDO_TIMEOUT_MS = 5000L
     }
 }

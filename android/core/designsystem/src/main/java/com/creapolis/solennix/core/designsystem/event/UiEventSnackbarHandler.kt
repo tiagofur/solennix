@@ -15,7 +15,10 @@ import androidx.compose.ui.res.stringResource
 import com.creapolis.solennix.core.designsystem.R
 import com.creapolis.solennix.core.designsystem.component.SnackbarVariant
 import com.creapolis.solennix.core.designsystem.component.SolennixSnackbar
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 
 /**
  * Shared controller pairing a [SnackbarHostState] with the [SnackbarVariant] of the
@@ -133,7 +136,8 @@ private suspend fun collectUiEvents(
     onUndo: (actionId: String) -> Unit,
     onActionInfo: () -> Unit,
     onActionWarning: () -> Unit,
-) {
+) = coroutineScope {
+    var undoSnackbar: Job? = null
     events.collect { event ->
         when (event) {
             is UiEvent.Error -> {
@@ -159,15 +163,20 @@ private suspend fun collectUiEvents(
                 )
             }
             is UiEvent.PendingDelete -> {
-                setVariant(SnackbarVariant.WARNING)
-                val result = hostState.showSnackbar(
-                    message = event.message,
-                    actionLabel = undoActionLabel,
-                    withDismissAction = true,
-                    duration = SnackbarDuration.Long,
-                )
-                if (result == SnackbarResult.ActionPerformed) {
-                    onUndo(event.undoActionId)
+                // Runs apart so that a newer delete can take over the snackbar at once
+                // instead of waiting in line until its undo window is gone.
+                undoSnackbar?.cancel()
+                undoSnackbar = launch {
+                    setVariant(SnackbarVariant.WARNING)
+                    val result = hostState.showSnackbar(
+                        message = event.message,
+                        actionLabel = undoActionLabel,
+                        withDismissAction = true,
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        onUndo(event.undoActionId)
+                    }
                 }
             }
             is UiEvent.Info -> {

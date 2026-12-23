@@ -2,6 +2,7 @@ package com.creapolis.solennix.feature.inventory.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.creapolis.solennix.core.data.delete.PendingDeletes
 import com.creapolis.solennix.core.data.repository.InventoryRepository
 import com.creapolis.solennix.core.designsystem.event.UiEvent
 import com.creapolis.solennix.core.model.InventoryItem
@@ -10,7 +11,6 @@ import com.creapolis.solennix.feature.inventory.InventoryStrings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -40,7 +40,8 @@ data class InventoryListUiState(
 
 @HiltViewModel
 class InventoryListViewModel @Inject constructor(
-    private val inventoryRepository: InventoryRepository
+    private val inventoryRepository: InventoryRepository,
+    private val pendingDeletes: PendingDeletes
 ) : ViewModel() {
 
     private val _searchQuery = MutableStateFlow("")
@@ -60,16 +61,12 @@ class InventoryListViewModel @Inject constructor(
     // forcing the snackbar to serialize the full InventoryItem + delta into the actionId.
     private var lastAdjustRequest: Pair<InventoryItem, Double>? = null
 
-    // Pending delete: hide item from UI, delay actual API deletion so user can undo.
-    private val _pendingDeleteIds = MutableStateFlow<Set<String>>(emptySet())
-    private var pendingDeleteJob: Job? = null
-
     val uiState: StateFlow<InventoryListUiState> = combine(
         inventoryRepository.getInventoryItems(),
         _searchQuery,
         _lowStockOnly,
         _scope,
-        combine(_isRefreshing, _sortKey, _sortAscending, _pendingDeleteIds) { r, k, a, p -> Triple(r, k, a) to p }
+        combine(_isRefreshing, _sortKey, _sortAscending, pendingDeletes.ids) { r, k, a, p -> Triple(r, k, a) to p }
     ) { items, query, lowStock, scope, (triple, pendingIds) ->
         val (refreshing, sortKey, sortAscending) = triple
         var filtered = items.filter { it.id !in pendingIds }
@@ -182,41 +179,29 @@ class InventoryListViewModel @Inject constructor(
     }
 
     fun deleteItem(id: String) {
-        _pendingDeleteIds.update { it + id }
-        pendingDeleteJob?.cancel()
-        _uiEvents.tryEmit(
-            UiEvent.PendingDelete(
-                message = InventoryStrings.itemDeleted,
-                undoActionId = "$ACTION_DELETE:$id",
-            )
-        )
-        pendingDeleteJob = viewModelScope.launch {
-            delay(UNDO_TIMEOUT_MS)
-            commitDelete(id)
-        }
-    }
-
-    fun undoDelete(actionId: String) {
-        val id = actionId.split(":", limit = 2).getOrNull(1) ?: return
-        pendingDeleteJob?.cancel()
-        _pendingDeleteIds.update { it - id }
-    }
-
-    private fun commitDelete(id: String) {
-        viewModelScope.launch {
-            try {
-                inventoryRepository.deleteInventoryItem(id)
-            } catch (e: Exception) {
+        pendingDeletes.schedule(
+            id = id,
+            onFailure = {
                 _uiEvents.tryEmit(
                     UiEvent.Error(
                         message = InventoryStrings.deleteItemFailed,
                         retryActionId = "$ACTION_DELETE:$id",
                     )
                 )
-            } finally {
-                _pendingDeleteIds.update { it - id }
-            }
-        }
+            },
+            delete = { inventoryRepository.deleteInventoryItem(id) },
+        )
+        _uiEvents.tryEmit(
+            UiEvent.PendingDelete(
+                message = InventoryStrings.itemDeleted,
+                undoActionId = "$ACTION_DELETE:$id",
+            )
+        )
+    }
+
+    fun undoDelete(actionId: String) {
+        val id = actionId.split(":", limit = 2).getOrNull(1) ?: return
+        pendingDeletes.undo(id)
     }
 
     fun adjustStock(item: InventoryItem, delta: Double) {
@@ -258,6 +243,5 @@ class InventoryListViewModel @Inject constructor(
         const val ACTION_REFRESH = "refresh"
         const val ACTION_DELETE = "delete"
         const val ACTION_ADJUST_STOCK = "adjustStock"
-        const val UNDO_TIMEOUT_MS = 5000L
     }
 }
