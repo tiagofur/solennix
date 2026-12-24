@@ -10,8 +10,37 @@ Historial oficial de cambios de Solennix para Web, iOS, Android y Backend.
 | --- | --- | --- | --- |
 | Web | 1.0.1 | - | web/package.json |
 | iOS | 1.6.1 | 12 | ios/project.yml |
-| Android | 1.6.0 | 11 | android/app/build.gradle.kts |
+| Android | 1.6.1 | 12 | android/app/build.gradle.kts |
 | Backend | 1.0.4 | - | backend/VERSION |
+
+## 2026-12-23 - Android 1.6.1: correcciones de uso diario
+
+Release de Android centrado en correcciones tras revisar y probar la app: montos, borrados, eventos que podían duplicarse o perder datos, lista de compras, registro y accesos directos. Suma respuesta rápida en Solicitudes y la revisión de cuentas bloqueadas, a la par de iOS 1.6.1.
+
+### WEB
+
+### IOS
+
+### ANDROID
+- Solicitudes: respuesta rápida por WhatsApp o correo, aviso si la fecha choca con otro evento, tipo de evento predefinido en los enlaces y conversión a evento que pide la fecha y las personas cuando faltan.
+- Solicitudes: la pestaña de enlaces vuelve a cargar y a crear enlaces, y los tipos de evento se muestran con su nombre.
+- Cuenta: crear una cuenta ya no muestra un error después de haberla creado, y restablecer la contraseña vuelve a funcionar.
+- Cuenta: si tu cuenta está bloqueada, puedes pedir la revisión desde el inicio de sesión.
+- Eventos: la lista abre con los próximos eventos primero.
+- Eventos: corregidos casos en que crear o editar un evento podía duplicarlo, rechazar los cambios o perder datos.
+- Eventos: los insumos vuelven a poder editarse en el formulario, y un evento que falta en el teléfono se descarga al abrirlo.
+- Lista de compras: incluye los ingredientes de las recetas, con lo necesario, lo que hay en stock y lo que falta comprar.
+- Montos: las cantidades con coma, como 1,500.50, se leen bien en todos los campos, y un monto mal escrito ya no se guarda como otro número.
+- Pagos: aviso antes de guardar un pago mayor al saldo.
+- Moneda: cambiar el idioma o la región del teléfono ya no cambia la moneda de tu cuenta.
+- Borrados: eliminar un evento, producto o insumo se completa aunque salgas de la pantalla, y puedes deshacerlo durante unos segundos.
+- Productos: editar un producto ya no borra su receta ni la configuración de sus ingredientes.
+- Cotización rápida: exportar el PDF vuelve a funcionar.
+- Calendario: el acceso directo del icono y el botón del widget ya no cierran la app.
+- Suscripción: las compras quedan siempre ligadas a la cuenta con la que iniciaste sesión.
+- Versionado: 1.6.1 (versionCode 12).
+
+### BACKEND
 
 ## 2026-12-23 - iOS 1.6.1: correcciones de uso diario en iPhone y iPad
 
