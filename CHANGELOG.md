@@ -10,7 +10,7 @@ Historial oficial de cambios de Solennix para Web, iOS, Android y Backend.
 | --- | --- | --- | --- |
 | Web | 1.0.1 | - | web/package.json |
 | iOS | 1.6.1 | 12 | ios/project.yml |
-| Android | 1.6.1 | 12 | android/app/build.gradle.kts |
+| Android | 1.6.1 | 14 | android/app/build.gradle.kts |
 | Backend | 1.0.4 | - | backend/VERSION |
 
 ## 2026-12-23 - Android 1.6.1: correcciones de uso diario
@@ -38,7 +38,7 @@ Release de Android centrado en correcciones tras revisar y probar la app: montos
 - Cotización rápida: exportar el PDF vuelve a funcionar.
 - Calendario: el acceso directo del icono y el botón del widget ya no cierran la app.
 - Suscripción: las compras quedan siempre ligadas a la cuenta con la que iniciaste sesión.
-- Versionado: 1.6.1 (versionCode 12).
+- Versionado: 1.6.1 (versionCode 14).
 
 ### BACKEND
 
@@ -94,7 +94,7 @@ Release pareado iOS + Android 1.6.0: onboarding con catálogo de ejemplo por tip
 - Solicitudes: bandeja unificada de solicitudes públicas con acciones rápidas y vista previa del perfil público.
 - Analítica: la app registra, sin terceros, cuándo exportas una cotización rápida o compartes el enlace del portal, para medir la activación.
 - Plataforma: targetSdk 37 (Android 17); en tablets y plegables la app ya no queda forzada a vertical.
-- Versionado: 1.6.0 (versionCode 11), pareado con iOS.
+- Versionado: 1.6.0 (versionCode 13), pareado con iOS.
 
 ### BACKEND
 
