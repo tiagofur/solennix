@@ -206,62 +206,50 @@ SOLENNIX_SSL_PINS=sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=,sha256/BBB
 
 **Mínimo 2 pins en release** (current + backup) — sin un backup pin, cualquier rotación del certificado del backend brickea la app hasta que los usuarios actualicen. `./gradlew :app:bundleRelease` falla si hay menos de 2.
 
-### Obtener los pins de `api.solennix.com`
+### Qué pins usar
 
-El pin es el hash SHA-256 del **Subject Public Key Info** (no del cert entero). Usá `openssl`:
+> [!tip] Estrategia: pinear las raíces, no el certificado del servidor
+> Usá los pins de las **raíces de Let's Encrypt** que respaldan el certificado. El leaf y el intermediate cambian con las renovaciones: si la app solo confía en ellos, deja de conectar hasta que los usuarios actualicen.
+>
+> Ya pasó: los pins de abril de 2026 (leaf + R13) no coinciden con la cadena actual. Los de la 1.4.0 (un pin que ya no está en la cadena + ISRG Root X1) tampoco conectan en Android 15, que ya confía en ISRG Root X2 y no necesita llegar a X1. Por eso hay que incluir **las dos raíces ISRG**.
 
-```bash
-# Pin del leaf cert (current)
-echo | openssl s_client -servername api.solennix.com -connect api.solennix.com:443 2>/dev/null \
-  | openssl x509 -pubkey -noout \
-  | openssl rsa -pubin -outform DER 2>/dev/null \
-  | openssl dgst -sha256 -binary \
-  | openssl enc -base64
+Límite: si el servidor deja de usar Let's Encrypt, o Let's Encrypt cambia de raíces, hay que publicar una versión con pins nuevos **antes** de cambiar el certificado.
 
-# Pin de la intermediate CA (backup — sobrevive rotación del leaf)
-echo | openssl s_client -servername api.solennix.com -connect api.solennix.com:443 -showcerts 2>/dev/null \
-  | awk '/BEGIN CERT/,/END CERT/{print}' \
-  | awk -v RS='-----END CERTIFICATE-----\n' 'NR==2{print $0 "-----END CERTIFICATE-----"}' \
-  | openssl x509 -pubkey -noout \
-  | openssl rsa -pubin -outform DER 2>/dev/null \
-  | openssl dgst -sha256 -binary \
-  | openssl enc -base64
-```
+### Pins actuales (snapshot 2026-12-23, usados en la 1.6.1)
 
-> [!tip] Estrategia recomendada
-> Pinea el **leaf + intermediate + backup intermediate de otra CA**. Eso te da resiliencia ante:
-> - Rotación automática del leaf (el intermediate pin sigue válido)
-> - Compromiso del intermediate (el backup de otra CA sigue válido)
-> - Cualquier ataque con un cert legítimamente firmado por CA distinta (el pinner lo rechaza)
+Cadena que envía `api.solennix.com`: `solennix.com → YE1 → Root YE → ISRG Root X2` (firmada por ISRG Root X1).
 
-### Configurar los pins
-
-Una vez que tengas los hashes, pegalos en `~/.gradle/gradle.properties`:
-
-```properties
-SOLENNIX_SSL_PINS=sha256/<leaf-pin>=,sha256/<intermediate-pin>=,sha256/<backup-pin>=
-```
-
-### Pins actuales (snapshot 2026-04-11)
-
-> [!warning] Rotación
-> **El pin del leaf rota cada 60-90 días** cuando Let's Encrypt renueva el certificado automáticamente. Si ves `SSLPeerUnverifiedException` en producción, regenerá el leaf pin con los comandos de arriba. El intermediate (R13) es estable por años.
-
-- **Leaf** (`api.solennix.com` cert actual al 2026-04-11):
-  `sha256/cqUCZrKa2WzBkuENY5IHCkPgp7uR9Xsb3k2OUw0u3Hs=`
-- **Intermediate** (Let's Encrypt R13 — estable):
-  `sha256/AlSQhgtJirc8ahLyekmtX+Iw+v46yPYRLJt9Cq1GlB0=`
+- **ISRG Root X1**: `sha256/C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=`
+- **ISRG Root X2**: `sha256/diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=`
+- **Root YE**: `sha256/sCkq5UWXjg+7mKu9lMhhYF5bGLsy7VI/UNW3tccdR7w=`
 
 Valor completo para copiar a `~/.gradle/gradle.properties`:
+
 ```properties
-SOLENNIX_SSL_PINS=sha256/cqUCZrKa2WzBkuENY5IHCkPgp7uR9Xsb3k2OUw0u3Hs=,sha256/AlSQhgtJirc8ahLyekmtX+Iw+v46yPYRLJt9Cq1GlB0=
+SOLENNIX_SSL_PINS=sha256/C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=,sha256/diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=,sha256/sCkq5UWXjg+7mKu9lMhhYF5bGLsy7VI/UNW3tccdR7w=
 ```
 
-O para CI / build ad-hoc:
+O para un build ad-hoc:
+
 ```bash
-./gradlew :app:assembleRelease \
-  -PSOLENNIX_SSL_PINS="sha256/cqUCZrKa2WzBkuENY5IHCkPgp7uR9Xsb3k2OUw0u3Hs=,sha256/AlSQhgtJirc8ahLyekmtX+Iw+v46yPYRLJt9Cq1GlB0="
+./gradlew :app:bundleRelease \
+  -PSOLENNIX_SSL_PINS="sha256/C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=,sha256/diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=,sha256/sCkq5UWXjg+7mKu9lMhhYF5bGLsy7VI/UNW3tccdR7w="
 ```
+
+### Comprobar los pins antes de cada release
+
+El pin es el hash SHA-256 del **Subject Public Key Info** (no del cert entero). Este comando muestra el pin de cada certificado que envía el servidor:
+
+```bash
+openssl s_client -servername api.solennix.com -connect api.solennix.com:443 -showcerts </dev/null 2>/dev/null \
+  | awk '/BEGIN CERT/{c=""} {c=c $0 "\n"} /END CERT/{
+      s="openssl x509 -noout -subject"; printf "%s", c | s; close(s)
+      p="openssl x509 -pubkey -noout | openssl pkey -pubin -outform DER | openssl dgst -sha256 -binary | openssl enc -base64"
+      printf "%s", c | p; close(p)
+    }'
+```
+
+Los pins de **Root YE** e **ISRG Root X2** tienen que aparecer en el resultado. ISRG Root X1 no aparece, porque el servidor no la envía: es una raíz que ya está en el teléfono. Si alguno de los otros dos falta, la cadena cambió: revisá los pins antes de publicar.
 
 ### Debug builds
 
@@ -282,7 +270,7 @@ adb logcat | grep -E "KtorClient|CertificatePinner"
 ```
 
 Si ves `SSL pinning DISABLED` en release → los pins no llegaron al BuildConfig.
-Si ves `javax.net.ssl.SSLPeerUnverifiedException: Certificate pinning failure!` → el pin no matchea el cert real. Re-generá los pins con openssl.
+Si ves `javax.net.ssl.SSLPeerUnverifiedException: Certificate pinning failure!` → el pin no matchea el cert real. Revisá los pins con el comando de arriba. En el inicio de sesión, ese fallo se ve como "Error de conexión. Verificá tu internet.", aunque el teléfono tenga internet.
 
 Testear el rechazo (Man-in-the-Middle simulado): corré la app detrás de Charles Proxy o mitmproxy con su root cert instalado — si el pinning funciona, TODAS las requests a api.solennix.com fallan con `ApiError.SecurityError`. Si pasan, el pinning NO está activo.
 
@@ -302,11 +290,11 @@ Antes de subir una versión a Play Store:
 - [ ] `solennix.jks` existe en `android/` o env var `SOLENNIX_KEYSTORE_FILE` apunta a él
 - [ ] Passwords del keystore guardados en password manager (no perder)
 - [ ] `REVENUECAT_API_KEY` configurado y empieza con `goog_`
-- [ ] `SOLENNIX_SSL_PINS` tiene al menos 2 pins separados por coma
+- [ ] `SOLENNIX_SSL_PINS` tiene los pins actuales, comprobados contra el servidor
 - [ ] Probado con Charles/mitmproxy: pinning rechaza requests con root cert falso
 - [ ] `./gradlew :app:bundleRelease` genera el AAB sin errores
 - [ ] El AAB firmado se valida: `jarsigner -verify -verbose app/build/outputs/bundle/release/app-release.aab`
-- [ ] `versionCode` incrementado respecto a la versión anterior publicada
+- [ ] `versionCode` mayor que el último de Google Play Console (puede ser más alto que el de `main`)
 
 ---
 
