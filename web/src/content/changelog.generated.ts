@@ -15,7 +15,7 @@ export const changelogData = {
     },
     "android": {
       "version": "1.6.1",
-      "build": "12",
+      "build": "14",
       "source": "android/app/build.gradle.kts"
     },
     "backend": {
@@ -49,7 +49,7 @@ export const changelogData = {
           "Cotización rápida: exportar el PDF vuelve a funcionar.",
           "Calendario: el acceso directo del icono y el botón del widget ya no cierran la app.",
           "Suscripción: las compras quedan siempre ligadas a la cuenta con la que iniciaste sesión.",
-          "Versionado: 1.6.1 (versionCode 12)."
+          "Versionado: 1.6.1 (versionCode 14)."
         ],
         "backend": []
       }
@@ -108,7 +108,7 @@ export const changelogData = {
           "Solicitudes: bandeja unificada de solicitudes públicas con acciones rápidas y vista previa del perfil público.",
           "Analítica: la app registra, sin terceros, cuándo exportas una cotización rápida o compartes el enlace del portal, para medir la activación.",
           "Plataforma: targetSdk 37 (Android 17); en tablets y plegables la app ya no queda forzada a vertical.",
-          "Versionado: 1.6.0 (versionCode 11), pareado con iOS."
+          "Versionado: 1.6.0 (versionCode 13), pareado con iOS."
         ],
         "backend": []
       }
