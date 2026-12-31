@@ -101,6 +101,7 @@ Empezar en Solennix ahora es más rápido:
 
 • Bienvenida más corta, que te lleva directo a crear tu cuenta.
 • Tres pasos claros para enviar tu primera cotización.
+• Elige si tus cotizaciones y demás PDF salen en español o en inglés.
 • Los montos de inventario y productos se leen igual en cualquier idioma.
 ```
 
@@ -184,6 +185,7 @@ Getting started with Solennix is now faster:
 
 • A shorter welcome that takes you straight to creating your account.
 • Three clear steps to send your first quote.
+• Choose whether your quotes and other PDFs come out in Spanish or English.
 • Inventory and product amounts now read the same in every language.
 ```
 
