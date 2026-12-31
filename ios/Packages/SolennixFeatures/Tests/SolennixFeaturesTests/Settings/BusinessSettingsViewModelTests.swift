@@ -107,6 +107,7 @@ final class BusinessSettingsViewModelTests: XCTestCase {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [SettingsStubURLProtocol.self]
         SettingsStubURLProtocol.lastBody = nil
+        SettingsStubURLProtocol.failsToLoad = false
         let vm = BusinessSettingsViewModel(apiClient: APIClient(keychainHelper: MockKeychain(), session: URLSession(configuration: configuration)))
         await vm.loadUser()
         XCTAssertEqual(vm.documentLanguage, "en")
@@ -121,6 +122,28 @@ final class BusinessSettingsViewModelTests: XCTestCase {
         XCTAssertEqual(try sentBody()["document_language"] as? String, "es")
     }
 
+    @MainActor
+    func testDocumentLanguageIsNotSentWhenTheProfileDidNotLoad() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [SettingsStubURLProtocol.self]
+        SettingsStubURLProtocol.lastBody = nil
+        SettingsStubURLProtocol.failsToLoad = true
+        defer { SettingsStubURLProtocol.failsToLoad = false }
+        let vm = BusinessSettingsViewModel(apiClient: APIClient(keychainHelper: MockKeychain(), session: URLSession(configuration: configuration)))
+        await vm.loadUser()
+        XCTAssertNil(vm.user)
+
+        vm.businessName = "Acme"
+        let saved = await vm.saveBusinessSettings()
+        XCTAssertTrue(saved)
+        XCTAssertNil(try sentBody()["document_language"])
+        XCTAssertEqual(vm.documentLanguage, "en")
+
+        let savedAgain = await vm.saveBusinessSettings()
+        XCTAssertTrue(savedAgain)
+        XCTAssertNil(try sentBody()["document_language"])
+    }
+
     private func sentBody() throws -> [String: Any] {
         let data = try XCTUnwrap(SettingsStubURLProtocol.lastBody)
         return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -130,6 +153,7 @@ final class BusinessSettingsViewModelTests: XCTestCase {
 /// Answers with an account in English that has not chosen a document language.
 private final class SettingsStubURLProtocol: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var lastBody: Data?
+    nonisolated(unsafe) static var failsToLoad = false
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -146,8 +170,9 @@ private final class SettingsStubURLProtocol: URLProtocol, @unchecked Sendable {
             stream.close()
             Self.lastBody = data
         }
+        let status = Self.failsToLoad && request.httpMethod == "GET" ? 404 : 200
         guard let url = request.url,
-              let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "application/json"])
+              let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": "application/json"])
         else { return }
         let user = """
         {"id":"u1","email":"a@test.dev","name":"Ana","plan":"basic","preferred_language":"en","document_language":null,
