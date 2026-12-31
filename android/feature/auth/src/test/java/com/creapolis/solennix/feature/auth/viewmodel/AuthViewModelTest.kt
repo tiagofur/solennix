@@ -299,7 +299,7 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `register sends the language of the app`() = runTest(dispatcher) {
+    fun `email and Google sign-up send the language of the app`() = runTest(dispatcher) {
         val originalLocale = java.util.Locale.getDefault()
         try {
             java.util.Locale.setDefault(java.util.Locale.forLanguageTag("en-US"))
@@ -310,14 +310,17 @@ class AuthViewModelTest {
             fixture.viewModel.registerConfirmPassword = "Secret123!"
 
             fixture.viewModel.register()
+            fixture.viewModel.loginWithGoogle(idToken = "google-token", fullName = null)
             advanceUntilIdle()
 
-            coVerify {
-                fixture.apiService.post<Any>(
-                    eq(Endpoints.REGISTER),
-                    match<Map<String, String>> { body -> body.getValue("preferred_language") == "en" },
-                    any()
-                )
+            listOf(Endpoints.REGISTER, Endpoints.GOOGLE_AUTH).forEach { endpoint ->
+                coVerify {
+                    fixture.apiService.post<Any>(
+                        eq(endpoint),
+                        match<Map<String, String?>> { body -> body.getValue("preferred_language") == "en" },
+                        any()
+                    )
+                }
             }
         } finally {
             java.util.Locale.setDefault(originalLocale)
