@@ -352,6 +352,11 @@ fun BusinessSettingsScreen(
                                         )
                                     )
                                 }
+                                Text(
+                                    text = stringResource(R.string.settings_business_show_pdfs_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SolennixTheme.colors.secondaryText
+                                )
 
                                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -381,15 +386,6 @@ fun BusinessSettingsScreen(
                                 )
                             }
                         }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Text(
-                            text = stringResource(R.string.settings_business_show_pdfs_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = SolennixTheme.colors.secondaryText,
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        )
                     }
                     },
                     right = {
