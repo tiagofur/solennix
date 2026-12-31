@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/tiagofur/solennix-backend/internal/bizday"
 	"github.com/tiagofur/solennix-backend/internal/models"
 )
@@ -79,6 +80,62 @@ func TestTodayQueriesUseBusinessDay(t *testing.T) {
 	}
 	if len(summary.Forecast) != 1 || summary.Forecast[0].ConfirmedEvents != 1 || summary.Forecast[0].ConfirmedRevenue != 1000 {
 		t.Fatalf("Forecast = %+v, want one month with only the confirmed event", summary.Forecast)
+	}
+}
+
+// Confirmed events that need no follow-up have no reason, so they must neither
+// break the query nor use up its LIMIT 50.
+func TestGetAttentionExcludesEventsWithoutReason(t *testing.T) {
+	pool := openTestPool(t)
+	defer pool.Close()
+	resetDatabase(t, pool)
+
+	today, err := time.Parse("2006-01-02", bizday.Today())
+	if err != nil {
+		t.Fatalf("parse today: %v", err)
+	}
+
+	ctx := context.Background()
+	userID := seedUser(t, pool, "attention.reasons@test.dev")
+	clientID := seedClient(t, pool, userID, "Cliente")
+	seedConfirmed := func(daysAhead int, paid float64) uuid.UUID {
+		t.Helper()
+		eventID := seedEvent(t, pool, userID, clientID, today.AddDate(0, 0, daysAhead).Format("2006-01-02"))
+		if _, err := pool.Exec(ctx, "UPDATE events SET status = 'confirmed', total_amount = 1000 WHERE id = $1", eventID); err != nil {
+			t.Fatalf("confirm event: %v", err)
+		}
+		if paid > 0 {
+			if _, err := pool.Exec(ctx, "INSERT INTO payments (event_id, user_id, amount) VALUES ($1, $2, $3)", eventID, userID, paid); err != nil {
+				t.Fatalf("seed payment: %v", err)
+			}
+		}
+		return eventID
+	}
+
+	// Paid in full, all sorted before the events that must be returned.
+	for range 50 {
+		seedConfirmed(0, 1000)
+	}
+	seedConfirmed(7, 1000)
+	// Beyond the 7-day payment window, unpaid.
+	seedConfirmed(8, 0)
+	seedConfirmed(14, 0)
+
+	partlyPaidID := seedConfirmed(7, 400)
+	quotedID := seedEvent(t, pool, userID, clientID, today.AddDate(0, 0, 14).Format("2006-01-02"))
+
+	attention, err := NewDashboardRepo(pool).GetAttention(ctx, userID)
+	if err != nil {
+		t.Fatalf("GetAttention() error = %v", err)
+	}
+	if len(attention) != 2 {
+		t.Fatalf("GetAttention() = %+v, want only the partly paid and quoted events", attention)
+	}
+	if got := attention[0]; got.EventID != partlyPaidID || got.Reason != "payment_due" || got.PendingBalance != 600 {
+		t.Errorf("attention[0] = %+v, want event %s payment_due with 600 pending", got, partlyPaidID)
+	}
+	if got := attention[1]; got.EventID != quotedID || got.Reason != "quote_urgent" {
+		t.Errorf("attention[1] = %+v, want event %s quote_urgent", got, quotedID)
 	}
 }
 
