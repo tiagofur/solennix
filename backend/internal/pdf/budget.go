@@ -33,14 +33,15 @@ func GenerateBudget(data BudgetData) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("create PDF: %w", err)
 	}
+	doc.Locale = accountLocale(data.Profile)
 
 	doc.AddPage()
-	y := doc.DrawHeader("Presupuesto")
+	y := doc.DrawHeader(doc.t(titleBudget))
 
 	// ── Client + Event Info Grid ──
-	clientName := "N/A"
-	clientPhone := "N/A"
-	clientEmail := "N/A"
+	clientName := doc.t(labelNotAvailable)
+	clientPhone := doc.t(labelNotAvailable)
+	clientEmail := doc.t(labelNotAvailable)
 	if data.Client != nil {
 		clientName = data.Client.Name
 		clientPhone = data.Client.Phone
@@ -49,36 +50,36 @@ func GenerateBudget(data BudgetData) ([]byte, error) {
 		}
 	}
 
-	eventDate := FormatDate(data.Event.EventDate)
-	startTime := "Por definir"
+	eventDate := FormatDate(data.Event.EventDate, doc.Locale)
+	startTime := doc.t(labelToBeDefined)
 	if data.Event.StartTime != nil {
 		startTime = shortTime(data.Event.StartTime)
 	}
-	endTime := "Por definir"
+	endTime := doc.t(labelToBeDefined)
 	if data.Event.EndTime != nil {
 		endTime = shortTime(data.Event.EndTime)
 	}
 	schedule := startTime + " - " + endTime
 
 	leftItems := [][2]string{
-		{"Cliente", clientName},
-		{"Teléfono", clientPhone},
-		{"Email", clientEmail},
+		{doc.t(labelClient), clientName},
+		{doc.t(labelPhone), clientPhone},
+		{doc.t(labelEmail), clientEmail},
 	}
 	rightItems := [][2]string{
-		{"Fecha", eventDate},
-		{"Horario", schedule},
-		{"Personas", fmt.Sprintf("%d", data.Event.NumPeople)},
+		{doc.t(labelDate), eventDate},
+		{doc.t(labelSchedule), schedule},
+		{doc.t(labelGuests), fmt.Sprintf("%d", data.Event.NumPeople)},
 	}
 	y = doc.DrawInfoGrid(y, leftItems, rightItems)
 	y += 5
 
 	// ── Products & Services Table ──
-	y = doc.DrawSectionHeader(y, "Productos y Servicios")
+	y = doc.DrawSectionHeader(y, doc.t(labelProductsServices))
 
 	// Column widths: Description | Qty | Unit Price | Total
 	colWidths := []float64{ContentWidth * 0.40, ContentWidth * 0.15, ContentWidth * 0.22, ContentWidth * 0.23}
-	headers := []string{"Descripción", "Cant.", "Precio Unit.", "Total"}
+	headers := []string{doc.t(labelDescription), doc.t(labelQuantityShort), doc.t(labelUnitPrice), doc.t(labelTotal)}
 
 	// Draw table header
 	y = drawTableHeader(doc, y, headers, colWidths)
@@ -86,7 +87,7 @@ func GenerateBudget(data BudgetData) ([]byte, error) {
 	// Draw rows
 	rowCount := 0
 	for _, p := range data.Products {
-		name := "Producto"
+		name := doc.t(labelProduct)
 		if p.ProductName != nil {
 			name = *p.ProductName
 		}
@@ -126,7 +127,7 @@ func GenerateBudget(data BudgetData) ([]byte, error) {
 	if rowCount == 0 {
 		doc.SetFont(FontDejaVuSans, "", 9)
 		doc.SetTextColorSecondary()
-		doc.Text(MarginLeft, y, "No hay productos o servicios registrados.")
+		doc.Text(MarginLeft, y, doc.t(labelNoProducts))
 		y += 8
 	}
 
@@ -137,7 +138,7 @@ func GenerateBudget(data BudgetData) ([]byte, error) {
 	summaryHeight := doc.EstimateFinancialSummaryHeight(fs) + 12
 	if y+summaryHeight > PageHeight-12 {
 		doc.AddPage()
-		y = doc.DrawHeader("Presupuesto")
+		y = doc.DrawHeader(doc.t(titleBudget))
 	}
 	y = doc.DrawFinancialSummary(y, fs)
 
@@ -147,7 +148,7 @@ func GenerateBudget(data BudgetData) ([]byte, error) {
 	// ── Validity Note (footer) ──
 	doc.SetFont(FontDejaVuSans, "", 8)
 	doc.SetTextColorSecondary()
-	doc.Text(MarginLeft, PageHeight-10, "Este presupuesto tiene una validez de 15 días.")
+	doc.Text(MarginLeft, PageHeight-10, doc.t(labelQuoteValidity))
 
 	return doc.Output()
 }
@@ -216,8 +217,8 @@ func ensureBudgetTableSpace(doc *PDFDoc, y, rowHeight float64, headers []string,
 	}
 
 	doc.AddPage()
-	y = doc.DrawHeader("Presupuesto")
-	y = doc.DrawSectionHeader(y, "Productos y Servicios")
+	y = doc.DrawHeader(doc.t(titleBudget))
+	y = doc.DrawSectionHeader(y, doc.t(labelProductsServices))
 	return drawTableHeader(doc, y, headers, colWidths)
 }
 

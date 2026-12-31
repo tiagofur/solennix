@@ -34,35 +34,36 @@ func GenerateChecklist(data ChecklistData) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("create PDF: %w", err)
 	}
+	doc.Locale = accountLocale(data.Profile)
 
 	doc.AddPage()
-	y := doc.DrawHeader("Checklist de Carga")
+	y := doc.DrawHeader(doc.t(titleChecklist))
 
 	// ── Event Info ──
-	clientName := "N/A"
+	clientName := doc.t(labelNotAvailable)
 	if data.Client != nil {
 		clientName = data.Client.Name
 	}
 	leftItems := [][2]string{
-		{"Cliente", clientName},
-		{"Evento", data.Event.ServiceType},
+		{doc.t(labelClient), clientName},
+		{doc.t(labelEvent), data.Event.ServiceType},
 	}
 	rightItems := [][2]string{
-		{"Fecha", FormatDate(data.Event.EventDate)},
-		{"Personas", fmt.Sprintf("%d", data.Event.NumPeople)},
+		{doc.t(labelDate), FormatDate(data.Event.EventDate, doc.Locale)},
+		{doc.t(labelGuests), fmt.Sprintf("%d", data.Event.NumPeople)},
 	}
 	y = doc.DrawInfoGrid(y, leftItems, rightItems)
 	y += 5
 
 	// ── Productos y Servicios ──
 	if len(data.Products) > 0 || len(data.Extras) > 0 {
-		y = doc.DrawSectionHeader(y, "Productos y Servicios")
+		y = doc.DrawSectionHeader(y, doc.t(labelProductsServices))
 		colW := []float64{ContentWidth * 0.07, ContentWidth * 0.63, ContentWidth * 0.30}
-		headers := []string{"✓", "Descripción", "Cantidad"}
+		headers := []string{"✓", doc.t(labelDescription), doc.t(labelQuantity)}
 		y = drawTableHeader(doc, y, headers, colW, 1)
 
 		for _, p := range data.Products {
-			name := "Producto"
+			name := doc.t(labelProduct)
 			if p.ProductName != nil {
 				name = *p.ProductName
 			}
@@ -83,13 +84,13 @@ func GenerateChecklist(data ChecklistData) ([]byte, error) {
 	// ── Equipo ──
 	if len(data.Equipment) > 0 {
 		y = doc.EnsureSpace(y, 20)
-		y = doc.DrawSectionHeader(y, "Equipo")
+		y = doc.DrawSectionHeader(y, doc.t(labelEquipment))
 		colW := []float64{ContentWidth * 0.07, ContentWidth * 0.63, ContentWidth * 0.30}
-		headers := []string{"✓", "Artículo", "Cantidad"}
+		headers := []string{"✓", doc.t(labelItem), doc.t(labelQuantity)}
 		y = drawTableHeader(doc, y, headers, colW, 1)
 
 		for _, eq := range data.Equipment {
-			name := "Equipo"
+			name := doc.t(labelEquipment)
 			if eq.EquipmentName != nil {
 				name = *eq.EquipmentName
 			}
@@ -103,13 +104,13 @@ func GenerateChecklist(data ChecklistData) ([]byte, error) {
 	// ── Insumos ──
 	if len(data.Supplies) > 0 {
 		y = doc.EnsureSpace(y, 20)
-		y = doc.DrawSectionHeader(y, "Insumos")
+		y = doc.DrawSectionHeader(y, doc.t(labelSupplies))
 		colW := []float64{ContentWidth * 0.07, ContentWidth * 0.63, ContentWidth * 0.30}
-		headers := []string{"✓", "Insumo", "Cantidad / Unidad"}
+		headers := []string{"✓", doc.t(labelSupply), doc.t(labelQuantityAndUnit)}
 		y = drawTableHeader(doc, y, headers, colW, 1)
 
 		for _, s := range data.Supplies {
-			name := "Insumo"
+			name := doc.t(labelSupply)
 			if s.SupplyName != nil {
 				name = *s.SupplyName
 			}
@@ -123,6 +124,6 @@ func GenerateChecklist(data ChecklistData) ([]byte, error) {
 		}
 	}
 
-	doc.DrawFooterText("Generado por Solennix")
+	doc.DrawFooterText(doc.t(labelGeneratedBy))
 	return doc.Output()
 }

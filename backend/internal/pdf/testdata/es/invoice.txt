@@ -1,0 +1,58 @@
+Mi Empresa de Eventos
+Factura
+No. Factura:
+INV-A1B2C3D4
+Emisión:
+<today>
+DATOS DEL EMISOR
+Razón Social: Mi Empresa de Eventos
+Email: info@mieventos.com
+RFC: [Pendiente de configurar en ajustes]
+Régimen Fiscal: [Pendiente de configurar en ajustes]
+DATOS DEL RECEPTOR
+Cliente: María García López
+Teléfono: 555-123-4567
+Email: maria@ejemplo.com
+Dirección: Av. Reforma 123
+DETALLES DEL EVENTO
+Fecha del Evento: 15 de junio de 2026
+Servicio: Banquete
+Personas: 150
+Ubicación: Salón Los Arcos
+CONCEPTOS
+Descripción
+Cant.
+Precio Unit.
+Desc.
+Subtotal
+Paquete Premium
+1
+$20,000.00
+$0.00
+$20,000.00
+Iluminación
+2
+$5,000.00
+$500.00
+$9,000.00
+Producto
+3
+$10.00
+$0.00
+$30.00
+Transporte
+1
+$500.00
+$0.00
+$500.00
+Subtotal:
+$29,530.00
+Descuento (10%):
+-$2,953.00
+IVA (16%):
+$4,252.32
+TOTAL:
+$30,829.32
+Forma de Pago: Pendiente de liquidar
+Este documento es una factura simplificada. Para factura fiscal completa, solicitar con RFC y datos fiscales.
+Generado el <today>

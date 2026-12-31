@@ -111,6 +111,7 @@ type TokenData struct {
 	Profile  *models.User
 	Products []models.EventProduct
 	Payments []models.Payment
+	Locale   string // language of dates and fallback names, "es" when empty
 }
 
 // FormatCurrency formats an amount as localized currency string.
@@ -146,8 +147,9 @@ func FormatCurrency(amount float64, currency ...string) string {
 	return "$" + result + "." + decPart + " " + currencyCode
 }
 
-// FormatDate formats a "2006-01-02" date string to "15 de junio de 2026" (es-MX).
-func FormatDate(dateStr string) string {
+// FormatDate formats a "2006-01-02" date string to "15 de junio de 2026", or to
+// "June 15, 2026" when the locale is English.
+func FormatDate(dateStr, locale string) string {
 	day := dateStr
 	if len(day) > 10 { // "2026-05-01T00:00:00Z"
 		day = day[:10]
@@ -155,6 +157,9 @@ func FormatDate(dateStr string) string {
 	t, err := time.Parse("2006-01-02", day)
 	if err != nil {
 		return dateStr
+	}
+	if locale == "en" {
+		return t.Format("January 2, 2006")
 	}
 	months := []string{
 		"enero", "febrero", "marzo", "abril", "mayo", "junio",
@@ -221,9 +226,9 @@ func resolveTokenValue(token string, data TokenData) string {
 
 	// Event — dates & times
 	case "current_date":
-		return FormatDate(bizday.Today())
+		return FormatDate(bizday.Today(), data.Locale)
 	case "event_date":
-		return FormatDate(data.Event.EventDate)
+		return FormatDate(data.Event.EventDate, data.Locale)
 	case "event_start_time":
 		return shortTime(data.Event.StartTime)
 	case "event_end_time":
@@ -320,7 +325,7 @@ func resolveTokenValue(token string, data TokenData) string {
 			if qty == 0 {
 				qty = 1
 			}
-			name := "Producto"
+			name := labelProduct.in(data.Locale)
 			if p.ProductName != nil {
 				name = *p.ProductName
 			}

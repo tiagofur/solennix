@@ -1,0 +1,18 @@
+Mi Empresa de Eventos
+Lista de Insumos
+Cliente:
+María García López
+Fecha:
+15 de junio de 2026
+Evento:
+Banquete
+Personas:
+150
+Insumos Requeridos
+Ingrediente / Insumo
+Cantidad
+Unidad
+Harina
+12.50
+kg
+Generado por Solennix

@@ -1,10 +1,18 @@
 package handlers
 
 import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
+	"github.com/go-pdf/fpdf"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/tiagofur/solennix-backend/internal/middleware"
+	"github.com/tiagofur/solennix-backend/internal/models"
 	"github.com/tiagofur/solennix-backend/internal/pdf"
 )
 
@@ -117,4 +125,38 @@ func TestQuickQuotePDFRequestToPDFData_SkipsInvalidItemsAndClampsFixedDiscount(t
 	assert.Equal(t, 0.0, event.TotalAmount)
 	assert.Equal(t, "quoted", event.Status)
 	assert.Equal(t, userID, event.UserID)
+}
+
+func TestGetQuickQuotePDF_UsesAccountLanguage(t *testing.T) {
+	fpdf.SetDefaultCompression(false)
+	t.Cleanup(func() { fpdf.SetDefaultCompression(true) })
+
+	tests := []struct{ language, filename, title string }{
+		{"es", "cotizacion_rapida_presupuesto.pdf", "Presupuesto"},
+		{"en", "quick_quote.pdf", "Quote"},
+		{"", "cotizacion_rapida_presupuesto.pdf", "Presupuesto"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.language, func(t *testing.T) {
+			userID := uuid.New()
+			users := new(MockFullUserRepo)
+			users.On("GetByID", mock.Anything, userID).Return(&models.User{ID: userID, PreferredLanguage: tt.language}, nil)
+			handler := NewPDFHandler(nil, nil, nil, users, nil, "")
+			body := `{"products":[{"name":"Banquete","quantity":1,"unit_price":100}],"num_people":10}`
+			req := httptest.NewRequest(http.MethodPost, "/api/v1/quick-quotes/pdf", strings.NewReader(body))
+			req = req.WithContext(context.WithValue(req.Context(), middleware.UserIDKey, userID))
+			rec := httptest.NewRecorder()
+
+			handler.GetQuickQuotePDF(rec, req)
+
+			assert.Equal(t, http.StatusOK, rec.Code)
+			assert.Contains(t, rec.Header().Get("Content-Disposition"), `"`+tt.filename+`"`)
+			// The embedded fonts draw text as UTF-16BE.
+			var title strings.Builder
+			for _, letter := range tt.title {
+				title.WriteString("\x00" + string(letter))
+			}
+			assert.Contains(t, rec.Body.String(), "("+title.String()+")")
+		})
+	}
 }

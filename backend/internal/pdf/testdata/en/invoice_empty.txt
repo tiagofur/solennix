@@ -1,0 +1,31 @@
+Invoice
+Invoice No.:
+INV-00000000
+Issued:
+<today>
+FROM
+Business Name: 
+Email: 
+Tax ID: [Not set up in settings yet]
+Tax Classification: [Not set up in settings yet]
+BILL TO
+EVENT DETAILS
+Event Date: January 2, 2026
+Service: 
+Guests: 0
+ITEMS
+Description
+Qty
+Unit Price
+Disc.
+Subtotal
+No items added.
+Subtotal:
+$5.00
+Discount:
+-$5.00
+TOTAL:
+$0.00
+Payment Method: Pending payment
+This document is a simplified invoice. For a full tax invoice, request one with your tax ID and billing details.
+Generated on <today>

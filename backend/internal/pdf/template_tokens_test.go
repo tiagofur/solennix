@@ -107,7 +107,7 @@ func TestFormatDate(t *testing.T) {
 		{"invalid", "invalid"}, // fallback
 	}
 	for _, tt := range tests {
-		result := FormatDate(tt.date)
+		result := FormatDate(tt.date, "es")
 		assert.Equal(t, tt.expected, result, "FormatDate(%s)", tt.date)
 	}
 }

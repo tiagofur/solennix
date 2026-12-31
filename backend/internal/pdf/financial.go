@@ -10,7 +10,7 @@ import (
 type FinancialSummary struct {
 	PreDiscountSubtotal float64
 	DiscountAmount      float64
-	DiscountLabel       string
+	DiscountPercent     float64 // 0 when the discount is a fixed amount
 	HasDiscount         bool
 	TaxAmount           float64
 	TaxRate             float64
@@ -30,21 +30,20 @@ func ComputeFinancialSummary(event models.Event, totalPaid float64) FinancialSum
 
 	// Compute discount amount based on type
 	var discountAmount float64
-	var discountLabel string
+	var discountPercent float64
 	switch event.DiscountType {
 	case "percent":
 		// subtotalForDiscount = total - tax (discount applies before tax)
 		subtotalForDiscount := event.TotalAmount - taxAmount
 		discountAmount = subtotalForDiscount * rawDiscount / 100
-		discountLabel = fmt.Sprintf("Descuento (%.0f%%)", rawDiscount)
+		discountPercent = rawDiscount
 	default: // "fixed"
 		discountAmount = rawDiscount
-		discountLabel = "Descuento"
 	}
 
 	preDiscountSubtotal := (event.TotalAmount - taxAmount) + discountAmount
 
-	return financialSummaryFromAmounts(event, preDiscountSubtotal, discountAmount, discountLabel, taxAmount, event.TotalAmount)
+	return financialSummaryFromAmounts(event, preDiscountSubtotal, discountAmount, discountPercent, taxAmount, event.TotalAmount)
 }
 
 // ComputeFinancialSummaryFromItems recalculates the customer-facing document
@@ -80,10 +79,10 @@ func ComputeFinancialSummaryFromItems(event models.Event, products []models.Even
 	rawDiscount := event.Discount
 	discountableBase := productsSubtotal + normalExtrasTotal
 	discountAmount := rawDiscount
-	discountLabel := "Descuento"
+	discountPercent := 0.0
 	if event.DiscountType == "percent" {
 		discountAmount = discountableBase * rawDiscount / 100
-		discountLabel = fmt.Sprintf("Descuento (%.0f%%)", rawDiscount)
+		discountPercent = rawDiscount
 	} else if discountAmount > discountableBase {
 		discountAmount = discountableBase
 	}
@@ -96,10 +95,10 @@ func ComputeFinancialSummaryFromItems(event models.Event, products []models.Even
 	totalAmount := baseTotal + taxAmount
 	preDiscountSubtotal := discountableBase + passThroughExtrasTotal
 
-	return financialSummaryFromAmounts(event, preDiscountSubtotal, discountAmount, discountLabel, taxAmount, totalAmount)
+	return financialSummaryFromAmounts(event, preDiscountSubtotal, discountAmount, discountPercent, taxAmount, totalAmount)
 }
 
-func financialSummaryFromAmounts(event models.Event, preDiscountSubtotal, discountAmount float64, discountLabel string, taxAmount, totalAmount float64) FinancialSummary {
+func financialSummaryFromAmounts(event models.Event, preDiscountSubtotal, discountAmount, discountPercent, taxAmount, totalAmount float64) FinancialSummary {
 	var depositPercent float64
 	if event.DepositPercent != nil {
 		depositPercent = *event.DepositPercent
@@ -108,7 +107,7 @@ func financialSummaryFromAmounts(event models.Event, preDiscountSubtotal, discou
 	return FinancialSummary{
 		PreDiscountSubtotal: preDiscountSubtotal,
 		DiscountAmount:      discountAmount,
-		DiscountLabel:       discountLabel,
+		DiscountPercent:     discountPercent,
 		HasDiscount:         event.Discount > 0,
 		TaxAmount:           taxAmount,
 		TaxRate:             event.TaxRate,
@@ -120,21 +119,25 @@ func financialSummaryFromAmounts(event models.Event, preDiscountSubtotal, discou
 	}
 }
 
-// PaymentMethodLabel returns the Spanish label for a payment method code.
-func PaymentMethodLabel(method string) string {
-	labels := map[string]string{
-		"cash":     "Efectivo",
-		"transfer": "Transferencia",
-		"card":     "Tarjeta",
-		"check":    "Cheque",
-		"other":    "Otro",
-		"deposit":  "Depósito",
-		"credit":   "Crédito",
-	}
-	if label, ok := labels[method]; ok {
-		return label
+// PaymentMethodLabel returns the label for a payment method code in the given locale.
+func PaymentMethodLabel(method, locale string) string {
+	if l, ok := paymentMethodLabels[method]; ok {
+		return l.in(locale)
 	}
 	return method
+}
+
+// discountText names the discount row, with its percentage when it has one.
+func (d *PDFDoc) discountText(fs FinancialSummary) string {
+	if fs.DiscountPercent > 0 {
+		return fmt.Sprintf("%s (%.0f%%)", d.t(labelDiscount), fs.DiscountPercent)
+	}
+	return d.t(labelDiscount)
+}
+
+// depositText is the sentence that states the required deposit.
+func (d *PDFDoc) depositText(fs FinancialSummary) string {
+	return fmt.Sprintf(d.t(labelDepositRequired), fs.DepositPercent, FormatCurrency(fs.DepositAmount))
 }
 
 // EstimateFinancialSummaryHeight returns the vertical space required for the
@@ -149,7 +152,7 @@ func (d *PDFDoc) EstimateFinancialSummaryHeight(fs FinancialSummary) float64 {
 	}
 	height += 10.0
 	if fs.HasDeposit {
-		text := fmt.Sprintf("Se requiere un anticipo del %.0f%% (%s) para confirmar la reserva.", fs.DepositPercent, FormatCurrency(fs.DepositAmount))
+		text := d.depositText(fs)
 		height += float64(len(d.SplitText(text, ContentWidth)))*4.0 + 3.0
 	}
 	return height
@@ -167,18 +170,18 @@ func (d *PDFDoc) DrawFinancialSummary(y float64, fs FinancialSummary) float64 {
 	y += 7
 
 	// Subtotal
-	y = d.DrawSummaryRow(y, "Subtotal:", FormatCurrency(fs.PreDiscountSubtotal), false)
+	y = d.DrawSummaryRow(y, d.t(labelSubtotal)+":", FormatCurrency(fs.PreDiscountSubtotal), false)
 
 	// Discount
 	if fs.HasDiscount {
 		d.SetBrandColor()
-		y = d.DrawSummaryRow(y, fs.DiscountLabel+":", "-"+FormatCurrency(fs.DiscountAmount), false)
+		y = d.DrawSummaryRow(y, d.discountText(fs)+":", "-"+FormatCurrency(fs.DiscountAmount), false)
 		d.SetTextColorDefault()
 	}
 
 	// IVA
 	if fs.ShowTax {
-		label := fmt.Sprintf("IVA (%.0f%%):", fs.TaxRate)
+		label := fmt.Sprintf("%s (%.0f%%):", d.t(labelTax), fs.TaxRate)
 		y = d.DrawSummaryRow(y, label, FormatCurrency(fs.TaxAmount), false)
 	}
 
@@ -186,7 +189,7 @@ func (d *PDFDoc) DrawFinancialSummary(y float64, fs FinancialSummary) float64 {
 	y += 2
 	d.SetBrandColor()
 	d.SetFont(FontDejaVuSansBold, "", 13)
-	d.Text(summaryX, y, "TOTAL:")
+	d.Text(summaryX, y, d.t(labelGrandTotal)+":")
 	totalStr := FormatCurrency(fs.TotalAmount)
 	valW := d.GetStringWidth(totalStr)
 	d.Text(PageWidth-MarginRight-valW, y, totalStr)
@@ -203,7 +206,7 @@ func (d *PDFDoc) DrawDepositInfo(y float64, fs FinancialSummary) float64 {
 	}
 	d.SetFont(FontDejaVuSans, "", 9)
 	d.SetTextColorDefault()
-	text := fmt.Sprintf("Se requiere un anticipo del %.0f%% (%s) para confirmar la reserva.", fs.DepositPercent, FormatCurrency(fs.DepositAmount))
+	text := d.depositText(fs)
 	d.SetXY(MarginLeft, y)
 	d.MultiCell(ContentWidth, 4, text, "", "", false)
 	y = d.GetY() + 3

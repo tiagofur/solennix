@@ -1,0 +1,24 @@
+Mi Empresa de Eventos
+Lista de Equipo
+Cliente:
+María García López
+Fecha:
+15 de junio de 2026
+Evento:
+Banquete
+Lugar:
+Salón Los Arcos
+Equipo a Trasladar
+✓
+Artículo
+Cant.
+Unidad
+☐
+Equipo
+2
+pza
+☐
+Horno (frágil)
+1
+set
+Generado por Solennix

@@ -1,0 +1,17 @@
+Reporte de Pagos
+Cliente:
+N/A
+Fecha:
+2 de enero de 2026
+Evento:
+
+Total del Evento:
+$0.00
+Fecha
+Método
+Nota
+Monto
+No hay pagos registrados.
+Total Pagado: $0.00
+Saldo Favor / Completado: $0.00
+Recibido por

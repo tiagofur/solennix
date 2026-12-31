@@ -26,6 +26,10 @@ verified: 2026-08-05
 > Trabajo restante: retirar o alinear generadores locales residuales en iOS/Android/Web y cerrar gaps de branding/tokens.
 > Código de verdad: `backend/internal/pdf/` + OpenAPI. No tratar este doc como “proposed from zero”.
 
+> [!info] Idioma de los documentos (2026-12)
+> Títulos, etiquetas, fechas, métodos de pago y nombre del archivo salen en el idioma de la cuenta (`preferred_language`: `es` o `en`; cualquier otro valor usa español). Los textos están en `backend/internal/pdf/labels.go`. El contenido escrito por el usuario no se traduce.
+> La plantilla de contrato predeterminada solo existe en español: un contrato que la usa sale completo en español, también en cuentas en inglés.
+
 **Objetivo original**: Mover la generación de PDFs al backend (Go) y unificar plantillas de contrato en las 3 plataformas.
 
 **Motivación**: ~5800 líneas duplicadas, paridad rota, logo solo en Web, `show_business_name_in_pdf` ignorado en móviles, contrato con bugs de tokens por platform drift.

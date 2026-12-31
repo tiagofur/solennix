@@ -1,0 +1,17 @@
+Payment Report
+Client:
+N/A
+Date:
+January 2, 2026
+Event:
+
+Event Total:
+$0.00
+Date
+Method
+Note
+Amount
+No payments recorded.
+Total Paid: $0.00
+Credit Balance / Paid in Full: $0.00
+Received by

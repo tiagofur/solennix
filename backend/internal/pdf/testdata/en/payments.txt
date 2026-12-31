@@ -1,0 +1,49 @@
+Mi Empresa de Eventos
+Payment Report
+Client:
+María García López
+Date:
+June 15, 2026
+Event:
+Banquete
+Event Total:
+$45,000.00
+Date
+Method
+Note
+Amount
+April 1, 2026
+Cash
+Anticipo
+$100.00
+April 1, 2026
+Bank transfer
+Anticipo
+$100.00
+April 1, 2026
+Card
+Anticipo
+$100.00
+April 1, 2026
+Check
+Anticipo
+$100.00
+April 1, 2026
+Other
+Anticipo
+$100.00
+April 1, 2026
+Deposit
+Anticipo
+$100.00
+April 1, 2026
+Credit
+Anticipo
+$100.00
+April 1, 2026
+crypto
+Anticipo
+$100.00
+Total Paid: $800.00
+Balance Due: $44,200.00
+Mi Empresa de Eventos

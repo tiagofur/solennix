@@ -105,7 +105,7 @@ func TestComputeFinancialSummary_PercentDiscount(t *testing.T) {
 	// discountAmount = 44000 * 10/100 = 4400
 	assert.Equal(t, 4400.0, fs.DiscountAmount)
 	assert.Equal(t, 48400.0, fs.PreDiscountSubtotal)
-	assert.Contains(t, fs.DiscountLabel, "10%")
+	assert.Equal(t, 10.0, fs.DiscountPercent)
 }
 
 func TestComputeFinancialSummary_FixedDiscount(t *testing.T) {
@@ -118,7 +118,7 @@ func TestComputeFinancialSummary_FixedDiscount(t *testing.T) {
 	fs := ComputeFinancialSummary(event, 0)
 
 	assert.Equal(t, 500.0, fs.DiscountAmount)
-	assert.Equal(t, "Descuento", fs.DiscountLabel)
+	assert.Zero(t, fs.DiscountPercent)
 	assert.Equal(t, 10500.0, fs.PreDiscountSubtotal)
 }
 
@@ -168,7 +168,7 @@ func TestPaymentMethodLabel(t *testing.T) {
 		{"unknown", "unknown"},
 	}
 	for _, tt := range tests {
-		assert.Equal(t, tt.expected, PaymentMethodLabel(tt.method))
+		assert.Equal(t, tt.expected, PaymentMethodLabel(tt.method, "es"))
 	}
 }
 
