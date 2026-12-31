@@ -46,10 +46,13 @@ fun AuthNavHost(
         }
     }
 
-    // Onboarding ended in "create account": sign-up opens on top of the login form.
+    // Onboarding ended in "create account": sign-up opens on top of the login form, unless the
+    // app was opened from a team invite or reset link, which already has its own screen.
     LaunchedEffect(openRegister) {
         if (openRegister) {
-            navController.navigate("register") { launchSingleTop = true }
+            if (initialRoute == null) {
+                navController.navigate("register") { launchSingleTop = true }
+            }
             onRegisterOpened()
         }
     }

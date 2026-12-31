@@ -15,6 +15,14 @@ struct OnboardingPageView: View {
     // MARK: - Body
 
     var body: some View {
+        // Large text sizes scroll instead of being cut off.
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+    }
+
+    private var content: some View {
         VStack(spacing: Spacing.xl) {
             Spacer()
 

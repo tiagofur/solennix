@@ -21,7 +21,7 @@ Los textos y las capturas vigentes están en [`docs/Marketing/app-store/FICHA.md
 3. Click en **"Apps"** → botón **"+"** → **"New App"**
 4. Llena el formulario:
    - **Platforms:** iOS
-   - **Name:** `Solennix - Gestión de Eventos`
+   - **Name:** `Solennix: Cotizador de Eventos`
    - **Primary Language:** Spanish (Mexico)
    - **Bundle ID:** Selecciona `com.solennix.app` (si no aparece, ve al Paso 2 primero)
    - **SKU:** `solennix-ios-001`

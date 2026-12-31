@@ -39,7 +39,7 @@ fun MainNavHost(deepLinkIntent: Intent? = null) {
     val context = LocalContext.current
     var showOnboarding by remember { mutableStateOf(!hasSeenOnboarding(context)) }
 
-    var openRegister by remember { mutableStateOf(false) }
+    var openRegister by rememberSaveable { mutableStateOf(false) }
 
     if (showOnboarding) {
         OnboardingScreen(

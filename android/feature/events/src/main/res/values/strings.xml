@@ -79,7 +79,7 @@
     <string name="events_client_portal_generate_toast">Enlace generado. Compártelo con tu cliente.</string>
     <string name="events_client_portal_rotate_toast">Enlace rotado. El anterior ya no funciona.</string>
     <string name="events_client_portal_disable_toast">Enlace deshabilitado.</string>
-    <string name="events_client_portal_share_message">Hola! Aquí puedes ver los detalles de tu evento: %1$s</string>
+    <string name="events_client_portal_share_message">¡Hola! Aquí puedes ver los detalles de tu evento: %1$s</string>
     <string name="events_client_portal_share_chooser">Compartir enlace</string>
     <string name="events_client_portal_clipboard_label">Portal del cliente</string>
     <string name="events_client_portal_load_error">No pudimos cargar el enlace del cliente.</string>

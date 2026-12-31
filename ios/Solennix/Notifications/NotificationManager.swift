@@ -221,12 +221,13 @@ final class NotificationManager: NSObject, ObservableObject {
     ) async {
         guard isAuthorized else { return }
 
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = currencyCode
         // Whole amounts stay short; cents are never rounded away.
-        formatter.maximumFractionDigits = amount.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 2
-        let amountString = formatter.string(from: NSNumber(value: amount)) ?? "\(amount)"
+        let isWhole = amount.truncatingRemainder(dividingBy: 1) == 0
+        let amountString = MoneyText.string(
+            from: NSNumber(value: amount),
+            code: currencyCode,
+            fractionDigits: isWhole ? 0...0 : 2...2
+        )
 
         let content = UNMutableNotificationContent()
         content.title = "Pago recibido"
