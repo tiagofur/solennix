@@ -11,6 +11,16 @@ Fuente de los textos publicados. Todo cambia con una versión nueva, salvo el te
 
 **Límites al editar.** Solennix registra pagos, no los cobra ni factura. No prometer facturación. En iPhone y Android se vende Pro; no mencionar Business. Los límites del plan gratis salen de `docs/PRD/04_MONETIZATION.md` §2.1.
 
+## App Store · Datos comunes
+
+| Campo | Valor |
+|---|---|
+| Categoría | Negocios (principal), Productividad (secundaria) |
+| Soporte | https://creapolis.dev/ |
+| Marketing | https://creapolis.dev/es/solennix/ y https://creapolis.dev/en/solennix/ |
+| Privacidad | https://creapolis.dev/privacy-policy/ |
+| Copyright | 2026 Creapolis |
+
 ## App Store · Español (México)
 
 ### Nombre (30)

@@ -69,7 +69,11 @@ struct ContentView: View {
         }
         .animation(.easeInOut(duration: 0.3), value: networkMonitor.isConnected)
         .fullScreenCover(isPresented: onboardingBinding) {
-            OnboardingView(onCreateAccount: { showsRegister = true })
+            OnboardingView(onCreateAccount: {
+                // A session restored behind the onboarding must not leave sign-up open for later.
+                if case .authenticated = authManager.authState { return }
+                showsRegister = true
+            })
         }
         .onOpenURL { url in
             GIDSignIn.sharedInstance.handle(url)

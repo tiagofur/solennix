@@ -1,5 +1,6 @@
 import AppIntents
 import SwiftUI
+import SolennixCore
 import SolennixDesign
 
 // MARK: - Show Monthly Revenue Intent
@@ -24,17 +25,9 @@ struct ShowMonthlyRevenueIntent: AppIntent {
 
         let revenue = await fetchMonthlyRevenue()
 
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = "MXN"
-        formatter.maximumFractionDigits = 0
-
-        let formattedRevenue = formatter.string(from: NSNumber(value: revenue.total)) ?? "$0"
-        let formattedPending = formatter.string(from: NSNumber(value: revenue.pending)) ?? "$0"
-
-        var dialog = String(format: String(localized: "intent.revenue.dialog.generated_fmt"), formattedRevenue)
+        var dialog = String(format: String(localized: "intent.revenue.dialog.generated_fmt"), revenue.formattedTotal)
         if revenue.pending > 0 {
-            dialog += String(format: String(localized: "intent.revenue.dialog.pending_suffix_fmt"), formattedPending)
+            dialog += String(format: String(localized: "intent.revenue.dialog.pending_suffix_fmt"), revenue.formattedPending)
         }
 
         return .result(
@@ -96,11 +89,7 @@ struct MonthlyRevenue {
     }
 
     private func formatCurrency(_ value: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = "MXN"
-        formatter.maximumFractionDigits = 0
-        return formatter.string(from: NSNumber(value: value)) ?? "$0"
+        MoneyText.string(from: NSNumber(value: value), fractionDigits: 0...0)
     }
 }
 

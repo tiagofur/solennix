@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -110,24 +112,32 @@ private fun OnboardingScreenCompact(
             .fillMaxSize()
             .background(SolennixTheme.colors.background)
     ) {
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = 140.dp)
-        ) { page ->
-            val content = onboardingPages[page]
-            OnboardingPageContent(
-                icon = content.icon,
-                titleRes = content.titleRes,
-                descriptionRes = content.descriptionRes,
-                featuresRes = content.featuresRes
-            ) {
-                if (page == PAGE_COUNT - 1) {
-                    Spacer(modifier = Modifier.height(Spacing.xxl))
-                    OnboardingAccountButtons(completeOnboarding)
-                }
+        // The buttons keep their space; only the page text scrolls on small screens or large text.
+        Column(modifier = Modifier.fillMaxSize()) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) { page ->
+                val content = onboardingPages[page]
+                OnboardingPageContent(
+                    icon = content.icon,
+                    titleRes = content.titleRes,
+                    descriptionRes = content.descriptionRes,
+                    featuresRes = content.featuresRes
+                )
             }
+
+            OnboardingBottomNavigation(
+                pagerState = pagerState,
+                coroutineScope = coroutineScope,
+                completeOnboarding = completeOnboarding,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(top = Spacing.md, bottom = Spacing.xxl, start = Spacing.xl, end = Spacing.xl)
+            )
         }
 
         if (pagerState.currentPage < PAGE_COUNT - 1) {
@@ -146,16 +156,6 @@ private fun OnboardingScreenCompact(
                 )
             }
         }
-
-        OnboardingBottomNavigation(
-            pagerState = pagerState,
-            coroutineScope = coroutineScope,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(bottom = Spacing.xxl, start = Spacing.xl, end = Spacing.xl)
-        )
     }
 }
 
@@ -216,6 +216,81 @@ private fun OnboardingScreenWide(
                 .fillMaxSize()
                 .weight(1f)
         ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 48.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = stringResource(currentPage.titleRes),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = SolennixTheme.colors.primaryText,
+                        textAlign = TextAlign.Center
+                    )
+
+                    if (currentPage.descriptionRes != null) {
+                        Spacer(modifier = Modifier.height(Spacing.md))
+                        Text(
+                            text = stringResource(currentPage.descriptionRes),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = SolennixTheme.colors.secondaryText,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+
+                    if (!currentPage.featuresRes.isNullOrEmpty()) {
+                        Spacer(modifier = Modifier.height(Spacing.xl))
+                        Column(
+                            modifier = Modifier.widthIn(max = 400.dp),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                        ) {
+                            currentPage.featuresRes.forEach { featureRes ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(vertical = Spacing.xs)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(28.dp)
+                                            .clip(CircleShape)
+                                            .background(SolennixTheme.colors.primary.copy(alpha = 0.15f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
+                                            tint = SolennixTheme.colors.primary
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(Spacing.md))
+                                    Text(
+                                        text = stringResource(featureRes),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = SolennixTheme.colors.primaryText
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                OnboardingBottomNavigation(
+                    pagerState = pagerState,
+                    coroutineScope = coroutineScope,
+                    completeOnboarding = completeOnboarding,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = Spacing.md, bottom = Spacing.xxl, start = Spacing.xl, end = Spacing.xl)
+                )
+            }
+
             if (pagerState.currentPage < PAGE_COUNT - 1) {
                 TextButton(
                     onClick = { completeOnboarding(false) },
@@ -231,82 +306,6 @@ private fun OnboardingScreenWide(
                     )
                 }
             }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 48.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = stringResource(currentPage.titleRes),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = SolennixTheme.colors.primaryText,
-                    textAlign = TextAlign.Center
-                )
-
-                if (currentPage.descriptionRes != null) {
-                    Spacer(modifier = Modifier.height(Spacing.md))
-                    Text(
-                        text = stringResource(currentPage.descriptionRes),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = SolennixTheme.colors.secondaryText,
-                        textAlign = TextAlign.Center
-                    )
-                }
-
-                if (!currentPage.featuresRes.isNullOrEmpty()) {
-                    Spacer(modifier = Modifier.height(Spacing.xl))
-                    Column(
-                        modifier = Modifier.widthIn(max = 400.dp),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
-                    ) {
-                        currentPage.featuresRes.forEach { featureRes ->
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(vertical = Spacing.xs)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .clip(CircleShape)
-                                        .background(SolennixTheme.colors.primary.copy(alpha = 0.15f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                        tint = SolennixTheme.colors.primary
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(Spacing.md))
-                                Text(
-                                    text = stringResource(featureRes),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = SolennixTheme.colors.primaryText
-                                )
-                            }
-                        }
-                    }
-                }
-
-                if (pagerState.currentPage == PAGE_COUNT - 1) {
-                    Spacer(modifier = Modifier.height(Spacing.xxl))
-                    OnboardingAccountButtons(completeOnboarding)
-                }
-            }
-
-            OnboardingBottomNavigation(
-                pagerState = pagerState,
-                coroutineScope = coroutineScope,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(bottom = Spacing.xxl, start = Spacing.xl, end = Spacing.xl)
-            )
         }
     }
 }
@@ -342,12 +341,12 @@ private fun OnboardingPageContent(
     icon: ImageVector,
     @StringRes titleRes: Int,
     @StringRes descriptionRes: Int? = null,
-    featuresRes: List<Int>? = null,
-    footer: @Composable () -> Unit = {}
+    featuresRes: List<Int>? = null
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = Spacing.xxl)
             .padding(top = 60.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -400,7 +399,6 @@ private fun OnboardingPageContent(
                 }
             }
         }
-        footer()
     }
 }
 
@@ -408,6 +406,7 @@ private fun OnboardingPageContent(
 private fun OnboardingBottomNavigation(
     pagerState: PagerState,
     coroutineScope: kotlinx.coroutines.CoroutineScope,
+    completeOnboarding: (createAccount: Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -447,6 +446,8 @@ private fun OnboardingBottomNavigation(
                     }
                 }
             )
+        } else {
+            OnboardingAccountButtons(completeOnboarding)
         }
     }
 }
