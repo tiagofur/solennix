@@ -70,6 +70,8 @@ jobs:
     name: Stage 5 - Backend smoke
     runs-on: ubuntu-latest
     needs: stage-4-java-gradle
+    env:
+      TEST_DATABASE_URL: postgres://solennix_user:solennix_password@localhost:5432/solennix_test?sslmode=disable
     defaults:
       run:
         working-directory: ./backend
@@ -86,10 +88,17 @@ jobs:
         working-directory: .
         run: npx --yes @redocly/cli@latest lint contracts/openapi.yaml
       - run: go mod download
+      # Uses the PostgreSQL preinstalled on the runner: anonymous image pulls share a per-IP quota
+      # with other runners and fail at random. Stops the job here if the database is not reachable,
+      # because some integration tests skip themselves in that case.
+      - name: Start PostgreSQL
+        run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres psql -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE solennix_user LOGIN CREATEDB PASSWORD 'solennix_password'" \
+            -c "CREATE DATABASE solennix_test OWNER solennix_user"
+          psql "$TEST_DATABASE_URL" -c "SELECT version()"
       - name: Go tests
-        env:
-          # ryuk reaper image is only on Docker Hub (429s in CI); TestMain terminates the Postgres container itself.
-          TESTCONTAINERS_RYUK_DISABLED: "true"
         run: go test -v ./...
 
   stage-6-frontend-smoke:
