@@ -32,7 +32,7 @@ var (
 	titleEquipmentList = label{"Lista de Equipo", "Equipment List"}
 	titleInvoice       = label{"Factura", "Invoice"}
 	titlePaymentReport = label{"Reporte de Pagos", "Payment Report"}
-	titleShoppingList  = label{"Lista de Insumos", "Shopping List"}
+	titleShoppingList  = label{"Lista de Insumos", "Supply List"}
 )
 
 // Labels shared by several documents.
@@ -71,7 +71,7 @@ var (
 	labelGrandTotal      = label{"TOTAL", "TOTAL"}
 	labelDepositRequired = label{
 		"Se requiere un anticipo del %.0f%% (%s) para confirmar la reserva.",
-		"A %.0f%% deposit (%s) is required to confirm the booking.",
+		"A deposit of %.0f%% (%s) is required to confirm the booking.",
 	}
 )
 
@@ -134,7 +134,7 @@ var (
 	labelItemsSection    = label{"CONCEPTOS", "ITEMS"}
 	labelDiscountShort   = label{"Desc.", "Disc."}
 	labelNoItems         = label{"No hay conceptos registrados.", "No items added."}
-	labelPaymentPending  = label{"Forma de Pago: Pendiente de liquidar", "Payment Method: Pending payment"}
+	labelPaymentPending  = label{"Forma de Pago: Pendiente de liquidar", "Payment Status: Pending"}
 	labelInvoiceNote     = label{
 		"Este documento es una factura simplificada. Para factura fiscal completa, solicitar con RFC y datos fiscales.",
 		"This document is a simplified invoice. For a full tax invoice, request one with your tax ID and billing details.",

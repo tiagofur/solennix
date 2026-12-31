@@ -53,6 +53,6 @@ Tax (16%):
 $4,252.32
 TOTAL:
 $30,829.32
-Payment Method: Pending payment
+Payment Status: Pending
 This document is a simplified invoice. For a full tax invoice, request one with your tax ID and billing details.
 Generated on <today>

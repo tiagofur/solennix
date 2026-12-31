@@ -154,3 +154,43 @@ func TestAccountLocale(t *testing.T) {
 	}
 	assert.Equal(t, "es", accountLocale(nil))
 }
+
+// TestContractLanguageFollowsTemplate covers English accounts whose saved template
+// is a copy of the Spanish default: the apps save their own copy, with small
+// differences, when the user changes any contract setting.
+func TestContractLanguageFollowsTemplate(t *testing.T) {
+	useUncompressedPDF(t)
+	webCopy := strings.Replace(DefaultContractTemplate, "Servicios contratados", "Servicio contratados", 1)
+	androidCopy := strings.Replace(webCopy, "] días de", "] dias de", 1)
+	require.NotEqual(t, webCopy, androidCopy)
+	lastClause := DefaultContractTemplate[strings.Index(DefaultContractTemplate, "Novena."):]
+
+	tests := []struct{ name, template, title string }{
+		{"ios copy", DefaultContractTemplate, "Contrato de Servicios"},
+		{"web copy", webCopy, "Contrato de Servicios"},
+		{"android copy", androidCopy, "Contrato de Servicios"},
+		{"windows line endings", strings.ReplaceAll(webCopy, "\n", "\r\n"), "Contrato de Servicios"},
+		{"canonical tokens and bold", strings.ReplaceAll(strings.ReplaceAll(webCopy, "[Tipo de servicio]", "[event_service_type]"), "Primera.", "**Primera.**"), "Contrato de Servicios"},
+		{"mostly rewritten", "Cláusula propia.\n\n" + lastClause, "Contrato de Servicios"},
+		{"own English text", "The Client, [client_name], agrees to pay [event_total_amount] on [event_date].", "Service Agreement"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			profile := sampleProfile()
+			profile.PreferredLanguage, profile.Plan, profile.ContractTemplate = "en", "pro", &tt.template
+			data, err := GenerateContract(ContractData{Event: sampleEvent(), Client: sampleClient(), Profile: profile})
+			require.NoError(t, err)
+
+			text := shownText(t, data)
+			assert.Contains(t, text, tt.title)
+			if tt.title == "Service Agreement" {
+				assert.Contains(t, text, "SERVICE PROVIDER")
+				assert.Contains(t, text, "June 15, 2026")
+				return
+			}
+			assert.Contains(t, text, "EL PROVEEDOR")
+			assert.NotContains(t, text, "June")
+			assert.NotContains(t, text, "Agreement")
+		})
+	}
+}

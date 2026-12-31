@@ -112,13 +112,40 @@ func effectiveContractTemplate(profile *models.User) string {
 }
 
 // contractLocale returns the language of the contract's fixed texts and dates.
-// The default template only exists in Spanish, so a contract that uses it stays
-// in Spanish as a whole instead of mixing two languages.
+// The default template only exists in Spanish, so a contract that keeps any of
+// its clauses stays in Spanish as a whole instead of mixing two languages.
 func contractLocale(template string, profile *models.User) string {
-	if template == DefaultContractTemplate {
+	if keepsDefaultClause(template) {
 		return i18n.DefaultLocale
 	}
 	return accountLocale(profile)
+}
+
+// keepsDefaultClause reports whether a template still has a sentence of the
+// default one. The apps save their own copies of the default, which differ in
+// small details, and users edit them, so comparing the whole text is not enough.
+func keepsDefaultClause(template string) bool {
+	const minClauseLength = 40 // skips headings, which are too short to identify the template
+	text := comparableTemplate(template)
+	for _, line := range strings.Split(DefaultContractTemplate, "\n") {
+		clause := comparableTemplate(line)
+		if len(clause) >= minClauseLength && strings.Contains(text, clause) {
+			return true
+		}
+	}
+	return false
+}
+
+// comparableTemplate removes the differences that do not change the wording:
+// token style, bold and italic marks, accents, case and spacing.
+func comparableTemplate(template string) string {
+	text := tokenRegex.ReplaceAllStringFunc(template, func(match string) string {
+		if canonical := resolveCanonicalToken(match[1 : len(match)-1]); canonical != "" {
+			return "[" + canonical + "]"
+		}
+		return match
+	})
+	return normalizeToken(strings.ReplaceAll(text, "*", ""))
 }
 
 // resolveContractBody fills the contract template and returns its text and language.

@@ -26,6 +26,6 @@ Discount:
 -$5.00
 TOTAL:
 $0.00
-Payment Method: Pending payment
+Payment Status: Pending
 This document is a simplified invoice. For a full tax invoice, request one with your tax ID and billing details.
 Generated on <today>
