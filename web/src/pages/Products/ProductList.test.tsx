@@ -425,7 +425,7 @@ describe('ProductList', () => {
       renderList();
 
       await waitFor(() => {
-        expect(screen.getByText('Seleccioná un producto')).toBeInTheDocument();
+        expect(screen.getByText('Selecciona un producto')).toBeInTheDocument();
       });
     });
 

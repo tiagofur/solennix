@@ -39,9 +39,9 @@ const EVENT_CHIPS = [
 ];
 
 export const PROVIDERS_TITLE =
-  "Encontrá el proveedor perfecto para tu evento | Solennix";
+  "Encuentra el proveedor perfecto para tu evento | Solennix";
 export const PROVIDERS_DESCRIPTION =
-  "Organizadores verificados de eventos en LATAM. Directorio de profesionales: Solennix facilita el contacto; el acuerdo es entre vos y el proveedor.";
+  "Organizadores verificados de eventos en LATAM. Directorio de profesionales: Solennix facilita el contacto; el acuerdo es entre tú y el proveedor.";
 
 /**
  * Escape text for HTML text nodes / attributes.
@@ -105,7 +105,7 @@ export function buildProvidersSeoBody(items) {
               }</li>`,
           )
           .join("")}</ul>`
-      : `<p>Explorá el directorio para encontrar proveedores de catering, decoración, música, fotografía y más.</p>`;
+      : `<p>Explora el directorio para encontrar proveedores de catering, decoración, música, fotografía y más.</p>`;
 
   return [
     `<div id="seo-prerender" data-prerender="providers">`,

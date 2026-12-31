@@ -438,7 +438,7 @@ export const EventList: React.FC = () => {
                 {t("calendar:onboarding.title", { defaultValue: "¡Nuevo! Calendario unificado" })}
               </p>
               <p className="text-xs text-text-secondary mt-0.5">
-                {t("calendar:onboarding.description", { defaultValue: "El calendario ahora está integrado dentro de Eventos. Elegí la vista que prefieras." })}
+                {t("calendar:onboarding.description", { defaultValue: "El calendario ahora está integrado dentro de Eventos. Elige la vista que prefieras." })}
               </p>
             </div>
           </div>

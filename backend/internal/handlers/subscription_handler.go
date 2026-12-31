@@ -785,13 +785,13 @@ func subscriptionProviderCopy(provider string) (badge, cancelInstructions string
 	switch provider {
 	case "stripe":
 		return "Suscrito vía Web",
-			"Tu suscripción fue realizada desde la web. Para cancelarla, ingresá a solennix.com > Configuración > Suscripción."
+			"Tu suscripción fue realizada desde la web. Para cancelarla, ingresa a solennix.com > Configuración > Suscripción."
 	case "apple":
 		return "Suscrito vía App Store",
-			"Tu suscripción fue realizada desde iOS. Para cancelarla, abrí Configuración > tu Apple ID > Suscripciones en tu iPhone o iPad."
+			"Tu suscripción fue realizada desde iOS. Para cancelarla, abre Configuración > tu Apple ID > Suscripciones en tu iPhone o iPad."
 	case "google":
 		return "Suscrito vía Google Play",
-			"Tu suscripción fue realizada desde Android. Para cancelarla, abrí Google Play Store > Pagos y suscripciones."
+			"Tu suscripción fue realizada desde Android. Para cancelarla, abre Google Play Store > Pagos y suscripciones."
 	default:
 		return "", ""
 	}

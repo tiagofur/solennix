@@ -265,10 +265,10 @@ func TestPublicRequestPushBody_UsesNameAndEventType(t *testing.T) {
 func TestPublicRequestPushBody_TranslatesEventTypeKey(t *testing.T) {
 	name := "Ana"
 	for eventType, want := range map[string]string{
-		"wedding":          "Ana — Boda. Revisá la solicitud.",
-		" xv_years ":       "Ana — XV Años. Revisá la solicitud.",
-		"other":            "Ana — Evento. Revisá la solicitud.",
-		"Boda en la playa": "Ana — Boda en la playa. Revisá la solicitud.",
+		"wedding":          "Ana — Boda. Revisa la solicitud.",
+		" xv_years ":       "Ana — XV Años. Revisa la solicitud.",
+		"other":            "Ana — Evento. Revisa la solicitud.",
+		"Boda en la playa": "Ana — Boda en la playa. Revisa la solicitud.",
 	} {
 		req := &models.PublicRequest{ContactName: &name, EventType: &eventType}
 		assert.Equal(t, want, publicRequestPushBody(req))

@@ -431,7 +431,7 @@ func (s *NotificationService) SendQuotationPending(ctx context.Context, userID u
 
 	msg := PushMessage{
 		Title: "Cotización pendiente",
-		Body:  fmt.Sprintf("'%s' aún no está confirmado. Hacé seguimiento con el cliente.", event.ServiceType),
+		Body:  fmt.Sprintf("'%s' aún no está confirmado. Da seguimiento al cliente.", event.ServiceType),
 		Data: map[string]string{
 			"type":     "quotation_pending",
 			"event_id": event.ID.String(),
@@ -541,7 +541,7 @@ func publicRequestPushBody(req *models.PublicRequest) string {
 	if req.EventType != nil && strings.TrimSpace(*req.EventType) != "" {
 		// The push copy is Spanish only, so the label is too.
 		label := eventTypeLabel(i18n.DefaultLocale, strings.TrimSpace(*req.EventType))
-		return fmt.Sprintf("%s — %s. Revisá la solicitud.", name, label)
+		return fmt.Sprintf("%s — %s. Revisa la solicitud.", name, label)
 	}
 	return fmt.Sprintf("%s envió una solicitud de cotización.", name)
 }

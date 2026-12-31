@@ -7,14 +7,14 @@ import {
 } from "./directorySeo";
 
 const base = {
-  baseTitle: "Encontrá el proveedor perfecto para tu evento",
+  baseTitle: "Encuentra el proveedor perfecto para tu evento",
   baseDescription: "Organizadores verificados de eventos en LATAM",
 };
 
 describe("directorySeo", () => {
   it("builds default title with Solennix suffix", () => {
     expect(buildDirectoryTitle(base)).toBe(
-      "Encontrá el proveedor perfecto para tu evento | Solennix",
+      "Encuentra el proveedor perfecto para tu evento | Solennix",
     );
   });
 

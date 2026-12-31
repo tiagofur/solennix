@@ -1,6 +1,6 @@
 {
   "public": {
-    "title": "Contanos cómo te fue",
+    "title": "Cuéntanos cómo te fue",
     "subtitle": "Tu opinión ayuda al organizador a seguir mejorando.",
     "rating_label": "Calificación",
     "rating_aria": "Calificación {{value}} de 5",
@@ -12,7 +12,7 @@
     "visibility_public_disabled": "Este organizador no tiene habilitados testimonios públicos en su plan.",
     "submit": "Enviar reseña",
     "submitting": "Enviando...",
-    "submit_error": "No pudimos enviar tu reseña. Intentá nuevamente.",
+    "submit_error": "No pudimos enviar tu reseña. Intenta nuevamente.",
     "success_title": "¡Gracias por tu reseña!",
     "success_desc": "Tu respuesta fue registrada correctamente.",
     "unavailable_title": "Enlace no disponible",
@@ -29,7 +29,7 @@
     "visibility_private": "Privada",
     "visibility_public": "Pública",
     "response_label": "Respuesta del organizador",
-    "response_placeholder": "Escribí una respuesta para esta reseña",
+    "response_placeholder": "Escribe una respuesta para esta reseña",
     "save_response": "Guardar respuesta"
   }
 }

@@ -86,7 +86,7 @@ describe('AccountDeletion', () => {
 
       // Verify interactive titles
       expect(screen.getByText('Portal de Auto-servicio de Eliminación')).toBeInTheDocument();
-      expect(screen.getByText('Confirmá la eliminación de tu cuenta')).toBeInTheDocument();
+      expect(screen.getByText('Confirma la eliminación de tu cuenta')).toBeInTheDocument();
 
       // Checkbox and delete button should exist
       const checkbox = screen.getByRole('checkbox');

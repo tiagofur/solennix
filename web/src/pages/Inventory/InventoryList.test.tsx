@@ -739,7 +739,7 @@ describe('InventoryList', () => {
       renderList();
 
       await waitFor(() => {
-        expect(screen.getByText('Seleccioná un insumo')).toBeInTheDocument();
+        expect(screen.getByText('Selecciona un insumo')).toBeInTheDocument();
       });
     });
 

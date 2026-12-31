@@ -138,7 +138,7 @@ func pick(lang, es, en string) string {
 // ---------------------------------------------------------------------------
 
 const unsubscribeLineES = `
-<p style="font-size: 12px; color: #9ca3af; text-align: center; margin-top: 30px;">¿No querés recibir estos consejos? <a href="{{.UnsubscribeLink}}" style="color: #9ca3af;">Dejar de recibirlos</a></p>`
+<p style="font-size: 12px; color: #9ca3af; text-align: center; margin-top: 30px;">¿No quieres recibir estos consejos? <a href="{{.UnsubscribeLink}}" style="color: #9ca3af;">Dejar de recibirlos</a></p>`
 
 const unsubscribeLineEN = `
 <p style="font-size: 12px; color: #9ca3af; text-align: center; margin-top: 30px;">Don't want these tips? <a href="{{.UnsubscribeLink}}" style="color: #9ca3af;">Unsubscribe</a></p>`
@@ -148,9 +148,9 @@ const activationFirstQuoteES = `
 <p>Hola {{.UserName}},</p>
 <p>La forma más rápida de ver si Solennix te sirve es mandarle una cotización a un cliente real. No hace falta cargar todo tu catálogo antes:</p>
 <div class="highlight">
-	<p style="margin: 0;">1. Abrí <strong>Cotización rápida</strong>.</p>
-	<p style="margin: 6px 0 0 0;">2. Agregá los servicios y el precio.</p>
-	<p style="margin: 6px 0 0 0;">3. Descargá el PDF o compartilo por WhatsApp.</p>
+	<p style="margin: 0;">1. Abre <strong>Cotización rápida</strong>.</p>
+	<p style="margin: 6px 0 0 0;">2. Agrega los servicios y el precio.</p>
+	<p style="margin: 6px 0 0 0;">3. Descarga el PDF o compártelo por WhatsApp.</p>
 </div>
 <div style="text-align: center;">
 	<a href="{{.CTALink}}" class="button">Crear mi primera cotización</a>
@@ -170,13 +170,13 @@ const activationFirstQuoteEN = `
 </div>`
 
 const activationShareLinkES = `
-<h2>Enterate cuando tu cliente mira tu propuesta</h2>
+<h2>Entérate cuando tu cliente mira tu propuesta</h2>
 <p>Hola {{.UserName}},</p>
-<p>Cuando creás un evento en Solennix podés compartirle a tu cliente un portal con el resumen, los montos y lo que falta pagar.</p>
+<p>Cuando creas un evento en Solennix puedes compartirle a tu cliente un portal con el resumen, los montos y lo que falta pagar.</p>
 <div class="highlight">
-	<p style="margin: 0;"><strong>Lo mejor:</strong> te avisamos en el momento en que tu cliente lo abre, así sabés cuándo escribirle.</p>
+	<p style="margin: 0;"><strong>Lo mejor:</strong> te avisamos en el momento en que tu cliente lo abre, así sabes cuándo escribirle.</p>
 </div>
-<p>Creá tu primer evento, tocá <strong>Compartir portal</strong> y mandalo por WhatsApp.</p>
+<p>Crea tu primer evento, toca <strong>Compartir portal</strong> y mándalo por WhatsApp.</p>
 <div style="text-align: center;">
 	<a href="{{.CTALink}}" class="button">Crear un evento</a>
 </div>`
@@ -197,7 +197,7 @@ const activationNeedHelpES = `
 <h2>¿Te ayudamos a arrancar?</h2>
 <p>Hola {{.UserName}},</p>
 <p>Vimos que todavía no creaste ningún evento. Si algo no quedó claro o te falta alguna función para tu tipo de negocio, nos encantaría saberlo.</p>
-<p>En el centro de ayuda tenés guías cortas para cotizar, registrar pagos y armar tu catálogo.</p>
+<p>En el centro de ayuda tienes guías cortas para cotizar, registrar pagos y armar tu catálogo.</p>
 <div style="text-align: center;">
 	<a href="{{.CTALink}}" class="button">Ver guías rápidas</a>
 </div>
@@ -218,14 +218,14 @@ const reengagementES = `
 <p>Hola {{.UserName}},</p>
 {{if .HasPending}}
 <div class="highlight">
-	{{if .Upcoming}}<p style="margin: 0;">📅 Tenés <strong>{{.Upcoming}}</strong> evento(s) próximos.</p>{{end}}
-	{{if .OpenQuotes}}<p style="margin: 6px 0 0 0;">📝 Tenés <strong>{{.OpenQuotes}}</strong> cotización(es) esperando respuesta. Un mensaje a tiempo puede cerrar la venta.</p>{{end}}
+	{{if .Upcoming}}<p style="margin: 0;">📅 Tienes <strong>{{.Upcoming}}</strong> evento(s) próximos.</p>{{end}}
+	{{if .OpenQuotes}}<p style="margin: 6px 0 0 0;">📝 Tienes <strong>{{.OpenQuotes}}</strong> cotización(es) esperando respuesta. Un mensaje a tiempo puede cerrar la venta.</p>{{end}}
 </div>
 <div style="text-align: center;">
 	<a href="{{.DashboardLink}}" class="button">Revisar mis eventos</a>
 </div>
 {{else}}
-<p>¿Tenés una consulta nueva? Armá la cotización en un par de minutos y mandala por WhatsApp con un PDF profesional.</p>
+<p>¿Tienes una consulta nueva? Arma la cotización en un par de minutos y mándala por WhatsApp con un PDF profesional.</p>
 <div style="text-align: center;">
 	<a href="{{.QuickQuoteLink}}" class="button">Crear una cotización</a>
 </div>
@@ -276,12 +276,12 @@ const portalViewedEN = `
 const verificationReminderES = `
 <h2>Te falta un paso para entrar a Solennix</h2>
 <p>Hola {{.UserName}},</p>
-<p>Creaste tu cuenta pero todavía no confirmaste tu correo, y sin eso no podés iniciar sesión.</p>
+<p>Creaste tu cuenta pero todavía no confirmaste tu correo, y sin eso no puedes iniciar sesión.</p>
 <div style="text-align: center;">
 	<a href="{{.VerifyLink}}" class="button">Confirmar mi correo</a>
 </div>
-<p style="font-size: 13px; color: #6b7280;">El enlace vale 72 horas. Si vence, podés pedir uno nuevo desde <a href="{{.LoginLink}}" style="color: #C4A265;">Iniciar sesión</a> con el botón "Reenviar enlace".</p>
-<p style="font-size: 13px; color: #6b7280;">Si no creaste esta cuenta, ignorá este mensaje.</p>`
+<p style="font-size: 13px; color: #6b7280;">El enlace vale 72 horas. Si vence, puedes pedir uno nuevo desde <a href="{{.LoginLink}}" style="color: #C4A265;">Iniciar sesión</a> con el botón "Reenviar enlace".</p>
+<p style="font-size: 13px; color: #6b7280;">Si no creaste esta cuenta, ignora este mensaje.</p>`
 
 const verificationReminderEN = `
 <h2>One step left to get into Solennix</h2>

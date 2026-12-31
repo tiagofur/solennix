@@ -5,7 +5,7 @@
   "filter_all": "Todas",
   "filter_status": "Estado",
   "empty": "Aún no hay solicitudes",
-  "empty_hint": "Cuando un visitante envíe una solicitud desde tu página pública, aparece acá.",
+  "empty_hint": "Cuando un visitante envíe una solicitud desde tu página pública, aparece aquí.",
   "loading": "Cargando solicitudes…",
   "error": "No pudimos cargar tu bandeja.",
   "retry": "Reintentar",
@@ -29,7 +29,7 @@
     "info_requested": "Info pedida",
     "responded": "Respondida",
     "accepted_by_client": "Aceptada por el cliente",
-    "declined_provider": "Rechazada por vos",
+    "declined_provider": "Rechazada por ti",
     "declined_client": "Rechazada por el cliente",
     "booked": "Reservada",
     "expired": "Expirada"
@@ -93,7 +93,7 @@
     "responded": "Cotización enviada",
     "info_requested": "Se pidió más información",
     "converted": "Evento creado",
-    "error": "La acción falló. Probá de nuevo."
+    "error": "La acción falló. Prueba de nuevo."
   },
   "event_types": {
     "wedding": "Boda",
@@ -110,11 +110,11 @@
   },
   "links": {
     "title": "Enlaces de solicitud",
-    "subtitle": "Compartí un link para que te llenen el formulario de solicitud",
+    "subtitle": "Comparte un link para que te llenen el formulario de solicitud",
     "new_link": "Nuevo enlace",
     "create_first": "Crear primer enlace",
     "no_links": "Sin enlaces",
-    "no_links_desc": "Generá un enlace compartible. Por defecto crea un evento al enviar (auto_event).",
+    "no_links_desc": "Genera un enlace compartible. Por defecto crea un evento al enviar (auto_event).",
     "dialog_title": "Crear enlace de solicitud",
     "presets_label": "Plantilla rápida",
     "presets": {
@@ -134,7 +134,7 @@
     "day_plural": "{{count}} días",
     "max_uses_label": "Usos máximos",
     "max_uses_unlimited": "Vacío = ilimitado",
-    "max_uses_hint": "1 = un solo uso. Dejá vacío para usos ilimitados.",
+    "max_uses_hint": "1 = un solo uso. Deja vacío para usos ilimitados.",
     "submit_mode_label": "Al enviar el formulario",
     "submit_mode": {
       "standard": "Solo solicitud (bandeja)",
@@ -163,7 +163,7 @@
     "confirm_revoke": "¿Revocar este enlace? Ya no podrá ser utilizado.",
     "share_title": "Solicitud de cotización",
     "share_text_with_label": "Solicitud: {{label}}",
-    "share_text_default": "Completá tu solicitud de cotización",
+    "share_text_default": "Completa tu solicitud de cotización",
     "toast": {
       "created": "Enlace creado",
       "error_create": "Error al crear enlace",
@@ -171,7 +171,7 @@
       "error_copy": "No se pudo copiar",
       "revoked": "Enlace revocado",
       "error_revoke": "Error al revocar",
-      "plan_limit": "Límite del plan: máximo {{max}} enlaces activos (tenés {{current}})."
+      "plan_limit": "Límite del plan: máximo {{max}} enlaces activos (tienes {{current}})."
     }
   }
 }
