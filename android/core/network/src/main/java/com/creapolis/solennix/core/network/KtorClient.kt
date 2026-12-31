@@ -73,6 +73,8 @@ class KtorClient @Inject constructor(
             url(BuildConfig.API_BASE_URL)
             contentType(ContentType.Application.Json)
             header("X-Client-Platform", "android")
+            // Runs on every request, so a language change applies without a restart.
+            header(HttpHeaders.AcceptLanguage, appLanguage())
         }
 
         expectSuccess = true

@@ -299,6 +299,32 @@ class AuthViewModelTest {
     }
 
     @Test
+    fun `register sends the language of the app`() = runTest(dispatcher) {
+        val originalLocale = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("en-US"))
+            val fixture = createFixture()
+            fixture.viewModel.registerName = "Ana"
+            fixture.viewModel.registerEmail = "ana@example.com"
+            fixture.viewModel.registerPassword = "Secret123!"
+            fixture.viewModel.registerConfirmPassword = "Secret123!"
+
+            fixture.viewModel.register()
+            advanceUntilIdle()
+
+            coVerify {
+                fixture.apiService.post<Any>(
+                    eq(Endpoints.REGISTER),
+                    match<Map<String, String>> { body -> body.getValue("preferred_language") == "en" },
+                    any()
+                )
+            }
+        } finally {
+            java.util.Locale.setDefault(originalLocale)
+        }
+    }
+
+    @Test
     fun `resetPassword sends the field the backend expects`() = runTest(dispatcher) {
         val fixture = createFixture()
         fixture.viewModel.resetToken = "reset-token"

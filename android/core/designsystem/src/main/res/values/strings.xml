@@ -92,4 +92,6 @@
     <!-- Events -->
     <string name="events_error_balance_pending">El evento tiene un saldo pendiente de $%1$s para completar</string>
 
+    <string name="cd_show_password">Mostrar contraseña</string>
+    <string name="cd_hide_password">Ocultar contraseña</string>
 </resources>

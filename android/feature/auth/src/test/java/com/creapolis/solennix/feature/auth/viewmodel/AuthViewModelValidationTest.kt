@@ -107,6 +107,26 @@ class AuthViewModelValidationTest {
     }
 
     @Test
+    fun `register says what is wrong with the password once the confirmation has text`() {
+        val vm = createViewModel()
+
+        vm.registerPassword = "StrongPass1"
+        assertFalse(vm.isRegisterPasswordRejected)
+        assertFalse(vm.isRegisterPasswordMismatch)
+
+        vm.registerConfirmPassword = "StrongPass1"
+        assertTrue(vm.isRegisterPasswordRejected)
+        assertFalse(vm.isRegisterPasswordMismatch)
+
+        vm.registerPassword = "StrongPass1!"
+        assertFalse(vm.isRegisterPasswordRejected)
+        assertTrue(vm.isRegisterPasswordMismatch)
+
+        vm.registerConfirmPassword = "StrongPass1!"
+        assertFalse(vm.isRegisterPasswordMismatch)
+    }
+
+    @Test
     fun `isTeamInviteValid requires full complexity including symbol`() {
         val vm = createViewModel()
 

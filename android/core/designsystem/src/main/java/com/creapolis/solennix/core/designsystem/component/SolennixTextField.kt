@@ -17,11 +17,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.creapolis.solennix.core.designsystem.R
 import com.creapolis.solennix.core.designsystem.theme.SolennixTheme
 import com.creapolis.solennix.core.designsystem.theme.Spacing
 
@@ -38,7 +40,8 @@ fun SolennixTextField(
     imeAction: ImeAction = ImeAction.Next,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     errorMessage: String? = null,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    supportingText: String? = null
 ) {
     var passwordVisible by remember { mutableStateOf(false) }
 
@@ -58,7 +61,9 @@ fun SolennixTextField(
                         Icons.Filled.Visibility
                     else Icons.Filled.VisibilityOff
 
-                    val description = if (passwordVisible) "Hide password" else "Show password"
+                    val description = stringResource(
+                        if (passwordVisible) R.string.cd_hide_password else R.string.cd_show_password
+                    )
 
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         Icon(imageVector = image, contentDescription = description)
@@ -80,10 +85,11 @@ fun SolennixTextField(
                 cursorColor = SolennixTheme.colors.primary
             )
         )
-        if (errorMessage != null) {
+        val message = errorMessage ?: supportingText
+        if (message != null) {
             Text(
-                text = errorMessage,
-                color = SolennixTheme.colors.error,
+                text = message,
+                color = if (errorMessage != null) SolennixTheme.colors.error else SolennixTheme.colors.secondaryText,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(start = Spacing.md, top = Spacing.xs)
             )

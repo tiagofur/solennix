@@ -70,6 +70,9 @@ class AuthManager @Inject constructor(
         install(ContentNegotiation) {
             json(json)
         }
+        defaultRequest {
+            header(HttpHeaders.AcceptLanguage, appLanguage())
+        }
         expectSuccess = true
     }
 

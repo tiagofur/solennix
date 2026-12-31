@@ -131,12 +131,15 @@ private fun RegisterFormContent(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            val passwordRule = stringResource(R.string.auth_password_rule)
             SolennixTextField(
                 value = viewModel.registerPassword,
                 onValueChange = { viewModel.registerPassword = it },
                 label = stringResource(R.string.auth_register_password_label),
                 leadingIcon = Icons.Default.Lock,
-                isPassword = true
+                isPassword = true,
+                supportingText = passwordRule,
+                errorMessage = passwordRule.takeIf { viewModel.isRegisterPasswordRejected }
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -147,7 +150,9 @@ private fun RegisterFormContent(
                 label = stringResource(R.string.auth_register_confirm_password_label),
                 leadingIcon = Icons.Default.Lock,
                 isPassword = true,
-                imeAction = ImeAction.Done
+                imeAction = ImeAction.Done,
+                errorMessage = stringResource(R.string.auth_password_mismatch)
+                    .takeIf { viewModel.isRegisterPasswordMismatch }
             )
 
             Spacer(modifier = Modifier.height(32.dp))

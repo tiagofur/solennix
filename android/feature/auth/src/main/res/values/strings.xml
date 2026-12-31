@@ -18,6 +18,8 @@
     <string name="auth_register_email_placeholder">tu@email.com</string>
     <string name="auth_register_password_label">Contraseña</string>
     <string name="auth_register_confirm_password_label">Confirmar contraseña</string>
+    <string name="auth_password_rule">Usa al menos 8 caracteres, con mayúscula, minúscula, número y símbolo.</string>
+    <string name="auth_password_mismatch">Las contraseñas no coinciden.</string>
     <string name="auth_register_submit">Crear cuenta</string>
     <string name="auth_register_terms_notice">Al registrarte, aceptas nuestros Términos de Servicio y Política de Privacidad.</string>
     <string name="auth_register_feature_free">Gratis</string>
