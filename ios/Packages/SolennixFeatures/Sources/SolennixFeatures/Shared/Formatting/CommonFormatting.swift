@@ -51,3 +51,9 @@ enum CommonFormatting {
         return formatter.string(from: date)
     }
 }
+
+extension Double {
+    /// Catalog, inventory and cost amounts: "$1,234.50". These carry no currency of their own, so
+    /// the text names none; the system style would write "MX$" on a phone that is not in Mexico.
+    var asMoney: String { CommonFormatting.currencyMXN(self) }
+}

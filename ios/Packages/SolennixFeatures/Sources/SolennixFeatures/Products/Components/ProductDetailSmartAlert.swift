@@ -37,7 +37,7 @@ struct ProductDetailSmartAlert: View {
                 Group {
                     if isHighDemand {
                         if estimatedRevenue7Days > 0 {
-                            Text(ProductStrings.revenueMessage(estimatedRevenue7Days.formatted(.currency(code: "MXN"))))
+                            Text(ProductStrings.revenueMessage(estimatedRevenue7Days.asMoney))
                         } else {
                             Text(ProductStrings.highDemandWeek)
                         }

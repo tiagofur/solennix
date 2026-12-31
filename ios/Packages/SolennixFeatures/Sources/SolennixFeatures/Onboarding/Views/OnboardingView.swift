@@ -13,9 +13,14 @@ public struct OnboardingView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let totalPages = 4
+    private let totalPages = 2
+    private let onCreateAccount: () -> Void
 
-    public init() {}
+    /// - Parameter onCreateAccount: Called before dismissing when the user asks to
+    ///   create an account, so sign-up can open instead of the login form.
+    public init(onCreateAccount: @escaping () -> Void = {}) {
+        self.onCreateAccount = onCreateAccount
+    }
 
     // MARK: - Body
 
@@ -98,17 +103,11 @@ public struct OnboardingView: View {
 
     private var pagedTabView: some View {
         TabView(selection: $currentPage) {
-            welcomePage
+            coreFeaturesPage
                 .tag(0)
 
-            coreFeaturesPage
-                .tag(1)
-
-            appleFeaturesPage
-                .tag(2)
-
             getStartedPage
-                .tag(3)
+                .tag(1)
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
         .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: currentPage)
@@ -147,8 +146,22 @@ public struct OnboardingView: View {
                     .frame(maxWidth: sizeClass == .regular ? 440 : .infinity)
                 }
             } else {
-                PremiumButton(title: OnboardingStrings.actionStart) {
-                    completeOnboarding()
+                VStack(spacing: Spacing.sm) {
+                    PremiumButton(title: OnboardingStrings.actionCreateAccount) {
+                        onCreateAccount()
+                        completeOnboarding()
+                    }
+                    .accessibilityIdentifier("onboarding_create_account_button")
+
+                    Button {
+                        completeOnboarding()
+                    } label: {
+                        Text(OnboardingStrings.actionSignIn)
+                            .font(.headline)
+                            .foregroundStyle(SolennixColors.primary)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .accessibilityIdentifier("onboarding_sign_in_button")
                 }
                 .frame(maxWidth: sizeClass == .regular ? 440 : .infinity)
                 .padding(.horizontal, Spacing.xl)
@@ -162,15 +175,7 @@ public struct OnboardingView: View {
 
     @ViewBuilder
     private var currentPageIllustration: some View {
-        let iconName: String = {
-            switch currentPage {
-            case 0: return "sparkles.rectangle.stack"
-            case 1: return "rectangle.stack.fill"
-            case 2: return "iphone"
-            case 3: return "arrow.right.circle.fill"
-            default: return "sparkles.rectangle.stack"
-            }
-        }()
+        let iconName = currentPage == 0 ? "rectangle.stack.fill" : "doc.text.fill"
 
         VStack {
             Spacer()
@@ -186,40 +191,14 @@ public struct OnboardingView: View {
     @ViewBuilder
     private var currentPageText: some View {
         Group {
-            switch currentPage {
-            case 0:
-                iPadTextContent(
-                    title: OnboardingStrings.welcomeTitle,
-                    description: OnboardingStrings.welcomeDescription
-                )
-            case 1:
-                iPadTextContent(
-                    title: OnboardingStrings.coreFeaturesTitle,
-                    features: [
-                        OnboardingStrings.coreFeaturesItem1,
-                        OnboardingStrings.coreFeaturesItem2,
-                        OnboardingStrings.coreFeaturesItem3,
-                        OnboardingStrings.coreFeaturesItem4
-                    ]
-                )
-            case 2:
-                iPadTextContent(
-                    title: OnboardingStrings.appleFeaturesTitle,
-                    features: [
-                        OnboardingStrings.appleFeaturesItem1,
-                        OnboardingStrings.appleFeaturesItem2,
-                        OnboardingStrings.appleFeaturesItem3,
-                        OnboardingStrings.appleFeaturesItem4,
-                        OnboardingStrings.appleFeaturesItem5
-                    ]
-                )
-            case 3:
+            if currentPage == 0 {
+                iPadTextContent(title: OnboardingStrings.coreFeaturesTitle, features: coreFeatures)
+            } else {
                 iPadTextContent(
                     title: OnboardingStrings.getStartedTitle,
-                    description: OnboardingStrings.getStartedDescription
+                    description: OnboardingStrings.getStartedDescription,
+                    features: getStartedSteps
                 )
-            default:
-                EmptyView()
             }
         }
         .animation(.easeInOut(duration: 0.3), value: currentPage)
@@ -264,46 +243,37 @@ public struct OnboardingView: View {
 
     // MARK: - Pages
 
-    private var welcomePage: some View {
-        OnboardingPageView(
-            iconName: "sparkles.rectangle.stack",
-            title: OnboardingStrings.welcomeTitle,
-            description: OnboardingStrings.welcomeDescription
-        )
+    private var coreFeatures: [String] {
+        [
+            OnboardingStrings.coreFeaturesItem1,
+            OnboardingStrings.coreFeaturesItem2,
+            OnboardingStrings.coreFeaturesItem3,
+            OnboardingStrings.coreFeaturesItem4
+        ]
+    }
+
+    private var getStartedSteps: [String] {
+        [
+            OnboardingStrings.getStartedItem1,
+            OnboardingStrings.getStartedItem2,
+            OnboardingStrings.getStartedItem3
+        ]
     }
 
     private var coreFeaturesPage: some View {
         OnboardingPageView(
             iconName: "rectangle.stack.fill",
             title: OnboardingStrings.coreFeaturesTitle,
-            features: [
-                OnboardingStrings.coreFeaturesItem1,
-                OnboardingStrings.coreFeaturesItem2,
-                OnboardingStrings.coreFeaturesItem3,
-                OnboardingStrings.coreFeaturesItem4
-            ]
-        )
-    }
-
-    private var appleFeaturesPage: some View {
-        OnboardingPageView(
-            iconName: "iphone",
-            title: OnboardingStrings.appleFeaturesTitle,
-            features: [
-                OnboardingStrings.appleFeaturesItem1,
-                OnboardingStrings.appleFeaturesItem2,
-                OnboardingStrings.appleFeaturesItem3,
-                OnboardingStrings.appleFeaturesItem4,
-                OnboardingStrings.appleFeaturesItem5
-            ]
+            features: coreFeatures
         )
     }
 
     private var getStartedPage: some View {
         OnboardingPageView(
-            iconName: "arrow.right.circle.fill",
+            iconName: "doc.text.fill",
             title: OnboardingStrings.getStartedTitle,
-            description: OnboardingStrings.getStartedDescription
+            description: OnboardingStrings.getStartedDescription,
+            features: getStartedSteps
         )
     }
 

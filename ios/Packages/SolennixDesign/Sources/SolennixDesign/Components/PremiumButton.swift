@@ -7,7 +7,7 @@ import SwiftUI
 public struct PremiumButton: View {
 
     public enum Style {
-        /// primaryLight background + primaryDark text + adaptiveGlass
+        /// Solid gold + navy text (≥4.9:1) + adaptiveGlass
         case primary
         /// surfaceAlt background + textSecondary + adaptiveGlass
         case secondary
@@ -72,7 +72,7 @@ public struct PremiumButton: View {
                 }
             }
             .font(.subheadline)
-            .fontWeight(.medium)
+            .fontWeight(.semibold)
             .foregroundStyle(labelColor)
             .frame(maxWidth: fullWidth ? .infinity : nil)
             .padding(.horizontal, Spacing.lg)
@@ -89,21 +89,21 @@ public struct PremiumButton: View {
 
     private var backgroundColor: Color {
         switch style {
-        case .primary: SolennixColors.primaryLight
+        case .primary: SolennixColors.primary
         case .secondary: SolennixColors.surfaceAlt
         }
     }
 
     private var labelColor: Color {
         switch style {
-        case .primary: SolennixColors.primaryDark
+        case .primary: SolennixColors.onPrimary
         case .secondary: SolennixColors.textSecondary
         }
     }
 
     private var loadingTintColor: Color {
         switch style {
-        case .primary: SolennixColors.primaryDark
+        case .primary: SolennixColors.onPrimary
         case .secondary: SolennixColors.textSecondary
         }
     }

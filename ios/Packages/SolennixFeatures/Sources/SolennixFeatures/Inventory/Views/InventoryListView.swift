@@ -279,7 +279,7 @@ public struct InventoryListView: View {
 
                     // Next to the stock, so the name keeps the full width.
                     if let cost = item.unitCost, cost > 0 {
-                        Text(cost.formatted(.currency(code: "MXN")))
+                        Text(cost.asMoney)
                             .font(.caption)
                             .lineLimit(1)
                             .fixedSize()
@@ -559,7 +559,7 @@ public struct InventoryListView: View {
             parts.append(InventoryStrings.stockLow)
         }
         if let cost = item.unitCost, cost > 0 {
-            parts.append(cost.formatted(.currency(code: "MXN")))
+            parts.append(cost.asMoney)
         }
         return parts.joined(separator: ", ")
     }
@@ -759,7 +759,7 @@ struct InventoryRowContent: View {
                     Spacer()
                 }
                 if let cost = item.unitCost, cost > 0 {
-                    Text(cost.formatted(.currency(code: "MXN")))
+                    Text(cost.asMoney)
                         .font(.caption)
                         .foregroundStyle(SolennixColors.textSecondary)
                 }
@@ -782,7 +782,7 @@ struct InventoryRowContent: View {
                 .layoutPriority(1) // or the spacer takes half of the free width
                 Spacer(minLength: 0)
                 if let cost = item.unitCost, cost > 0 {
-                    Text(cost.formatted(.currency(code: "MXN")))
+                    Text(cost.asMoney)
                         .font(.caption)
                         .foregroundStyle(SolennixColors.textSecondary)
                         .fixedSize()

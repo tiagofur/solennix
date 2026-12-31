@@ -553,7 +553,7 @@ class EventFormViewModel @Inject constructor(
             try {
                 val event = eventRepository.getEvent(id)
                     ?: throw IllegalStateException(
-                        "El evento no existe o fue eliminado. Tirá abajo para actualizar " +
+                        "El evento no existe o fue eliminado. Jala abajo para actualizar " +
                             "desde el servidor."
                     )
 
@@ -671,7 +671,7 @@ class EventFormViewModel @Inject constructor(
                 listsAfterLoading = currentLists()
             } catch (e: Exception) {
                 loadError = e.message
-                    ?: "No se pudo cargar el evento. Verificá tu conexión y reintentá."
+                    ?: "No se pudo cargar el evento. Verifica tu conexión y reintenta."
             } finally {
                 isLoadingEvent = false
             }

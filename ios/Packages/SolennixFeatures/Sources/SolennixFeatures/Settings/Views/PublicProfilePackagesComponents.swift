@@ -157,7 +157,7 @@ private struct PublicProfilePackageRow: View {
                     .foregroundStyle(SolennixColors.text)
                     .lineLimit(1)
                 if let price = pkg.fromPrice {
-                    Text(price.formatted(.currency(code: "MXN")))
+                    Text(price.asMoney)
                         .font(.caption)
                         .foregroundStyle(SolennixColors.primary)
                 }

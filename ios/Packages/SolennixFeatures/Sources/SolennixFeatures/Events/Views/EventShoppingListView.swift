@@ -127,7 +127,7 @@ public struct EventShoppingListView: View {
                             color: toBuyCount == 0 ? SolennixColors.success : SolennixColors.error
                         )
                         statBadge(
-                            value: totalCost.asMXN,
+                            value: totalCost.asMoney,
                             label: tr("events.shopping.stat_estimated_cost", "Costo Est."),
                             color: SolennixColors.warning
                         )
@@ -171,7 +171,7 @@ public struct EventShoppingListView: View {
 
                                 Spacer()
 
-                                Text((supply.quantity * supply.unitCost).asMXN)
+                                Text((supply.quantity * supply.unitCost).asMoney)
                                     .font(.body)
                                     .fontWeight(.bold)
                                     .foregroundStyle(SolennixColors.warning)

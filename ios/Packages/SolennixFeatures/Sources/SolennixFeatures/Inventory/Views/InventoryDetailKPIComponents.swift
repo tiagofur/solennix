@@ -19,10 +19,10 @@ struct InventoryKPISection: View {
                 iconColor: SolennixColors.primary,
                 label: InventoryStrings.unitCost,
                 value: (item.unitCost ?? 0) > 0
-                    ? (item.unitCost ?? 0).formatted(.currency(code: "MXN"))
+                    ? (item.unitCost ?? 0).asMoney
                     : "—",
                 subtitle: InventoryStrings.perUnit(item.unit),
-                a11yLabel: "\(InventoryStrings.unitCost): \((item.unitCost ?? 0) > 0 ? (item.unitCost ?? 0).formatted(.currency(code: "MXN")) : "—")"
+                a11yLabel: "\(InventoryStrings.unitCost): \((item.unitCost ?? 0) > 0 ? (item.unitCost ?? 0).asMoney : "—")"
             )
 
             Rectangle()
@@ -34,10 +34,10 @@ struct InventoryKPISection: View {
                 iconColor: SolennixColors.primary,
                 label: InventoryStrings.stockValue,
                 value: item.unitCost != nil
-                    ? stockValue.formatted(.currency(code: "MXN"))
+                    ? stockValue.asMoney
                     : "—",
                 subtitle: InventoryStrings.totalValue,
-                a11yLabel: "\(InventoryStrings.stockValue): \(item.unitCost != nil ? stockValue.formatted(.currency(code: "MXN")) : "—")"
+                a11yLabel: "\(InventoryStrings.stockValue): \(item.unitCost != nil ? stockValue.asMoney : "—")"
             )
         }
         .solennixRow()

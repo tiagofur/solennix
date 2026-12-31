@@ -103,7 +103,7 @@ class SearchViewModel @Inject constructor(
                             logger.e(TAG, "Search error", e)
                             _searchResult.value = _searchResult.value.copy(
                                 isLoading = false,
-                                error = "Error al buscar. Intentá de nuevo."
+                                error = "Error al buscar. Intenta de nuevo."
                             )
                         }
                     }
