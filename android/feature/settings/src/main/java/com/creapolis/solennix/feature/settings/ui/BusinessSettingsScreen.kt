@@ -352,17 +352,40 @@ fun BusinessSettingsScreen(
                                         )
                                     )
                                 }
+                                Text(
+                                    text = stringResource(R.string.settings_business_show_pdfs_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SolennixTheme.colors.secondaryText
+                                )
+
+                                Spacer(modifier = Modifier.height(16.dp))
+
+                                Text(
+                                    text = stringResource(R.string.settings_business_document_language),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = SolennixTheme.colors.primaryText
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                val documentLanguages = listOf("es" to "Español", "en" to "English")
+                                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                                    documentLanguages.forEachIndexed { index, (code, name) ->
+                                        SegmentedButton(
+                                            selected = viewModel.documentLanguage == code,
+                                            onClick = { viewModel.documentLanguage = code },
+                                            shape = SegmentedButtonDefaults.itemShape(index, documentLanguages.size)
+                                        ) {
+                                            Text(name)
+                                        }
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = stringResource(R.string.settings_business_document_language_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SolennixTheme.colors.secondaryText
+                                )
                             }
                         }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Text(
-                            text = stringResource(R.string.settings_business_show_pdfs_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = SolennixTheme.colors.secondaryText,
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        )
                     }
                     },
                     right = {

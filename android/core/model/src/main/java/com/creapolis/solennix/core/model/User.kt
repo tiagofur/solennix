@@ -32,10 +32,16 @@ data class User(
     @SerialName("created_at") val createdAt: String = "",
     @SerialName("updated_at") val updatedAt: String = "",
     @SerialName("default_currency") val defaultCurrency: String? = "MXN",
+    /** Language of the PDFs for clients ("es" | "en"). Null until the user chooses. */
+    @SerialName("document_language") val documentLanguage: String? = null,
     /** Opt-in public profile URL segment (`/u/{publicSlug}`). */
     @SerialName("public_slug") val publicSlug: String? = null
 ) {
     val defaultCurrencyCode: String get() = defaultCurrency ?: "MXN"
+
+    /** The language the PDFs come out in: the chosen one or, before choosing, the account's. */
+    val documentLanguageCode: String
+        get() = if ((documentLanguage ?: preferredLanguage) == "en") "en" else "es"
 }
 
 /**

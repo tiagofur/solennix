@@ -240,6 +240,16 @@ export const Settings: React.FC = () => {
     }
   };
 
+  const handleDocumentLanguage = async (value: "es" | "en") => {
+    try {
+      await updateProfile({ document_language: value });
+      addToast(t("settings:messages.document_language_updated"), "success");
+    } catch (error) {
+      logError("Error updating document language", error);
+      addToast(t("settings:messages.document_language_error"), "error");
+    }
+  };
+
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -808,6 +818,23 @@ export const Settings: React.FC = () => {
                       )}
                     />
                   </button>
+                </div>
+                <div className="flex items-center justify-between gap-4 p-4 bg-surface-alt/50 rounded-2xl border border-border">
+                  <div>
+                    <label htmlFor="document-language" className="font-bold text-text">
+                      {t("settings:business.document_language")}
+                    </label>
+                    <p className="text-xs text-text-secondary mt-0.5">{t("settings:business.document_language_desc")}</p>
+                  </div>
+                  <select
+                    id="document-language"
+                    value={profile?.document_language ?? (profile?.preferred_language === "en" ? "en" : "es")}
+                    onChange={(e) => handleDocumentLanguage(e.target.value as "es" | "en")}
+                    className="bg-surface-alt text-text font-bold text-sm px-4 py-2 rounded-xl border border-border focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                  >
+                    <option value="es">Español</option>
+                    <option value="en">English</option>
+                  </select>
                 </div>
               </div>
 

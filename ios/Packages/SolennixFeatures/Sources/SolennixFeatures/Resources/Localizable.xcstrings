@@ -21682,6 +21682,38 @@
         }
       }
     },
+    "settings.business.document_language" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Document language"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idioma de los documentos"
+          }
+        }
+      }
+    },
+    "settings.business.document_language_hint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language of the PDFs for your clients. It does not change the app language."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idioma de los PDF para tus clientes. No cambia el idioma de la app."
+          }
+        }
+      }
+    },
     "settings.business.identity_section" : {
       "localizations" : {
         "en" : {

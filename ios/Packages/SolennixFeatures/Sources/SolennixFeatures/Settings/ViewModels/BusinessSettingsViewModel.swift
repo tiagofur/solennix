@@ -12,6 +12,8 @@ private struct BusinessInfoBody: Encodable {
     let businessName: String
     let showBusinessNameInPdf: Bool
     let brandColor: String
+    /// Sent only when the user changes it.
+    let documentLanguage: String?
 }
 
 private struct ContractDefaultsBody: Encodable {
@@ -79,6 +81,8 @@ public final class BusinessSettingsViewModel {
     public var businessName: String = ""
     public var showBusinessNameInPdf: Bool = true
     public var brandColor: Color = SolennixColors.primary
+    public var documentLanguage: String = "es"
+    private var savedDocumentLanguage: String = "es"
 
     // Contract defaults
     public var depositPercent: Double = 50
@@ -136,6 +140,8 @@ public final class BusinessSettingsViewModel {
         showBusinessNameInPdf = user.showBusinessNameInPdf ?? true
         logoUrl = user.logoUrl
         coverUrl = user.coverUrl
+        documentLanguage = user.documentLanguageCode
+        savedDocumentLanguage = documentLanguage
         depositPercent = user.defaultDepositPercent ?? 50
         cancellationDays = user.defaultCancellationDays ?? 7
         refundPercent = user.defaultRefundPercent ?? 50
@@ -163,9 +169,13 @@ public final class BusinessSettingsViewModel {
             let body = BusinessInfoBody(
                 businessName: businessName.trimmingCharacters(in: .whitespacesAndNewlines),
                 showBusinessNameInPdf: showBusinessNameInPdf,
-                brandColor: brandColor.toHex() ?? "#C4A265"
+                brandColor: brandColor.toHex() ?? "#C4A265",
+                documentLanguage: documentLanguage == savedDocumentLanguage ? nil : documentLanguage
             )
-            user = try await apiClient.put(Endpoint.updateProfile, body: body)
+            let updated: User = try await apiClient.put(Endpoint.updateProfile, body: body)
+            user = updated
+            documentLanguage = updated.documentLanguageCode
+            savedDocumentLanguage = documentLanguage
             isSaving = false
             return true
         } catch {

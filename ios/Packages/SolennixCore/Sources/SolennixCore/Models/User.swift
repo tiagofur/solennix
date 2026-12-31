@@ -57,6 +57,8 @@ public struct User: Codable, Identifiable, Sendable, Hashable {
     public let createdAt: String
     public let updatedAt: String
     public var defaultCurrency: String?
+    /// Language of the PDFs for clients ("es" | "en"). Nil until the user chooses.
+    public var documentLanguage: String?
     /// Opt-in public profile URL segment (`/u/{publicSlug}`).
     public var publicSlug: String?
 
@@ -91,6 +93,7 @@ public struct User: Codable, Identifiable, Sendable, Hashable {
         createdAt: String,
         updatedAt: String,
         defaultCurrency: String? = "MXN",
+        documentLanguage: String? = nil,
         publicSlug: String? = nil
     ) {
         self.id = id
@@ -121,6 +124,12 @@ public struct User: Codable, Identifiable, Sendable, Hashable {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.defaultCurrency = defaultCurrency ?? "MXN"
+        self.documentLanguage = documentLanguage
         self.publicSlug = publicSlug
+    }
+
+    /// The language the PDFs come out in: the chosen one or, before choosing, the account's.
+    public var documentLanguageCode: String {
+        (documentLanguage ?? preferredLanguage) == "en" ? "en" : "es"
     }
 }

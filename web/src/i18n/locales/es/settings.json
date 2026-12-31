@@ -127,6 +127,8 @@
     "pdf_settings": "PDFs",
     "show_name_pdf": "Mostrar nombre en PDFs",
     "show_name_pdf_desc": "Incluye el nombre de tu negocio en presupuestos y contratos",
+    "document_language": "Idioma de los documentos",
+    "document_language_desc": "Idioma de los PDF para tus clientes. No cambia el idioma de la app.",
     "brand_color": "Color de Marca",
     "brand_color_help": "Este color se aplicará automáticamente a tus presupuestos y contratos en PDF."
   },
@@ -208,6 +210,8 @@
   },
   "messages": {
     "language_updated": "Idioma actualizado correctamente",
+    "document_language_updated": "Idioma de los documentos actualizado correctamente",
+    "document_language_error": "No se pudo cambiar el idioma de los documentos. Intenta de nuevo.",
     "currency_updated": "Moneda por defecto actualizada correctamente"
   }
 }

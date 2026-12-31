@@ -597,4 +597,39 @@ describe('Settings', () => {
 
     expect(screen.getByText('Plan Actual')).toBeInTheDocument();
   });
+
+  // --- Document language ---
+
+  it('shows the chosen document language, or the account language before choosing', () => {
+    mockUser = { ...mockUser, preferred_language: 'en', document_language: 'es' };
+    const { unmount } = renderSettings();
+    clickTab('negocio');
+    expect(screen.getByLabelText('Idioma de los documentos')).toHaveValue('es');
+    unmount();
+
+    mockUser = { ...mockUser, document_language: null };
+    renderSettings();
+    clickTab('negocio');
+    expect(screen.getByLabelText('Idioma de los documentos')).toHaveValue('en');
+  });
+
+  it('saves only the document language', async () => {
+    renderSettings();
+    clickTab('negocio');
+    fireEvent.change(screen.getByLabelText('Idioma de los documentos'), { target: { value: 'en' } });
+
+    await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledWith({ document_language: 'en' }));
+    expect(mockAddToast).toHaveBeenCalledWith('Idioma de los documentos actualizado correctamente', 'success');
+  });
+
+  it('tells the user when the document language could not be saved', async () => {
+    mockUpdateProfile.mockRejectedValueOnce(new Error('fail'));
+    renderSettings();
+    clickTab('negocio');
+    fireEvent.change(screen.getByLabelText('Idioma de los documentos'), { target: { value: 'en' } });
+
+    await waitFor(() =>
+      expect(mockAddToast).toHaveBeenCalledWith(expect.stringContaining('No se pudo cambiar'), 'error'),
+    );
+  });
 });

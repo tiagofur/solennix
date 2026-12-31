@@ -16,6 +16,7 @@ public struct BusinessSettingsView: View {
     @State private var initialBusinessName: String = ""
     @State private var initialShowInPdf: Bool = true
     @State private var initialBrandColor: Color = SolennixColors.primary
+    @State private var initialDocumentLanguage: String = "es"
     @State private var showDiscardConfirm = false
     @State private var showPricingSheet = false
     @Environment(AuthManager.self) private var authManager
@@ -25,6 +26,7 @@ public struct BusinessSettingsView: View {
         viewModel.businessName != initialBusinessName
             || viewModel.showBusinessNameInPdf != initialShowInPdf
             || viewModel.brandColor != initialBrandColor
+            || viewModel.documentLanguage != initialDocumentLanguage
     }
 
     public init(apiClient: APIClient) {
@@ -97,6 +99,7 @@ public struct BusinessSettingsView: View {
             initialBusinessName = viewModel.businessName
             initialShowInPdf = viewModel.showBusinessNameInPdf
             initialBrandColor = viewModel.brandColor
+            initialDocumentLanguage = viewModel.documentLanguage
         }
         .viewScopedTask(scoped: $scoped)
     }
@@ -289,6 +292,13 @@ public struct BusinessSettingsView: View {
                         TextField(tr("settings.business.name_label", "Nombre del negocio"), text: $viewModel.businessName)
                         Toggle(tr("settings.business.show_in_pdfs", "Mostrar en PDFs"), isOn: $viewModel.showBusinessNameInPdf)
                         Text(tr("settings.business.show_in_pdfs_hint", "Si activas esta opción, tu nombre comercial aparecerá en los documentos en lugar de tu nombre personal."))
+                            .font(.caption)
+                            .foregroundStyle(SolennixColors.textTertiary)
+                        Picker(tr("settings.business.document_language", "Idioma de los documentos"), selection: $viewModel.documentLanguage) {
+                            Text(verbatim: "Español").tag("es")
+                            Text(verbatim: "English").tag("en")
+                        }
+                        Text(tr("settings.business.document_language_hint", "Idioma de los PDF para tus clientes. No cambia el idioma de la app."))
                             .font(.caption)
                             .foregroundStyle(SolennixColors.textTertiary)
                     }
