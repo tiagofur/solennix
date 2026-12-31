@@ -85,4 +85,76 @@ final class BusinessSettingsViewModelTests: XCTestCase {
         vm.user = makeUser(plan: .premium)
         XCTAssertTrue(vm.canCustomizeContractTemplate)
     }
+
+    // MARK: - Document language
+
+    func testDocumentLanguageFollowsTheAccountUntilChosen() {
+        func user(_ preferred: String?, _ document: String?) -> User {
+            var user = makeUser(plan: .basic)
+            user.preferredLanguage = preferred
+            user.documentLanguage = document
+            return user
+        }
+        XCTAssertEqual(user("en", nil).documentLanguageCode, "en")
+        XCTAssertEqual(user("fr", nil).documentLanguageCode, "es")
+        XCTAssertEqual(user(nil, nil).documentLanguageCode, "es")
+        XCTAssertEqual(user("en", "es").documentLanguageCode, "es")
+        XCTAssertEqual(user("es", "en").documentLanguageCode, "en")
+    }
+
+    @MainActor
+    func testDocumentLanguageIsSentOnlyWhenItChanges() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [SettingsStubURLProtocol.self]
+        SettingsStubURLProtocol.lastBody = nil
+        let vm = BusinessSettingsViewModel(apiClient: APIClient(keychainHelper: MockKeychain(), session: URLSession(configuration: configuration)))
+        await vm.loadUser()
+        XCTAssertEqual(vm.documentLanguage, "en")
+
+        let savedUnchanged = await vm.saveBusinessSettings()
+        XCTAssertTrue(savedUnchanged)
+        XCTAssertNil(try sentBody()["document_language"])
+
+        vm.documentLanguage = "es"
+        let savedChange = await vm.saveBusinessSettings()
+        XCTAssertTrue(savedChange)
+        XCTAssertEqual(try sentBody()["document_language"] as? String, "es")
+    }
+
+    private func sentBody() throws -> [String: Any] {
+        let data = try XCTUnwrap(SettingsStubURLProtocol.lastBody)
+        return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    }
+}
+
+/// Answers with an account in English that has not chosen a document language.
+private final class SettingsStubURLProtocol: URLProtocol, @unchecked Sendable {
+    nonisolated(unsafe) static var lastBody: Data?
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        if let stream = request.httpBodyStream {
+            var data = Data()
+            var buffer = [UInt8](repeating: 0, count: 4096)
+            stream.open()
+            while case let count = stream.read(&buffer, maxLength: buffer.count), count > 0 {
+                data.append(contentsOf: buffer[0..<count])
+            }
+            stream.close()
+            Self.lastBody = data
+        }
+        guard let url = request.url,
+              let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "application/json"])
+        else { return }
+        let user = """
+        {"id":"u1","email":"a@test.dev","name":"Ana","plan":"basic","preferred_language":"en","document_language":null,
+         "created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"}
+        """
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(user.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
 }

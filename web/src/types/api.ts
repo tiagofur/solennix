@@ -2765,6 +2765,11 @@ export interface components {
             preferred_language: string;
             /** @default MXN */
             default_currency: string;
+            /**
+             * @description Language of the PDFs for clients. Null until the user chooses; the PDFs then follow preferred_language.
+             * @enum {string|null}
+             */
+            document_language?: "es" | "en" | null;
             /** Format: date-time */
             plan_expires_at?: string | null;
             /** @description Opt-in share handle for the public professional profile (/u/:slug) */
@@ -2850,6 +2855,11 @@ export interface components {
             push_enabled?: boolean | null;
             push_event_reminder?: boolean | null;
             push_payment_received?: boolean | null;
+            /**
+             * @description Language of the PDFs for clients. Omit it to keep the current value.
+             * @enum {string}
+             */
+            document_language?: "es" | "en";
             new_password?: string;
         };
         MessageResponse: {

@@ -245,6 +245,8 @@
     <string name="settings_business_name_label">Nombre del negocio</string>
     <string name="settings_business_show_pdfs">Mostrar en PDFs</string>
     <string name="settings_business_show_pdfs_hint">Si activás esta opción, tu nombre comercial aparecerá en los documentos en lugar de tu nombre personal.</string>
+    <string name="settings_business_document_language">Idioma de los documentos</string>
+    <string name="settings_business_document_language_hint">Idioma de los PDF para tus clientes. No cambia el idioma de la app.</string>
     <string name="settings_business_identity_section">Identidad visual</string>
     <string name="settings_business_brand_color">Color de marca</string>
     <string name="settings_business_brand_color_hint">Este color se usa como acento en los documentos PDF que generes.</string>

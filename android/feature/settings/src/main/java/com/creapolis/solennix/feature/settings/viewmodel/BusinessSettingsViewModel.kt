@@ -24,10 +24,12 @@ import kotlinx.serialization.Serializable
 import javax.inject.Inject
 
 @Serializable
-private data class BusinessSettingsPayload(
+internal data class BusinessSettingsPayload(
     @SerialName("business_name") val businessName: String,
     @SerialName("show_business_name_in_pdf") val showBusinessNameInPdf: Boolean,
-    @SerialName("brand_color") val brandColor: String
+    @SerialName("brand_color") val brandColor: String,
+    /** Sent only when the user changes it. */
+    @SerialName("document_language") val documentLanguage: String? = null
 )
 
 @HiltViewModel
@@ -42,6 +44,8 @@ class BusinessSettingsViewModel @Inject constructor(
     var logoUrl by mutableStateOf<String?>(null)
     var coverUrl by mutableStateOf<String?>(null)
     var brandColor by mutableStateOf("#007AFF")
+    var documentLanguage by mutableStateOf("es")
+    private var savedDocumentLanguage = "es"
 
     var isLoading by mutableStateOf(true)
     var isSaving by mutableStateOf(false)
@@ -81,6 +85,8 @@ class BusinessSettingsViewModel @Inject constructor(
         logoUrl = user.logoUrl
         coverUrl = user.coverUrl
         brandColor = user.brandColor ?: "#007AFF"
+        savedDocumentLanguage = user.documentLanguageCode
+        documentLanguage = savedDocumentLanguage
     }
 
     fun saveBusinessSettings() {
@@ -91,10 +97,12 @@ class BusinessSettingsViewModel @Inject constructor(
                 val payload = BusinessSettingsPayload(
                     businessName = businessName.trim(),
                     showBusinessNameInPdf = showBusinessNameInPdf,
-                    brandColor = brandColor
+                    brandColor = brandColor,
+                    documentLanguage = documentLanguage.takeIf { it != savedDocumentLanguage }
                 )
                 val updatedUser: User = apiService.put(Endpoints.UPDATE_PROFILE, payload)
                 authManager.storeUser(updatedUser)
+                savedDocumentLanguage = updatedUser.documentLanguageCode
                 saveSuccess = true
             } catch (e: Exception) {
                 errorMessage = context.getString(R.string.settings_error_save, e.message ?: e.javaClass.simpleName)

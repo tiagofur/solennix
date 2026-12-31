@@ -127,6 +127,8 @@
     "pdf_settings": "PDFs",
     "show_name_pdf": "Show name in PDFs",
     "show_name_pdf_desc": "Include your business name in quotes and contracts",
+    "document_language": "Document language",
+    "document_language_desc": "Language of the PDFs for your clients. It does not change the app language.",
     "brand_color": "Brand Color",
     "brand_color_help": "This color will be automatically applied to your PDF quotes and contracts."
   },
@@ -208,6 +210,8 @@
   },
   "messages": {
     "language_updated": "Language updated successfully",
+    "document_language_updated": "Document language updated successfully",
+    "document_language_error": "Could not change the document language. Try again.",
     "currency_updated": "Default currency updated successfully"
   }
 }
