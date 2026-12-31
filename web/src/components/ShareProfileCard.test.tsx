@@ -100,7 +100,7 @@ describe("ShareProfileCard", () => {
     await waitFor(() => {
       expect(screen.getByTestId("share-profile-card")).toBeInTheDocument();
     });
-    expect(screen.getByText(/compartís tu perfil|share your profile/i)).toBeInTheDocument();
+    expect(screen.getByText(/compartes tu perfil|share your profile/i)).toBeInTheDocument();
   });
 
   it("builds the correct profile URL", async () => {

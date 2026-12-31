@@ -1,7 +1,7 @@
 {
   "name": "Solennix — Gestión de Eventos",
   "short_name": "Solennix",
-  "description": "Encontrá proveedores para tu evento y gestioná tu negocio de eventos. Cotizaciones, inventario y pagos.",
+  "description": "Encuentra proveedores para tu evento y gestiona tu negocio de eventos. Cotizaciones, inventario y pagos.",
   "lang": "es",
   "start_url": "/dashboard",
   "scope": "/",

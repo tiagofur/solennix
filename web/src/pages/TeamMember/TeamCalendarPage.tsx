@@ -203,7 +203,7 @@ export const TeamCalendarPage: React.FC = () => {
               {t('team.calendar_title', { defaultValue: 'Calendario de trabajo' })}
             </h1>
             <p className="text-sm text-text-secondary">
-              {t('team.calendar_subtitle', { defaultValue: 'Usá un calendario real para planear tu carga de trabajo.' })}
+              {t('team.calendar_subtitle', { defaultValue: 'Usa un calendario real para planear tu carga de trabajo.' })}
             </p>
             <TeamMemberPortalNav />
           </header>
@@ -233,7 +233,7 @@ export const TeamCalendarPage: React.FC = () => {
             {t('team.calendar_title', { defaultValue: 'Calendario de trabajo' })}
           </h1>
           <p className="text-sm text-text-secondary">
-            {t('team.calendar_subtitle', { defaultValue: 'Usá un calendario real para planear tu carga de trabajo.' })}
+            {t('team.calendar_subtitle', { defaultValue: 'Usa un calendario real para planear tu carga de trabajo.' })}
           </p>
           <TeamMemberPortalNav />
         </header>
@@ -408,7 +408,7 @@ export const TeamCalendarPage: React.FC = () => {
                   <h2 className="text-sm font-semibold uppercase tracking-wide text-text-secondary">
                     {selectedDate
                       ? format(selectedDate, 'EEEE d MMMM yyyy', { locale: dfnsLocale })
-                      : t('team.select_day', { defaultValue: 'Seleccioná un día' })}
+                      : t('team.select_day', { defaultValue: 'Selecciona un día' })}
                   </h2>
                   {selectedDate ? (
                     <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
@@ -576,7 +576,7 @@ export const TeamCalendarPage: React.FC = () => {
                 <h2 className="text-sm font-semibold uppercase tracking-wide text-text-secondary">
                   {selectedDate
                     ? format(selectedDate, 'EEEE d MMMM yyyy', { locale: dfnsLocale })
-                    : t('team.select_day', { defaultValue: 'Seleccioná un día' })}
+                    : t('team.select_day', { defaultValue: 'Selecciona un día' })}
                 </h2>
 
                 {selectedDayAssignments.length === 0 ? (
@@ -736,7 +736,7 @@ export const TeamCalendarPage: React.FC = () => {
                   value={executionState.quick_note}
                   onChange={(e) => updateExecutionState((prev) => ({ ...prev, quick_note: e.target.value }))}
                   className="mt-2 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-text outline-none"
-                  placeholder={t('team.quick_notes_placeholder', { defaultValue: 'Anotá pendientes de ejecución...' })}
+                  placeholder={t('team.quick_notes_placeholder', { defaultValue: 'Anota pendientes de ejecución...' })}
                 />
               </div>
             </div>

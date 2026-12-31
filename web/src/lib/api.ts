@@ -231,7 +231,7 @@ class ApiClient {
 			if (response.status === 429) {
 				const retryAfter = response.headers.get("Retry-After");
 				const waitHint = retryAfter
-					? ` ${i18n.language.startsWith("es") ? "Intentá nuevamente en" : "Try again in"} ${retryAfter}.`
+					? ` ${i18n.language.startsWith("es") ? "Intenta nuevamente en" : "Try again in"} ${retryAfter}.`
 					: "";
 				throw new Error(i18n.t("common:error.too_many_requests", { waitHint }));
 			}

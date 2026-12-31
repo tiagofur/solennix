@@ -136,7 +136,7 @@
   },
   "error": {
     "generic": "Algo salió mal",
-    "unexpected": "Ocurrió un error inesperado. Podés intentar recargar la sección o volver al inicio.",
+    "unexpected": "Ocurrió un error inesperado. Puedes intentar recargar la sección o volver al inicio.",
     "technical_details": "Detalles técnicos",
     "try_again": "Intenta de nuevo",
     "not_found": "No encontrado",
@@ -144,7 +144,7 @@
     "network": "Error de conexión",
     "loading": "Error al cargar los datos.",
     "background_update": "Error al actualizar los datos. Intenta recargar la página.",
-    "too_many_requests": "Demasiadas solicitudes.{{waitHint}} Esperá un momento e intentá de nuevo.",
+    "too_many_requests": "Demasiadas solicitudes.{{waitHint}} Espera un momento e intenta de nuevo.",
     "plan_limit_reached": "Alcanzaste el límite de tu plan."
   },
   "pagination": {
@@ -345,12 +345,12 @@
     "description": "No hay información para mostrar en este momento."
   },
   "split": {
-    "select_client": "Seleccioná un cliente",
-    "select_client_hint": "Elegí un cliente de la lista para ver su detalle.",
-    "select_product": "Seleccioná un producto",
-    "select_product_hint": "Elegí un producto de la lista para ver su detalle.",
-    "select_item": "Seleccioná un insumo",
-    "select_item_hint": "Elegí un item de inventario de la lista para ver su detalle."
+    "select_client": "Selecciona un cliente",
+    "select_client_hint": "Elige un cliente de la lista para ver su detalle.",
+    "select_product": "Selecciona un producto",
+    "select_product_hint": "Elige un producto de la lista para ver su detalle.",
+    "select_item": "Selecciona un insumo",
+    "select_item_hint": "Elige un item de inventario de la lista para ver su detalle."
   },
   "upgrade_banner": {
     "limit_reached": "Límite de {{resource}} Alcanzado",
@@ -385,8 +385,8 @@
   "calendar": "Fecha",
   "team": {
     "title": "Mis asignaciones",
-    "subtitle": "Aceptá o rechazá invitaciones para participar en eventos.",
-    "empty": "Todavía no tenés asignaciones pendientes.",
+    "subtitle": "Acepta o rechaza invitaciones para participar en eventos.",
+    "empty": "Todavía no tienes asignaciones pendientes.",
     "portal_nav": "Navegación personal",
     "nav": {
       "work": "Mi jornada",
@@ -411,16 +411,16 @@
       "updated": "Actualización de asignación"
     },
     "work_title": "Mi jornada",
-    "work_subtitle": "Gestioná tu disponibilidad y responde asignaciones.",
+    "work_subtitle": "Gestiona tu disponibilidad y responde asignaciones.",
     "load_error": "No pudimos cargar tus eventos.",
     "cta_today_agenda": "Ir a agenda de hoy",
     "cta_review_assignments": "Responder asignaciones",
     "today_section_title": "Hoy",
-    "today_empty": "No tenés asignaciones para hoy.",
+    "today_empty": "No tienes asignaciones para hoy.",
     "next7_section_title": "Próximos 7 días",
     "next7_empty": "No hay asignaciones en los próximos 7 días.",
     "pending_section_title": "Pendientes por responder",
-    "pending_empty": "No tenés invitaciones pendientes.",
+    "pending_empty": "No tienes invitaciones pendientes.",
     "accept": "Aceptar",
     "decline": "Rechazar",
     "fee": "Pago",
@@ -446,7 +446,7 @@
       "reason_placeholder": "Viaje, descanso, etc.",
       "save_changes": "Guardar cambios",
       "block_dates": "Bloquear fechas",
-      "empty": "No tenés bloqueos cargados.",
+      "empty": "No tienes bloqueos cargados.",
       "edit": "Editar",
       "remove": "Eliminar"
     }

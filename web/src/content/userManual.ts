@@ -55,23 +55,23 @@ export const MANUAL_ARTICLES: ManualArticle[] = [
       title: "Qué es Solennix",
       description: "Para qué sirve la app y qué vas a lograr con ella.",
       intro:
-        "Solennix es la suite para organizadores de eventos en LATAM: clientes, catálogo, inventario, cotizaciones, contratos y pagos en un solo lugar. Dejá de pelear con WhatsApp y planillas.",
-      why: "Cuando entendés el mapa, cada pantalla deja de ser un menú y se convierte en un paso de tu operación.",
+        "Solennix es la suite para organizadores de eventos en LATAM: clientes, catálogo, inventario, cotizaciones, contratos y pagos en un solo lugar. Deja de pelear con WhatsApp y hojas de cálculo.",
+      why: "Cuando entiendes el mapa, cada pantalla deja de ser un menú y se convierte en un paso de tu operación.",
       steps: [
         {
-          text: "Pensá Solennix en este orden: Cliente → Productos e inventario → Evento → Cotización → Contrato y pagos.",
+          text: "Piensa Solennix en este orden: Cliente → Productos e inventario → Evento → Cotización → Contrato y pagos.",
           image: "que-es-solennix-1.png",
         },
         {
-          text: "Web es ideal para armar cotizaciones y finanzas en la computadora. iOS y Android sirven para chequear en el lugar del evento y capturar datos al vuelo.",
+          text: "Web es ideal para armar cotizaciones y finanzas en la computadora. iOS y Android sirven para revisar en el lugar del evento y capturar datos al vuelo.",
           callouts: {
             web: "En Web el menú principal está en la barra lateral izquierda.",
-            ios: "En iOS navegás con la barra de pestañas inferior (HIG).",
-            android: "En Android usás la navegación inferior y acciones Material.",
+            ios: "En iOS navegas con la barra de pestañas inferior (HIG).",
+            android: "En Android usas la navegación inferior y acciones Material.",
           },
         },
         {
-          text: "Los datos se sincronizan entre plataformas: creás un cliente en el celular y lo cotizás en la web.",
+          text: "Los datos se sincronizan entre plataformas: creas un cliente en el celular y lo cotizas en la web.",
         },
       ],
       tip: "El primer win no es “explorar todo el menú”: es llegar a una cotización profesional con un cliente real (o de prueba).",
@@ -112,19 +112,19 @@ export const MANUAL_ARTICLES: ManualArticle[] = [
       title: "Cuenta y acceso",
       description: "Crear tu cuenta, iniciar sesión y entrar al panel.",
       intro:
-        "Con una sola cuenta usás Web, iOS y Android. Empezá en el plan Gratis y subí de plan cuando lo necesites.",
+        "Con una sola cuenta usas Web, iOS y Android. Empieza en el plan Gratis y sube de plan cuando lo necesites.",
       steps: [
         {
-          text: "Abrí solennix.com y tocá Crear cuenta (o Iniciar sesión si ya tenés una).",
+          text: "Abre solennix.com y toca Crear cuenta (o Iniciar sesión si ya tienes una).",
           image: "cuenta-y-acceso-1.png",
           callouts: {
             web: "Desde la landing: botones de registro e inicio de sesión en el encabezado.",
-            ios: "Abrí la app desde el App Store e iniciá con el mismo correo.",
-            android: "Abrí la app desde Play Store e iniciá con el mismo correo.",
+            ios: "Abre la app desde el App Store e inicia con el mismo correo.",
+            android: "Abre la app desde Play Store e inicia con el mismo correo.",
           },
         },
         {
-          text: "Completá nombre, correo y contraseña. Confirmá el correo si te lo pedimos.",
+          text: "Completa nombre, correo y contraseña. Confirma el correo si te lo pedimos.",
           image: "cuenta-y-acceso-2.png",
         },
         {
@@ -132,7 +132,7 @@ export const MANUAL_ARTICLES: ManualArticle[] = [
           image: "cuenta-y-acceso-3.png",
         },
       ],
-      tip: "Usá el mismo correo en todas las plataformas. Si no ves datos en el celular, cerrá sesión y volvé a entrar.",
+      tip: "Usa el mismo correo en todas las plataformas. Si no ves datos en el celular, cierra sesión y vuelve a entrar.",
     },
     en: {
       title: "Account & sign-in",
@@ -171,10 +171,10 @@ export const MANUAL_ARTICLES: ManualArticle[] = [
       title: "Crear un cliente",
       description: "Alta del contacto que contratará el evento.",
       intro:
-        "Todo evento cuelga de un cliente. Guardá nombre, teléfono y notas: después vas a cotizar y cobrar sin buscar en el chat.",
+        "Todo evento cuelga de un cliente. Guarda nombre, teléfono y notas: después vas a cotizar y cobrar sin buscar en el chat.",
       steps: [
         {
-          text: "Andá a Clientes en el menú principal.",
+          text: "Ve a Clientes en el menú principal.",
           image: "crear-cliente-1.png",
           callouts: {
             web: "Barra lateral → Clientes.",
@@ -183,11 +183,11 @@ export const MANUAL_ARTICLES: ManualArticle[] = [
           },
         },
         {
-          text: "Tocá Nuevo cliente (o el botón +).",
+          text: "Toca Nuevo cliente (o el botón +).",
           image: "crear-cliente-2.png",
         },
         {
-          text: "Completá al menos nombre y un medio de contacto. Guardá.",
+          text: "Completa al menos nombre y un medio de contacto. Guarda.",
           image: "crear-cliente-3.png",
         },
         {
@@ -195,7 +195,7 @@ export const MANUAL_ARTICLES: ManualArticle[] = [
           image: "crear-cliente-4.png",
         },
       ],
-      tip: "Para practicar usá un cliente de prueba, por ejemplo “Sofía & Martín — Demo”. Después podés archivarlo o borrarlo.",
+      tip: "Para practicar usa un cliente de prueba, por ejemplo “Sofía & Martín — Demo”. Después puedes archivarlo o borrarlo.",
     },
     en: {
       title: "Create a client",
@@ -236,12 +236,12 @@ export const MANUAL_ARTICLES: ManualArticle[] = [
     screenshotsReady: { web: true, ios: true, android: true },
     es: {
       title: "Crear un producto",
-      description: "Armá el catálogo de lo que vendés y cotizás.",
+      description: "Arma el catálogo de lo que vendes y cotizas.",
       intro:
-        "Un producto es lo que ofrecés al cliente: paquete de decoración, menú, DJ, rental, etc. Sin productos, la cotización no tiene líneas que sumar.",
+        "Un producto es lo que ofreces al cliente: paquete de decoración, menú, DJ, rental, etc. Sin productos, la cotización no tiene líneas que sumar.",
       steps: [
         {
-          text: "Andá a Productos en el menú.",
+          text: "Ve a Productos en el menú.",
           image: "crear-producto-1.png",
           callouts: {
             web: "Barra lateral → Productos.",
@@ -250,19 +250,19 @@ export const MANUAL_ARTICLES: ManualArticle[] = [
           },
         },
         {
-          text: "Tocá Nuevo producto.",
+          text: "Toca Nuevo producto.",
           image: "crear-producto-2.png",
         },
         {
-          text: "Definí nombre, precio y una descripción clara (lo que el cliente va a leer en la cotización).",
+          text: "Define nombre, precio y una descripción clara (lo que el cliente va a leer en la cotización).",
           image: "crear-producto-3.png",
         },
         {
-          text: "Guardá. Ya podés sumarlo a un evento o a una cotización rápida.",
+          text: "Guarda. Ya puedes sumarlo a un evento o a una cotización rápida.",
           image: "crear-producto-4.png",
         },
       ],
-      tip: "Empezá con 1–3 productos estrella. No hace falta el catálogo completo el primer día. Las recetas (ingredientes de inventario) las podés sumar después.",
+      tip: "Empieza con 1–3 productos estrella. No hace falta el catálogo completo el primer día. Las recetas (ingredientes de inventario) las puedes sumar después.",
     },
     en: {
       title: "Create a product",
@@ -308,7 +308,7 @@ export const MANUAL_ARTICLES: ManualArticle[] = [
         "El inventario es lo físico: mesas, luces, vajilla, insumos. Te sirve para no sobrecomprometer stock y, más adelante, para recetas de productos.",
       steps: [
         {
-          text: "Andá a Inventario en el menú.",
+          text: "Ve a Inventario en el menú.",
           image: "crear-inventario-1.png",
           callouts: {
             web: "Barra lateral → Inventario.",
@@ -317,19 +317,19 @@ export const MANUAL_ARTICLES: ManualArticle[] = [
           },
         },
         {
-          text: "Tocá Nuevo ítem (equipo o insumo, según corresponda).",
+          text: "Toca Nuevo ítem (equipo o insumo, según corresponda).",
           image: "crear-inventario-2.png",
         },
         {
-          text: "Completá nombre, cantidad disponible y unidad si aplica. Guardá.",
+          text: "Completa nombre, cantidad disponible y unidad si aplica. Guarda.",
           image: "crear-inventario-3.png",
         },
         {
-          text: "Con el stock cargado, al armar eventos podés ver qué tenés disponible.",
+          text: "Con el stock cargado, al armar eventos puedes ver qué tienes disponible.",
           image: "crear-inventario-4.png",
         },
       ],
-      tip: "Producto = lo que cobrás. Inventario = lo que usás. En el onboarding alcanza con un ítem demo (por ejemplo “Sillas Tiffany × 20”).",
+      tip: "Producto = lo que cobras. Inventario = lo que usas. En el onboarding basta con un ítem demo (por ejemplo “Sillas Tiffany × 20”).",
     },
     en: {
       title: "Create an inventory item",
@@ -375,7 +375,7 @@ export const MANUAL_ARTICLES: ManualArticle[] = [
         "El evento es el “caso” del trabajo: boda, XV, corporativo. Ahí se concentran productos, extras, equipo, finanzas y checklist.",
       steps: [
         {
-          text: "Andá a Eventos y tocá Nuevo evento.",
+          text: "Ve a Eventos y toca Nuevo evento.",
           image: "crear-evento-1.png",
           callouts: {
             web: "Barra lateral → Eventos → Nuevo.",
@@ -384,11 +384,11 @@ export const MANUAL_ARTICLES: ManualArticle[] = [
           },
         },
         {
-          text: "Elegí el cliente (el que creaste antes), nombre del evento y fecha.",
+          text: "Elige el cliente (el que creaste antes), nombre del evento y fecha.",
           image: "crear-evento-2.png",
         },
         {
-          text: "Completá ubicación y tipo si los tenés. Guardá el borrador.",
+          text: "Completa ubicación y tipo si los tienes. Guarda el borrador.",
           image: "crear-evento-3.png",
         },
         {
@@ -396,7 +396,7 @@ export const MANUAL_ARTICLES: ManualArticle[] = [
           image: "crear-evento-4.png",
         },
       ],
-      tip: "Si aún no sabés la fecha exacta, usá una tentativa: lo importante es tener el contenedor ligado al cliente.",
+      tip: "Si aún no sabes la fecha exacta, usa una tentativa: lo importante es tener el contenedor ligado al cliente.",
     },
     en: {
       title: "Create an event",
@@ -437,12 +437,12 @@ export const MANUAL_ARTICLES: ManualArticle[] = [
     screenshotsReady: { web: true, ios: true, android: true },
     es: {
       title: "Armar una cotización",
-      description: "Sumá productos del catálogo y calculá el total.",
+      description: "Suma productos del catálogo y calcula el total.",
       intro:
-        "Acá se junta todo: cliente + evento + productos. La cotización es lo que le mandás al cliente para que diga “sí”.",
+        "Aquí se junta todo: cliente + evento + productos. La cotización es lo que le mandas al cliente para que diga “sí”.",
       steps: [
         {
-          text: "Abrí el evento y entrá a la sección de productos / cotización.",
+          text: "Abre el evento y entra a la sección de productos / cotización.",
           image: "armar-cotizacion-1.png",
           callouts: {
             web: "Detalle del evento → pestaña o bloque de productos y finanzas.",
@@ -451,19 +451,19 @@ export const MANUAL_ARTICLES: ManualArticle[] = [
           },
         },
         {
-          text: "Agregá uno o más productos del catálogo que creaste.",
+          text: "Agrega uno o más productos del catálogo que creaste.",
           image: "armar-cotizacion-2.png",
         },
         {
-          text: "Ajustá cantidades y precios si el paquete es a medida.",
+          text: "Ajusta cantidades y precios si el paquete es a medida.",
           image: "armar-cotizacion-3.png",
         },
         {
-          text: "Revisá el total. Si hace falta, sumá extras o notas visibles para el cliente.",
+          text: "Revisa el total. Si hace falta, suma extras o notas visibles para el cliente.",
           image: "armar-cotizacion-4.png",
         },
       ],
-      tip: "También podés usar Cotización rápida desde el menú cuando querés un PDF sin armar todo el evento todavía — ideal para el primer contacto.",
+      tip: "También puedes usar Cotización rápida desde el menú cuando quieres un PDF sin armar todo el evento todavía — ideal para el primer contacto.",
     },
     en: {
       title: "Build a quote",
@@ -506,10 +506,10 @@ export const MANUAL_ARTICLES: ManualArticle[] = [
       title: "Compartir la cotización",
       description: "PDF o enlace profesional para el cliente.",
       intro:
-        "El cierre del primer viaje: que el cliente vea algo prolijo. Eso es lo que genera confianza y recomendaciones.",
+        "El cierre del primer viaje: que el cliente vea algo bien presentado. Eso es lo que genera confianza y recomendaciones.",
       steps: [
         {
-          text: "Desde el evento o cotización rápida, generá el PDF de cotización.",
+          text: "Desde el evento o cotización rápida, genera el PDF de cotización.",
           image: "compartir-cotizacion-1.png",
           callouts: {
             web: "Botón de exportar / PDF en el flujo de cotización del evento o en Cotización rápida.",
@@ -518,15 +518,15 @@ export const MANUAL_ARTICLES: ManualArticle[] = [
           },
         },
         {
-          text: "Revisá que nombre del cliente, ítems y total se vean correctos.",
+          text: "Revisa que nombre del cliente, ítems y total se vean correctos.",
           image: "compartir-cotizacion-2.png",
         },
         {
-          text: "Enviá el PDF por el canal que uses (WhatsApp, mail) o compartí el enlace del portal si está habilitado.",
+          text: "Envía el PDF por el canal que uses (WhatsApp, correo) o comparte el enlace del portal si está habilitado.",
           image: "compartir-cotizacion-3.png",
         },
       ],
-      tip: "¡Listo el primer circuito! Después podés seguir con contrato, pagos y checklist del día del evento — eso ya es el día a día en Solennix.",
+      tip: "¡Listo el primer circuito! Después puedes seguir con contrato, pagos y checklist del día del evento — eso ya es el día a día en Solennix.",
     },
     en: {
       title: "Share the quote",
@@ -563,35 +563,35 @@ export const MANUAL_ARTICLES: ManualArticle[] = [
     screenshotsReady: { web: true, ios: true, android: true },
     es: {
       title: "Registrar un pago",
-      description: "Cobrás seña o saldo y dejás el historial claro.",
+      description: "Cobras anticipo o saldo y dejas el historial claro.",
       intro:
-        "Después de la cotización aceptada, el dinero entra por el evento: seña, cuotas o liquidación. Registrar cada pago evita discusiones y te da un panel de cobros confiable.",
+        "Después de la cotización aceptada, el dinero entra por el evento: anticipo, parcialidades o liquidación. Registrar cada pago evita discusiones y te da un panel de cobros confiable.",
       why: "Un organizador profesional no “recuerda” en WhatsApp cuánto le falta cobrar: lo ve en Solennix.",
       steps: [
         {
-          text: "Abrí el evento y entrá a Pagos y saldo (control de ingresos del evento).",
+          text: "Abre el evento y entra a Pagos y saldo (control de ingresos del evento).",
           image: "registrar-pago-1.png",
           callouts: {
-            web: "Eventos → abrí el evento → Ver pagos del evento. Ahí ves total, pagado y saldo pendiente.",
+            web: "Eventos → abre el evento → Ver pagos del evento. Ahí ves total, pagado y saldo pendiente.",
             ios: "Detalle del evento → Pagos, o acceso desde Más.",
             android: "Detalle del evento → Pagos, o acceso desde el menú inferior/Más.",
           },
         },
         {
-          text: "Tocá $ Pago (o Registrar pago), completá monto, fecha y método, y confirmá.",
+          text: "Toca $ Pago (o Registrar pago), completa monto, fecha y método, y confirma.",
           image: "registrar-pago-2.png",
           callouts: {
-            web: "En el modal podés usar el atajo SALDO para cobar el pendiente completo.",
-            ios: "Completá monto y método en el formulario de pago.",
-            android: "Completá monto y método en el formulario de pago.",
+            web: "En el modal puedes usar el atajo SALDO para cobar el pendiente completo.",
+            ios: "Completa monto y método en el formulario de pago.",
+            android: "Completa monto y método en el formulario de pago.",
           },
         },
         {
-          text: "Revisá el historial: total pagado, saldo pendiente y el avance (por ejemplo 33% completado).",
+          text: "Revisa el historial: total pagado, saldo pendiente y el avance (por ejemplo 33% completado).",
           image: "registrar-pago-3.png",
         },
       ],
-      tip: "Si el cliente te manda comprobante, anotá la referencia del transfer en la nota del pago. El menú Cobros también lista comprobantes pendientes de revisión.",
+      tip: "Si el cliente te manda comprobante, anota la referencia del transfer en la nota del pago. El menú Cobros también lista comprobantes pendientes de revisión.",
     },
     en: {
       title: "Record a payment",
@@ -634,22 +634,22 @@ export const MANUAL_ARTICLES: ManualArticle[] = [
     screenshotsReady: { web: true, ios: false, android: false },
     es: {
       title: "Portal del cliente",
-      description: "Compartí un enlace privado para que el cliente vea y pague con profesionalismo.",
+      description: "Comparte un enlace privado para que el cliente vea y pague con profesionalismo.",
       intro:
-        "El portal es la cara prolija de tu operación: el cliente ve su evento, el estado de pagos y puede subir comprobantes sin perseguirte por WhatsApp.",
+        "El portal es la cara profesional de tu operación: el cliente ve su evento, el estado de pagos y puede subir comprobantes sin perseguirte por WhatsApp.",
       why: "Es lo que más genera recomendación: se siente como una agencia, no como un chat desordenado.",
       steps: [
         {
-          text: "Abrí el resumen del evento. En la tarjeta Portal del cliente tocá Generar enlace.",
+          text: "Abre el resumen del evento. En la tarjeta Portal del cliente toca Generar enlace.",
           image: "portal-del-cliente-1.png",
           callouts: {
-            web: "Eventos → abrí el evento (resumen) → bloque Portal del cliente.",
+            web: "Eventos → abre el evento (resumen) → bloque Portal del cliente.",
             ios: "Detalle del evento → sección de enlace / portal del cliente.",
             android: "Detalle del evento → sección de enlace / portal del cliente.",
           },
         },
         {
-          text: "Copiá el enlace o compartilo por WhatsApp. Podés rotarlo o revocarlo cuando quieras por seguridad.",
+          text: "Copia el enlace o compártelo por WhatsApp. Puedes rotarlo o revocarlo cuando quieras por seguridad.",
           image: "portal-del-cliente-2.png",
           callouts: {
             web: "Botones Copiar, WhatsApp, Rotar y Revocar en la misma tarjeta.",
@@ -658,11 +658,11 @@ export const MANUAL_ARTICLES: ManualArticle[] = [
           },
         },
         {
-          text: "Abrí el enlace como lo vería tu cliente: resumen del evento, pagos y acciones disponibles.",
+          text: "Abre el enlace como lo vería tu cliente: resumen del evento, pagos y acciones disponibles.",
           image: "portal-del-cliente-3.png",
         },
       ],
-      tip: "Si sospechás que el link se filtró, usá Rotar: el enlace viejo deja de funcionar y generás uno nuevo al instante.",
+      tip: "Si sospechas que el link se filtró, usa Rotar: el enlace viejo deja de funcionar y generas uno nuevo al instante.",
     },
     en: {
       title: "Client portal",
@@ -711,7 +711,7 @@ export const MANUAL_ARTICLES: ManualArticle[] = [
       why: "El día del evento no es momento de improvisar: marcar tareas evita olvidos y alinea al equipo.",
       steps: [
         {
-          text: "Abrí el evento y tocá Ver checklist del evento en la barra de secciones.",
+          text: "Abre el evento y toca Ver checklist del evento en la barra de secciones.",
           image: "checklist-del-evento-1.png",
           callouts: {
             web: "En el resumen del evento: pestaña Checklist (muestra el % completado).",
@@ -720,15 +720,15 @@ export const MANUAL_ARTICLES: ManualArticle[] = [
           },
         },
         {
-          text: "Revisá las tareas autogeneradas. Marcá las que ya estén listas (setup, carga, montaje, etc.).",
+          text: "Revisa las tareas autogeneradas. Marca las que ya estén listas (setup, carga, montaje, etc.).",
           image: "checklist-del-evento-2.png",
         },
         {
-          text: "Seguí el avance (por ejemplo 50% completado). Si falta algo, volvé al evento y sumá productos/equipo/insumos.",
+          text: "Sigue el avance (por ejemplo 50% completado). Si falta algo, vuelve al evento y suma productos/equipo/insumos.",
           image: "checklist-del-evento-3.png",
         },
       ],
-      tip: "Si el checklist está vacío, agregá productos, equipo o extras con “incluir en checklist” en el formulario del evento.",
+      tip: "Si el checklist está vacío, agrega productos, equipo o extras con “incluir en checklist” en el formulario del evento.",
     },
     en: {
       title: "Event checklist",
@@ -832,7 +832,7 @@ export const MANUAL_UI = {
   es: {
     hubTitle: "Manual de uso",
     hubSubtitle:
-      "Aprendé Solennix paso a paso: de cero a tu primera cotización y el día a día.",
+      "Aprende Solennix paso a paso: de cero a tu primera cotización y el día a día.",
     journeyTitle: "Viaje principal",
     journeyName: "De cero a tu primera cotización",
     journeyDesc:

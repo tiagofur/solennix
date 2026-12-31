@@ -36,7 +36,7 @@ describe('TeamCalendarPage smoke', () => {
     renderPage();
     await waitFor(() => {
       expect(
-        screen.getByText('Usá un calendario real para planear tu carga de trabajo.'),
+        screen.getByText('Usa un calendario real para planear tu carga de trabajo.'),
       ).toBeInTheDocument();
     });
   });

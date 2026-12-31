@@ -78,7 +78,7 @@ describe("InboundAnalyticsPage", () => {
     });
     await waitFor(() => {
       expect(
-        screen.getByText("No pudimos cargar las métricas. Probá de nuevo."),
+        screen.getByText("No pudimos cargar las métricas. Prueba de nuevo."),
       ).toBeInTheDocument();
     });
     expect(screen.queryByText("120")).toBeNull();

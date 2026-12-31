@@ -18,8 +18,8 @@
     },
     "empty": {
       "title": "Sin colaboradores todavía",
-      "description_search": "No hay colaboradores que coincidan. Probá con otro término.",
-      "description_base": "Agregá fotógrafos, DJs, meseros, coordinadores y asignalos a tus eventos.",
+      "description_search": "No hay colaboradores que coincidan. Prueba con otro término.",
+      "description_base": "Agrega fotógrafos, DJs, meseros, coordinadores y asígnalos a tus eventos.",
       "action": "Agregar colaborador"
     },
     "success_create": "Colaborador creado exitosamente",
@@ -118,9 +118,9 @@
       "name": "Nombre",
       "name_placeholder": "María López",
       "role": "Rol",
-      "role_placeholder": "Elegí un rol…",
+      "role_placeholder": "Elige un rol…",
       "role_other": "Otro (texto libre)",
-      "role_custom_placeholder": "Escribí el rol libre",
+      "role_custom_placeholder": "Escribe el rol libre",
       "role_hint": "Rol de trabajo: lo que verá el colaborador en sus asignaciones. El acceso con login se invita aparte.",
       "phone": "Teléfono",
       "phone_placeholder": "+52 55 1234 5678",
@@ -148,7 +148,7 @@
   "teams": {
     "list": {
       "title": "Equipos",
-      "description": "Agrupá cuadrillas de colaboradores para asignarlas a un evento en un solo paso.",
+      "description": "Agrupa cuadrillas de colaboradores para asignarlas a un evento en un solo paso.",
       "new_team": "Crear equipo",
       "back": "Volver a Personal",
       "table": {
@@ -164,7 +164,7 @@
       },
       "empty": {
         "title": "Sin equipos todavía",
-        "description": "Agregá tu primera cuadrilla. Juntá fotógrafos, meseros o coordinadores y asignalos a un evento en un solo click.",
+        "description": "Agrega tu primera cuadrilla. Junta fotógrafos, meseros o coordinadores y asígnalos a un evento en un solo click.",
         "action": "Crear equipo"
       },
       "success_create": "Equipo creado exitosamente",
@@ -194,7 +194,7 @@
       },
       "members": {
         "title": "Miembros",
-        "empty": "Este equipo no tiene miembros todavía. Editalo para agregarlos.",
+        "empty": "Este equipo no tiene miembros todavía. Edítalo para agregarlos.",
         "is_lead": "Lidera el equipo",
         "view_profile": "Ver perfil"
       },
@@ -208,7 +208,7 @@
     "form": {
       "title_new": "Crear equipo",
       "title_edit": "Editar equipo",
-      "help_text": "Agrupá colaboradores en una cuadrilla para asignarla a un evento en un solo paso.",
+      "help_text": "Agrupa colaboradores en una cuadrilla para asignarla a un evento en un solo paso.",
       "fields": {
         "name": "Nombre",
         "name_placeholder": "Cuadrilla principal · Equipo fotografía",

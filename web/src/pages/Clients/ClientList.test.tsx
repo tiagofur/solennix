@@ -487,7 +487,7 @@ describe('ClientList', () => {
       renderList();
 
       await waitFor(() => {
-        expect(screen.getByText('Seleccioná un cliente')).toBeInTheDocument();
+        expect(screen.getByText('Selecciona un cliente')).toBeInTheDocument();
       });
     });
 

@@ -71,7 +71,7 @@ export function buildDirectoryDescription(input: DirectorySeoInput): string {
     return input.baseDescription;
   }
 
-  return `Encontrá profesionales de ${bits.join(" ")}. Directorio de proveedores de eventos en LATAM. Solennix facilita el contacto; el acuerdo es entre vos y el proveedor.`;
+  return `Encuentra profesionales de ${bits.join(" ")}. Directorio de proveedores de eventos en LATAM. Solennix facilita el contacto; el acuerdo es entre tú y el proveedor.`;
 }
 
 /**
