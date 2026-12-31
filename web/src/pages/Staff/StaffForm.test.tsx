@@ -160,7 +160,7 @@ describe("StaffForm", () => {
     fireEvent.change(screen.getByLabelText(/^rol$/i), {
       target: { value: "__other" },
     });
-    fireEvent.change(screen.getByPlaceholderText("Escribí el rol libre"), {
+    fireEvent.change(screen.getByPlaceholderText("Escribe el rol libre"), {
       target: { value: "Sonido" },
     });
     fireEvent.submit(container.querySelector("form")!);
@@ -181,7 +181,7 @@ describe("StaffForm", () => {
     // The select must not bounce back to the placeholder while the free-text
     // input is open with nothing typed yet (issue #1366).
     expect(roleSelect.value).toBe("__other");
-    screen.getByPlaceholderText("Escribí el rol libre");
+    screen.getByPlaceholderText("Escribe el rol libre");
   });
 
   it("loads an existing custom role into the free-text input", async () => {
@@ -189,7 +189,7 @@ describe("StaffForm", () => {
     renderAt("/staff/abc/edit");
 
     await waitFor(() => {
-      expect(screen.getByPlaceholderText("Escribí el rol libre")).toHaveValue("Sonido");
+      expect(screen.getByPlaceholderText("Escribe el rol libre")).toHaveValue("Sonido");
     });
   });
 

@@ -514,7 +514,8 @@ func (r *DashboardRepo) GetSummary(ctx context.Context, userID uuid.UUID) (*Dash
 // Events are pre-filtered to a 30-day lookback + 14-day forward window so the
 // query stays bounded. A LEFT JOIN on payments (summed per event) computes the
 // pending balance server-side; events with no payments show amount_paid = 0.
-// Results are capped at 50 — enough for the dashboard widget.
+// Events that match no category get a NULL reason and are dropped in SQL, so
+// they don't use up the 50-row cap — enough for the dashboard widget.
 func (r *DashboardRepo) GetAttention(ctx context.Context, userID uuid.UUID) ([]AttentionItem, error) {
 	query := `
 		WITH paid AS (
@@ -523,38 +524,40 @@ func (r *DashboardRepo) GetAttention(ctx context.Context, userID uuid.UUID) ([]A
 			WHERE user_id = $1
 			GROUP BY event_id
 		)
-		SELECT
-			e.id                                   AS event_id,
-			to_char(e.event_date, 'YYYY-MM-DD')    AS event_date,
-			e.service_type                         AS service_type,
-			e.status                               AS status,
-			COALESCE(c.name, '')                   AS client_name,
-			e.total_amount                         AS total_amount,
-			COALESCE(p.amount_paid, 0)             AS amount_paid,
-			(e.total_amount - COALESCE(p.amount_paid, 0)) AS pending_balance,
-			CASE
-				WHEN e.status = 'confirmed'
-				  AND e.event_date >= $2::date
-				  AND e.event_date <= $2::date + INTERVAL '7 days'
-				  AND (e.total_amount - COALESCE(p.amount_paid, 0)) > 0.01
-				THEN 'payment_due'
-				WHEN e.event_date < $2::date
-				  AND e.status IN ('quoted', 'confirmed')
-				THEN 'overdue_event'
-				WHEN e.status = 'quoted'
-				  AND e.event_date >= $2::date
-				  AND e.event_date <= $2::date + INTERVAL '14 days'
-				THEN 'quote_urgent'
-				ELSE NULL
-			END AS reason
-		FROM events e
-		LEFT JOIN clients c ON e.client_id = c.id
-		LEFT JOIN paid p ON p.event_id = e.id
-		WHERE e.user_id = $1
-		  AND e.status IN ('quoted', 'confirmed')
-		  AND e.event_date >= $2::date - INTERVAL '30 days'
-		  AND e.event_date <= $2::date + INTERVAL '14 days'
-		ORDER BY e.event_date ASC
+		SELECT * FROM (
+			SELECT
+				e.id                                   AS event_id,
+				to_char(e.event_date, 'YYYY-MM-DD')    AS event_date,
+				e.service_type                         AS service_type,
+				e.status                               AS status,
+				COALESCE(c.name, '')                   AS client_name,
+				e.total_amount                         AS total_amount,
+				COALESCE(p.amount_paid, 0)             AS amount_paid,
+				(e.total_amount - COALESCE(p.amount_paid, 0)) AS pending_balance,
+				CASE
+					WHEN e.status = 'confirmed'
+					  AND e.event_date >= $2::date
+					  AND e.event_date <= $2::date + INTERVAL '7 days'
+					  AND (e.total_amount - COALESCE(p.amount_paid, 0)) > 0.01
+					THEN 'payment_due'
+					WHEN e.event_date < $2::date
+					  AND e.status IN ('quoted', 'confirmed')
+					THEN 'overdue_event'
+					WHEN e.status = 'quoted'
+					  AND e.event_date >= $2::date
+					  AND e.event_date <= $2::date + INTERVAL '14 days'
+					THEN 'quote_urgent'
+				END AS reason
+			FROM events e
+			LEFT JOIN clients c ON e.client_id = c.id
+			LEFT JOIN paid p ON p.event_id = e.id
+			WHERE e.user_id = $1
+			  AND e.status IN ('quoted', 'confirmed')
+			  AND e.event_date >= $2::date - INTERVAL '30 days'
+			  AND e.event_date <= $2::date + INTERVAL '14 days'
+		) classified
+		WHERE reason IS NOT NULL
+		ORDER BY event_date ASC
 		LIMIT 50`
 
 	rows, err := r.pool.Query(ctx, query, userID, bizday.Today())
@@ -578,11 +581,6 @@ func (r *DashboardRepo) GetAttention(ctx context.Context, userID uuid.UUID) ([]A
 			&item.Reason,
 		); err != nil {
 			return nil, fmt.Errorf("scanning attention item: %w", err)
-		}
-		// The CASE returns NULL for non-matching rows; skip them. (The WHERE
-		// already narrows candidates, but reason is the final discriminator.)
-		if item.Reason == "" {
-			continue
 		}
 		items = append(items, item)
 	}

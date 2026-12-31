@@ -20,9 +20,9 @@
     "preview": "Ver página pública",
     "slugLengthError": "El slug debe tener entre 3 y 140 caracteres.",
     "slugFormatError": "Solo minúsculas, números y guiones (sin guiones al inicio/final).",
-    "slugRequiredOnEnable": "Definí una dirección pública (slug) antes de activar el perfil.",
-    "slugTaken": "Esa dirección ya está en uso. Probá otra.",
-    "planRequired": "Tu plan no incluye esta función. Considerá mejorar a Pro.",
+    "slugRequiredOnEnable": "Define una dirección pública (slug) antes de activar el perfil.",
+    "slugTaken": "Esa dirección ya está en uso. Prueba otra.",
+    "planRequired": "Tu plan no incluye esta función. Considera mejorar a Pro.",
     "headline": "Frase destacada",
     "location": "Ubicación",
     "city": "Ciudad",
@@ -30,7 +30,7 @@
     "country": "País",
     "serviceRadius": "Radio de servicio (km)",
     "serviceRadiusPlaceholder": "ej. 50 (vacío = sin límite)",
-    "serviceRadiusHint": "Dejá vacío o 0 para cobertura ilimitada en búsqueda cercana.",
+    "serviceRadiusHint": "Deja vacío o 0 para cobertura ilimitada en búsqueda cercana.",
     "contact": "Contacto público",
     "contactTypes": {
       "phone": "Teléfono",
@@ -54,7 +54,7 @@
     "servicesSearchPlaceholder": "Buscar servicio…",
     "servicesSelectedCount": "{{count}} seleccionados",
     "servicesNoResults": "No hay servicios que coincidan con la búsqueda.",
-    "servicesEmpty": "Todavía no hay productos activos. Creá productos en tu catálogo primero.",
+    "servicesEmpty": "Todavía no hay productos activos. Crea productos en tu catálogo primero.",
     "servicesLoadFailed": "No se pudieron cargar los servicios.",
     "servicesSave": "Guardar servicios",
     "servicesSaving": "Guardando servicios…",
@@ -62,24 +62,24 @@
     "toggleFeatured": "Destacar {{name}} en el perfil público",
     "featuredSaveFailed": "No se pudo actualizar el estado de destacado.",
     "portfolio": "Portafolio",
-    "portfolioDescription": "Elegí hasta 6 eventos pasados (con fotos) de tu catálogo. El título y la fecha vienen del evento.",
+    "portfolioDescription": "Elige hasta 6 eventos pasados (con fotos) de tu catálogo. El título y la fecha vienen del evento.",
     "portfolioProHint": "El portafolio está disponible en el plan Pro.",
     "portfolioEmpty": "Todavía no hay elementos en el portafolio.",
-    "portfolioPickEvent": "Elegí un evento",
+    "portfolioPickEvent": "Elige un evento",
     "portfolioSelectEvent": "Seleccionar evento…",
-    "portfolioPickPhoto": "Elegí una foto",
+    "portfolioPickPhoto": "Elige una foto",
     "portfolioNoCandidates": "No hay eventos completados o pasados con fotos disponibles.",
     "portfolioAdd": "Agregar al portafolio",
     "portfolioAdding": "Agregando…",
     "portfolioDelete": "Quitar",
-    "portfolioMax": "Ya tenés 6 elementos en el portafolio.",
+    "portfolioMax": "Ya tienes 6 elementos en el portafolio.",
     "portfolioLoadFailed": "No se pudo cargar el portafolio.",
     "portfolioSaveFailed": "No se pudo guardar el elemento.",
     "portfolioDeleteFailed": "No se pudo quitar el elemento.",
     "save": "Guardar",
     "saving": "Guardando…",
     "loadFailed": "No se pudo cargar el perfil público.",
-    "saveFailed": "No se pudo guardar. Intentá de nuevo."
+    "saveFailed": "No se pudo guardar. Intenta de nuevo."
   },
   "profile": {
     "title": "Perfil de Usuario",
@@ -106,7 +106,7 @@
       "error_incorrect": "La contraseña actual es incorrecta",
       "error_generic": "Error al cambiar la contraseña"
     },
-    "name_required": "Ingresá tu nombre.",
+    "name_required": "Ingresa tu nombre.",
     "name_success": "Nombre actualizado correctamente",
     "name_error": "Error al actualizar el nombre"
   },
@@ -171,15 +171,15 @@
     "provider": {
       "stripe": {
         "badge": "Suscrito vía Web",
-        "cancel": "Podés gestionar o cancelar tu suscripción desde el portal de pagos web."
+        "cancel": "Puedes gestionar o cancelar tu suscripción desde el portal de pagos web."
       },
       "apple": {
         "badge": "Suscrito vía App Store",
-        "cancel": "Tu suscripción fue realizada desde iOS. Para cancelarla, abrí Configuración > tu Apple ID > Suscripciones en tu iPhone o iPad."
+        "cancel": "Tu suscripción fue realizada desde iOS. Para cancelarla, abre Configuración > tu Apple ID > Suscripciones en tu iPhone o iPad."
       },
       "google": {
         "badge": "Suscrito vía Google Play",
-        "cancel": "Tu suscripción fue realizada desde Android. Para cancelarla, abrí Google Play Store > Pagos y suscripciones."
+        "cancel": "Tu suscripción fue realizada desde Android. Para cancelarla, abre Google Play Store > Pagos y suscripciones."
       }
     },
     "manage": "Gestionar Suscripción",

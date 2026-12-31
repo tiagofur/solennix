@@ -1,8 +1,8 @@
 {
   "title": "Planes y Precios",
   "subtitle": "Potencia tu negocio de eventos",
-  "description": "Elegí el plan que se adapte al tamaño y crecimiento de tus eventos.",
-  "trial_info": "14 días de prueba gratis en Pro y Business. Cancelás cuando quieras.",
+  "description": "Elige el plan que se adapte al tamaño y crecimiento de tus eventos.",
+  "trial_info": "14 días de prueba gratis en Pro y Business. Cancela cuando quieras.",
   "error": {
     "checkout_failed": "Hubo un error al iniciar el proceso de pago. Por favor intenta nuevamente."
   },

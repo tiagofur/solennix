@@ -2,7 +2,7 @@
   "title": "Inbound",
   "subtitle": "Visitas a tu perfil público y solicitudes de cotización",
   "period_days": "{{days}} días",
-  "error": "No pudimos cargar las métricas. Probá de nuevo.",
+  "error": "No pudimos cargar las métricas. Prueba de nuevo.",
   "kpi": {
     "views": "Visitas",
     "unique": "Visitantes únicos",
@@ -26,7 +26,7 @@
     "other": "Otro"
   },
   "upsell": {
-    "title": "Desbloqueá el funnel completo con Pro",
+    "title": "Desbloquea el funnel completo con Pro",
     "body": "En Free ves las visitas. En Pro+ ves solicitudes, respuesta, conversión y fuentes.",
     "cta": "Ver planes"
   }

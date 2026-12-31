@@ -127,7 +127,7 @@ describe('Settings', () => {
     fireEvent.click(screen.getByRole('button', { name: /guardar|save|action\.save/i }));
 
     expect(mockUpdateProfile).not.toHaveBeenCalled();
-    expect(mockAddToast).toHaveBeenCalledWith('Ingresá tu nombre.', 'error');
+    expect(mockAddToast).toHaveBeenCalledWith('Ingresa tu nombre.', 'error');
   });
 
   it('keeps help access inside settings', () => {
@@ -511,7 +511,7 @@ describe('Settings', () => {
         status: 'active',
         provider: 'stripe',
         source_badge: 'Suscrito vía Stripe',
-        cancel_instructions: 'Gestioná tu suscripción desde el portal de Stripe.',
+        cancel_instructions: 'Gestiona tu suscripción desde el portal de Stripe.',
         current_period_end: '2026-04-04T00:00:00Z',
         cancel_at_period_end: false,
       },
@@ -535,7 +535,7 @@ describe('Settings', () => {
         status: 'past_due',
         provider: 'stripe',
         source_badge: 'Suscrito vía Stripe',
-        cancel_instructions: 'Gestioná tu suscripción desde el portal de Stripe.',
+        cancel_instructions: 'Gestiona tu suscripción desde el portal de Stripe.',
         cancel_at_period_end: false,
       },
     };
@@ -557,7 +557,7 @@ describe('Settings', () => {
         status: 'active',
         provider: 'stripe',
         source_badge: 'Suscrito vía Stripe',
-        cancel_instructions: 'Gestioná tu suscripción desde el portal de Stripe.',
+        cancel_instructions: 'Gestiona tu suscripción desde el portal de Stripe.',
         current_period_end: '2026-04-04T00:00:00Z',
         cancel_at_period_end: true,
       },

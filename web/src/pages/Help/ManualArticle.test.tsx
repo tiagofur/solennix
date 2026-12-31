@@ -26,7 +26,7 @@ describe("ManualArticle", () => {
     expect(
       screen.getByRole("heading", { name: "Crear un producto" })
     ).toBeInTheDocument();
-    expect(screen.getByText(/Un producto es lo que ofrecés/i)).toBeInTheDocument();
+    expect(screen.getByText(/Un producto es lo que ofreces/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Siguiente/i })).toHaveAttribute(
       "href",
       "/help/manual/crear-inventario"

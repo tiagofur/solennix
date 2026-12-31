@@ -26,10 +26,10 @@ export const VerifyEmail: React.FC = () => {
       try {
         const response = await api.get<{ message?: string }>(`/auth/verify-email`, { token });
         setSuccess(true);
-        setMessage(response?.message || t("auth:verify.success", "Correo verificado correctamente. Ya podés iniciar sesión."));
+        setMessage(response?.message || t("auth:verify.success", "Correo verificado correctamente. Ya puedes iniciar sesión."));
       } catch (err: any) {
         setSuccess(false);
-        setMessage(err?.message || t("auth:verify.failed", "No pudimos verificar tu correo. Solicitá un nuevo enlace."));
+        setMessage(err?.message || t("auth:verify.failed", "No pudimos verificar tu correo. Solicita un nuevo enlace."));
       } finally {
         setLoading(false);
       }

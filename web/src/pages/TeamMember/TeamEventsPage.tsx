@@ -208,7 +208,7 @@ export const TeamEventsPage: React.FC = () => {
             </h1>
             <p className="text-sm text-text-secondary">
               {t('team.work_subtitle', {
-                defaultValue: 'Respondé pendientes y revisá toda tu agenda en una sola pantalla.',
+                defaultValue: 'Responde pendientes y revisa toda tu agenda en una sola pantalla.',
               })}
             </p>
             <TeamMemberPortalNav />
@@ -240,7 +240,7 @@ export const TeamEventsPage: React.FC = () => {
           </h1>
           <p className="text-sm text-text-secondary">
             {t('team.work_subtitle', {
-              defaultValue: 'Respondé pendientes y revisá toda tu agenda en una sola pantalla.',
+              defaultValue: 'Responde pendientes y revisa toda tu agenda en una sola pantalla.',
             })}
           </p>
           <TeamMemberPortalNav />
@@ -270,7 +270,7 @@ export const TeamEventsPage: React.FC = () => {
 
           {todayAssignments.length === 0 ? (
             <p className="mt-3 text-sm text-text-secondary">
-              {t('team.today_empty', { defaultValue: 'No tenés asignaciones para hoy.' })}
+              {t('team.today_empty', { defaultValue: 'No tienes asignaciones para hoy.' })}
             </p>
           ) : (
             <div className="mt-3 space-y-2">
@@ -355,7 +355,7 @@ export const TeamEventsPage: React.FC = () => {
 
           {pendingAssignments.length === 0 ? (
             <p className="mt-3 text-sm text-text-secondary">
-              {t('team.pending_empty', { defaultValue: 'No tenés invitaciones pendientes.' })}
+              {t('team.pending_empty', { defaultValue: 'No tienes invitaciones pendientes.' })}
             </p>
           ) : (
             <div className="mt-3 space-y-2">
@@ -534,7 +534,7 @@ export const TeamEventsPage: React.FC = () => {
           <div className="mt-4 space-y-2">
             {unavailableDates.length === 0 ? (
               <p className="text-sm text-text-secondary">
-                {t('team.availability.empty', { defaultValue: 'No tenés bloqueos cargados.' })}
+                {t('team.availability.empty', { defaultValue: 'No tienes bloqueos cargados.' })}
               </p>
             ) : (
               unavailableDates

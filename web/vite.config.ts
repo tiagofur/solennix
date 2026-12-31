@@ -23,7 +23,7 @@ export default defineConfig({
         name: 'Solennix — Gestión de Eventos',
         short_name: 'Solennix',
         description:
-          'Encontrá proveedores para tu evento y gestioná tu negocio de eventos. Cotizaciones, inventario y pagos.',
+          'Encuentra proveedores para tu evento y gestiona tu negocio de eventos. Cotizaciones, inventario y pagos.',
         lang: 'es',
         theme_color: '#C4A265',
         background_color: '#F5F4F1',

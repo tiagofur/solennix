@@ -51,7 +51,7 @@ describe('Pricing', () => {
       expect(screen.getByText('Planes y Precios')).toBeInTheDocument();
       expect(screen.getByText('Potencia tu negocio de eventos')).toBeInTheDocument();
       expect(
-        screen.getByText('Elegí el plan que se adapte al tamaño y crecimiento de tus eventos.'),
+        screen.getByText('Elige el plan que se adapte al tamaño y crecimiento de tus eventos.'),
       ).toBeInTheDocument();
     });
 

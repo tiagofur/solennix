@@ -48,7 +48,7 @@ export const AssignmentsPage: React.FC = () => {
               {t('team.title', { defaultValue: 'Mis asignaciones' })}
             </h1>
             <p className="mt-1 text-sm text-text-secondary">
-              {t('team.subtitle', { defaultValue: 'Aceptá o rechazá invitaciones para participar en eventos.' })}
+              {t('team.subtitle', { defaultValue: 'Acepta o rechaza invitaciones para participar en eventos.' })}
             </p>
             <div className="mt-3">
               <TeamMemberPortalNav />
@@ -80,7 +80,7 @@ export const AssignmentsPage: React.FC = () => {
             {t('team.title', { defaultValue: 'Mis asignaciones' })}
           </h1>
           <p className="mt-1 text-sm text-text-secondary">
-            {t('team.subtitle', { defaultValue: 'Aceptá o rechazá invitaciones para participar en eventos.' })}
+            {t('team.subtitle', { defaultValue: 'Acepta o rechaza invitaciones para participar en eventos.' })}
           </p>
           <div className="mt-3">
             <TeamMemberPortalNav />
@@ -91,7 +91,7 @@ export const AssignmentsPage: React.FC = () => {
           <Empty
             icon={ClipboardList}
             title={t('team.title', { defaultValue: 'Mis asignaciones' })}
-            description={t('team.empty', { defaultValue: 'Todavía no tenés asignaciones pendientes.' })}
+            description={t('team.empty', { defaultValue: 'Todavía no tienes asignaciones pendientes.' })}
           />
         ) : (
           <div className="space-y-4">

@@ -34,7 +34,7 @@
     "aria_label": "Gráfico de ingresos por mes en los últimos 6 meses",
     "revenue": "Ingresos",
     "pro_title": "Tendencias Pro",
-    "pro_description": "Mejorá tu plan para ver gráficos de ingresos mensuales.",
+    "pro_description": "Mejora tu plan para ver gráficos de ingresos mensuales.",
     "view_plans": "Ver planes"
   },
   "attention": {
@@ -99,8 +99,8 @@
     "event_completed": "Evento marcado como completado.",
     "event_cancelled": "Evento cancelado.",
     "payment_registered": "Pago registrado.",
-    "payment_partial": "Pago parcial registrado. Pagá el saldo completo para marcar el evento como completado.",
-    "payment_complete_manual": "Pago registrado. Marcá el evento como completado manualmente."
+    "payment_partial": "Pago parcial registrado. Paga el saldo completo para marcar el evento como completado.",
+    "payment_complete_manual": "Pago registrado. Marca el evento como completado manualmente."
   },
   "event": {
     "no_client": "Cliente",
@@ -108,15 +108,15 @@
     "summary_talkback": "{{client}}{{separator}}{{service}}, fecha {{date}}, estado {{status}}"
   },
   "share": {
-    "title": "Compartí tu perfil público",
-    "incentive": "Cada vez que compartís tu perfil, podés recibir solicitudes nuevas.",
+    "title": "Comparte tu perfil público",
+    "incentive": "Cada vez que compartes tu perfil, puedes recibir solicitudes nuevas.",
     "copy_link": "Copiar link",
     "copied": "¡Copiado!",
     "whatsapp": "WhatsApp",
     "share_native": "Compartir",
-    "whatsapp_text": "Mirá mi perfil en Solennix: {{link}}",
+    "whatsapp_text": "Mira mi perfil en Solennix: {{link}}",
     "empty_title": "Tu perfil público no está activo",
-    "empty_message": "Configurá tu perfil público para que los clientes te encuentren y te contacten.",
+    "empty_message": "Configura tu perfil público para que los clientes te encuentren y te contacten.",
     "empty_cta": "Configurar perfil público"
   }
 }

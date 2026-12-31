@@ -35,7 +35,7 @@
     },
     "not_found": {
       "title": "Enlace no válido",
-      "description": "No encontramos este enlace. Revisá el link o pedile al organizador que te lo vuelva a compartir."
+      "description": "No encontramos este enlace. Revisa el link o pídele al organizador que te lo vuelva a compartir."
     },
     "errors": {
       "name_required": "El nombre es requerido",
@@ -123,10 +123,10 @@
       "total": "Total del evento",
       "paid_percentage": "{{percent}}% pagado",
       "pending_label": "Pendiente",
-      "footer_note": "Los pagos se actualizan al momento en que el organizador los registra. Cualquier duda, contactalos directamente.",
+      "footer_note": "Los pagos se actualizan al momento en que el organizador los registra. Cualquier duda, contáctalos directamente.",
       "pro_only": "Esta funcion de pagos es exclusiva para organizadores con plan Pro.",
       "pro_only_hint": "Si no ves opciones para enviar o consultar comprobantes, pedi al organizador que actualice su plan.",
-      "summary_intro": "Aca podes ver el estado de tu evento y registrar comprobantes de pago.",
+      "summary_intro": "Aquí puedes ver el estado de tu evento y registrar comprobantes de pago.",
       "submit_receipt": "Registrar comprobante de pago",
       "submit_intro": "Completa los datos de tu transferencia. El organizador la revisara y confirmara.",
       "submit_success": "Comprobante enviado. El organizador lo revisara pronto.",
@@ -147,16 +147,16 @@
       "tab_enviar": "Enviar pago",
       "tab_historial": "Mis envíos",
       "amount_required": "El monto debe ser un número positivo.",
-      "submit_error": "No se pudo enviar el comprobante. Intentá de nuevo.",
-      "invalid_file_type": "Formato no válido. Usá jpeg, png, webp o pdf.",
+      "submit_error": "No se pudo enviar el comprobante. Intenta de nuevo.",
+      "invalid_file_type": "Formato no válido. Usa jpeg, png, webp o pdf.",
       "file_too_large": "El archivo no puede superar los 10 MB."
     },
     "footer_note": "Portal privado del cliente · powered by Solennix",
     "unavailable": {
       "not_found_title": "Enlace no válido",
-      "not_found_desc": "No encontramos información con este enlace. Revisá el link o pedí al organizador que te lo reenvíe.",
+      "not_found_desc": "No encontramos información con este enlace. Revisa el link o pide al organizador que te lo reenvíe.",
       "disabled_title": "Enlace no disponible",
-      "disabled_desc": "El organizador del evento deshabilitó este enlace o ya expiró. Contactalos para que te compartan uno nuevo.",
+      "disabled_desc": "El organizador del evento deshabilitó este enlace o ya expiró. Contáctalos para que te compartan uno nuevo.",
       "security_note": "Los enlaces del portal del cliente son privados por evento — el organizador puede rotarlos en cualquier momento por seguridad."
     }
   },
@@ -234,12 +234,12 @@
     "submitting_quote": "Enviando...",
     "quote_success_title": "¡Solicitud enviada!",
     "quote_success_desc": "Tu mensaje ha sido enviado directamente a {{name}}. Se pondrán en contacto contigo muy pronto.",
-    "quote_success_status_link": "Guardá este enlace para seguir tu solicitud",
-    "quote_success_status_hint": "Abrilo más tarde para aceptar o rechazar la cotización.",
+    "quote_success_status_link": "Guarda este enlace para seguir tu solicitud",
+    "quote_success_status_hint": "Ábrelo más tarde para aceptar o rechazar la cotización.",
     "quote_success_next_heading": "Qué sigue",
     "quote_success_next_1": "{{name}} recibió tu solicitud en su bandeja.",
     "quote_success_next_2": "Te van a contactar por el email que dejaste — no hace falta cuenta.",
-    "quote_success_next_3": "Si te envían una cotización, usá el enlace de abajo para aceptar o rechazar.",
+    "quote_success_next_3": "Si te envían una cotización, usa el enlace de abajo para aceptar o rechazar.",
     "close_modal": "Cerrar",
     "actions": {
       "save_contact": "Guardar contacto",
@@ -271,11 +271,11 @@
       "services_label": "Servicios de interés",
       "services_none": "Selecciona al menos un servicio (opcional)",
       "disclaimer": "El acuerdo es directo con el proveedor. Solennix solo facilita el contacto.",
-      "error_inbox_full": "La bandeja de este organizador está llena. Probá más tarde.",
-      "error_generic": "No pudimos enviar tu solicitud. Probá de nuevo.",
+      "error_inbox_full": "La bandeja de este organizador está llena. Prueba más tarde.",
+      "error_generic": "No pudimos enviar tu solicitud. Prueba de nuevo.",
       "error_not_found": "Este perfil ya no está disponible.",
       "date_past": "La fecha del evento debe ser futura.",
-      "captcha_required": "Completá la verificación anti-spam antes de enviar.",
+      "captcha_required": "Completa la verificación anti-spam antes de enviar.",
       "budget_invalid": "El presupuesto debe ser un número positivo.",
       "email_label_optional": "Correo electrónico",
       "name_label_required": "Nombre completo *",
@@ -287,31 +287,31 @@
       "phone_required": "El teléfono es requerido.",
       "city_label": "Ciudad",
       "city_placeholder": "ej. Guadalajara",
-      "contact_required": "Ingresá un correo o un teléfono.",
+      "contact_required": "Ingresa un correo o un teléfono.",
       "date_required": "La fecha del evento es requerida.",
       "date_label_required": "Fecha del evento *",
       "event_type_required": "El tipo de evento es requerido.",
       "event_type_label_required": "Tipo de evento *",
-      "guests_required": "Indicá al menos 1 invitado.",
+      "guests_required": "Indica al menos 1 invitado.",
       "guests_label_required": "Número de invitados *",
-      "services_show": "¿Querés elegir servicios? (opcional)",
+      "services_show": "¿Quieres elegir servicios? (opcional)",
       "services_hide": "Ocultar servicios",
-      "services_optional_hint": "Opcional: elegí lo que te interesa e indicá cantidad.",
+      "services_optional_hint": "Opcional: elige lo que te interesa e indica cantidad.",
       "qty_label": "Cant.",
       "error_link_invalid": "Este enlace ya no es válido o ha expirado.",
       "auto_event_success_title": "¡Evento creado!",
       "auto_event_success_desc": "{{name}} ya registró tu evento. Te van a contactar para coordinar los detalles.",
       "link_page_title": "Solicitud de cotización",
-      "link_page_subtitle": "Completá el formulario y {{name}} te contactará.",
+      "link_page_subtitle": "Completa el formulario y {{name}} te contactará.",
       "loading_link": "Cargando formulario…"
     }
   },
   "directory": {
-    "title": "Encontrá el proveedor perfecto para tu evento",
+    "title": "Encuentra el proveedor perfecto para tu evento",
     "subtitle": "Organizadores verificados de eventos en LATAM",
     "hub": {
-      "services_label": "Explorá por servicio",
-      "events_label": "Explorá por tipo de evento"
+      "services_label": "Explora por servicio",
+      "events_label": "Explora por tipo de evento"
     },
     "search": {
       "city_label": "Ciudad",
@@ -343,8 +343,8 @@
       "radius_label": "Radio de búsqueda",
       "radius_km": "{{km}} km",
       "error_unsupported": "Tu navegador no soporta ubicación.",
-      "error_denied": "Permiso de ubicación denegado. Activalo para buscar cerca.",
-      "error_generic": "No pudimos obtener tu ubicación. Probá de nuevo."
+      "error_denied": "Permiso de ubicación denegado. Actívalo para buscar cerca.",
+      "error_generic": "No pudimos obtener tu ubicación. Prueba de nuevo."
     },
     "filters": {
       "budget_label": "Presupuesto",
@@ -385,7 +385,7 @@
     },
     "empty": {
       "title": "Sin resultados",
-      "message": "No encontramos proveedores con esos filtros. Probá otra ciudad o limpiá los filtros.",
+      "message": "No encontramos proveedores con esos filtros. Prueba otra ciudad o limpia los filtros.",
       "clear_cta": "Limpiar filtros"
     },
     "error_title": "No pudimos cargar el directorio",
@@ -394,18 +394,18 @@
   "pwa": {
     "region_label": "Agregar Solennix a la pantalla de inicio",
     "title": "Acceso rápido desde tu inicio",
-    "body": "Agregá Solennix a tu pantalla de inicio para volver al directorio sin abrir el navegador. No crea una cuenta.",
+    "body": "Agrega Solennix a tu pantalla de inicio para volver al directorio sin abrir el navegador. No crea una cuenta.",
     "install_cta": "Agregar a inicio",
-    "ios_body": "Podés agregar Solennix a tu pantalla de inicio para acceso rápido. No crea una cuenta de cliente.",
-    "ios_hint": "Tocá Compartir y después «Agregar a pantalla de inicio».",
+    "ios_body": "Puedes agregar Solennix a tu pantalla de inicio para acceso rápido. No crea una cuenta de cliente.",
+    "ios_hint": "Toca Compartir y después «Agregar a pantalla de inicio».",
     "dismiss": "Cerrar aviso de instalación"
   },
   "request_status": {
     "title": "Tu solicitud de cotización",
     "loading": "Cargando solicitud…",
-    "missing_token": "Necesitamos tu enlace de acceso para ver esta solicitud. Abrí el enlace que recibiste al enviarla.",
+    "missing_token": "Necesitamos tu enlace de acceso para ver esta solicitud. Abre el enlace que recibiste al enviarla.",
     "not_found": "Solicitud no encontrada o el enlace ya no es válido.",
-    "error_generic": "Algo salió mal. Probá de nuevo.",
+    "error_generic": "Algo salió mal. Prueba de nuevo.",
     "status_label": "Estado",
     "status": {
       "pending": "Pendiente",
@@ -413,7 +413,7 @@
       "responded": "Cotización recibida",
       "accepted_by_client": "Aceptada",
       "declined_provider": "Rechazada por el proveedor",
-      "declined_client": "Rechazada por vos",
+      "declined_client": "Rechazada por ti",
       "booked": "Reservada",
       "expired": "Expirada"
     },
@@ -422,7 +422,7 @@
     "acting": "Enviando…",
     "action_success_accept": "Aceptaste la cotización. El proveedor te contactará.",
     "action_success_decline": "Rechazaste la cotización.",
-    "action_error": "No pudimos aplicar esa acción. Probá de nuevo.",
+    "action_error": "No pudimos aplicar esa acción. Prueba de nuevo.",
     "no_actions": "Por ahora no hay más acciones de tu parte."
   }
 }

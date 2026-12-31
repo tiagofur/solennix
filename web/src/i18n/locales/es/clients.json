@@ -3,7 +3,7 @@
   "new_client": "Nuevo Cliente",
   "search_placeholder": "Buscar cliente por nombre, correo o teléfono...",
   "no_clients": "No se encontraron clientes",
-  "empty_description": "Agregá tu primer cliente para empezar",
+  "empty_description": "Agrega tu primer cliente para empezar",
   "search_no_results": "No se encontraron clientes que coincidan con tu búsqueda",
   "client_added": "Cliente agregado exitosamente",
   "client_updated": "Cliente actualizado exitosamente",
@@ -41,7 +41,7 @@
       "name_required": "El nombre es requerido",
       "name_min": "El nombre debe tener al menos 2 caracteres",
       "phone_min": "El teléfono debe tener al menos 10 dígitos",
-      "phone_invalid": "Ingresá un teléfono válido (dígitos, espacios, + y -).",
+      "phone_invalid": "Ingresa un teléfono válido (dígitos, espacios, + y -).",
       "email_invalid": "Email inválido. Usa el formato: nombre@dominio.com",
       "photo_too_large": "La foto debe ser menor a 10 MB",
       "photo_upload_error": "No se pudo subir la foto"

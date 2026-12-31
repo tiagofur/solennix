@@ -157,7 +157,7 @@ describe('EventSummary — photos', () => {
 
     expect(screen.getByText('Fotos del Evento')).toBeInTheDocument();
     expect(screen.getByText('No hay fotos del evento.')).toBeInTheDocument();
-    expect(screen.getByText('Agregá fotos para documentar tu trabajo.')).toBeInTheDocument();
+    expect(screen.getByText('Agrega fotos para documentar tu trabajo.')).toBeInTheDocument();
     expect(screen.getByText('Agregar Fotos')).toBeInTheDocument();
   });
 

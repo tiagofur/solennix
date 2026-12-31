@@ -464,8 +464,8 @@ const collaboratorAssignedBody = `
     {{if .Role}}<p style="margin: 4px 0; color: #6b7280;">🎯 Rol: {{.Role}}</p>{{end}}
     {{if .Fee}}<p style="margin: 4px 0; color: #6b7280;">💰 Honorarios: {{.Fee}}</p>{{end}}
 </div>
-<p>Comunicate directamente con {{.OrgName}} para confirmar detalles, horarios y logística.</p>
-<p style="color: #6b7280; font-size: 13px;">Recibís este aviso porque {{.OrgName}} te agregó a su equipo en Solennix y marcaste tu contacto para recibir notificaciones. Si no era para vos, respondé este mail.</p>`
+<p>Comunícate directamente con {{.OrgName}} para confirmar detalles, horarios y logística.</p>
+<p style="color: #6b7280; font-size: 13px;">Recibes este aviso porque {{.OrgName}} te agregó a su equipo en Solennix y marcaste tu contacto para recibir notificaciones. Si no era para ti, responde a este correo.</p>`
 
 const quotationReceivedBody = `
 <p>Hola {{.UserName}},</p>
@@ -474,7 +474,7 @@ const quotationReceivedBody = `
     <p style="margin: 0;"><strong>{{.EventName}}</strong></p>
     <p style="margin: 4px 0; color: #6b7280;">📅 {{.EventDate}}</p>
 </div>
-<p>Hacé seguimiento con tu cliente para cerrar la cotización antes de que venza.</p>
+<p>Da seguimiento a tu cliente para cerrar la cotización antes de que venza.</p>
 <div style="text-align: center;">
     <a href="{{.QuotationLink}}" class="button">Ver Cotización</a>
 </div>`
