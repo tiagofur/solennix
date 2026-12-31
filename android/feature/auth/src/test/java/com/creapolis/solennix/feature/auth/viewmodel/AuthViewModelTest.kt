@@ -299,7 +299,7 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `email and Google sign-up send the language of the app`() = runTest(dispatcher) {
+    fun `email, Google and Apple sign-up send the language of the app`() = runTest(dispatcher) {
         val originalLocale = java.util.Locale.getDefault()
         try {
             java.util.Locale.setDefault(java.util.Locale.forLanguageTag("en-US"))
@@ -311,9 +311,10 @@ class AuthViewModelTest {
 
             fixture.viewModel.register()
             fixture.viewModel.loginWithGoogle(idToken = "google-token", fullName = null)
+            fixture.viewModel.loginWithApple(identityToken = "apple-token", fullName = null)
             advanceUntilIdle()
 
-            listOf(Endpoints.REGISTER, Endpoints.GOOGLE_AUTH).forEach { endpoint ->
+            listOf(Endpoints.REGISTER, Endpoints.GOOGLE_AUTH, Endpoints.APPLE_AUTH).forEach { endpoint ->
                 coVerify {
                     fixture.apiService.post<Any>(
                         eq(endpoint),

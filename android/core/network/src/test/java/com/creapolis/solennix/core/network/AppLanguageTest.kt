@@ -1,6 +1,7 @@
 package com.creapolis.solennix.core.network
 
 import android.util.Log
+import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpSend
 import io.ktor.client.plugins.plugin
 import io.ktor.client.request.get
@@ -44,7 +45,15 @@ class AppLanguageTest {
 
     @Test
     fun `every request tells the backend the current language`() = runTest {
-        val client = KtorClient(mockk<AuthManager>(relaxed = true)).httpClient
+        assertSendsCurrentLanguage(KtorClient(mockk<AuthManager>(relaxed = true)).httpClient)
+    }
+
+    @Test
+    fun `refresh, logout and team invites tell the backend the current language`() = runTest {
+        assertSendsCurrentLanguage(AuthManager(mockk(relaxed = true), mockk(relaxed = true)).refreshHttpClient)
+    }
+
+    private suspend fun assertSendsCurrentLanguage(client: HttpClient) {
         val sent = mutableListOf<List<String>?>()
         client.plugin(HttpSend).intercept { request ->
             sent += request.headers.getAll(HttpHeaders.AcceptLanguage)
@@ -52,9 +61,9 @@ class AppLanguageTest {
         }
 
         Locale.setDefault(Locale.forLanguageTag("es-MX"))
-        runCatching { client.get("onboarding/starter-catalogs") }
+        runCatching { client.get("https://api.test/any") }
         Locale.setDefault(Locale.forLanguageTag("en-US"))
-        runCatching { client.get("onboarding/starter-catalogs") }
+        runCatching { client.get("https://api.test/any") }
 
         assertEquals(listOf(listOf("es"), listOf("en")), sent)
         client.close()

@@ -225,6 +225,9 @@ class AuthViewModel @Inject constructor(
     var confirmNewPassword by mutableStateOf("")
     var resetSuccess by mutableStateOf(false)
 
+    val isResetValid: Boolean
+        get() = passwordComplexityRegex.matches(newPassword) && newPassword == confirmNewPassword
+
     // Team invite accept
     var teamInvitePassword by mutableStateOf("")
     var teamInviteConfirmPassword by mutableStateOf("")
@@ -235,7 +238,7 @@ class AuthViewModel @Inject constructor(
             teamInvitePassword == teamInviteConfirmPassword
 
     fun resetPassword() {
-        if (!passwordComplexityRegex.matches(newPassword) || newPassword != confirmNewPassword) return
+        if (!isResetValid) return
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
@@ -365,7 +368,11 @@ class AuthViewModel @Inject constructor(
                 val response: AuthResponse = runCatchingApi {
                     apiService.post<AuthResponse>(
                         Endpoints.APPLE_AUTH,
-                        mapOf("identity_token" to identityToken, "full_name" to fullName)
+                        mapOf(
+                            "identity_token" to identityToken,
+                            "full_name" to fullName,
+                            "preferred_language" to appLanguage()
+                        )
                     )
                 }
                 authManager.storeTokens(response.accessToken, response.refreshToken)
