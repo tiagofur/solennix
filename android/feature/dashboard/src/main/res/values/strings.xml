@@ -2,7 +2,7 @@
 <resources>
     <string name="dashboard_title">Inicio</string>
     <string name="dashboard_refresh">Actualizar</string>
-    <string name="dashboard_upgrade_banner">Potenciá tu negocio con el plan Pro: eventos ilimitados, inventario y más.</string>
+    <string name="dashboard_upgrade_banner">Potencia tu negocio con el plan Pro: eventos ilimitados, inventario y más.</string>
     <string name="dashboard_attention_title">Requieren atención</string>
     <string name="dashboard_attention_title_with_count">Requieren atención (%1$d)</string>
     <string name="dashboard_attention_confirmed_payment_title">Saldos próximos</string>
@@ -20,9 +20,9 @@
     <string name="dashboard_message_event_cancelled">Evento cancelado</string>
     <string name="dashboard_message_payment_registered">Pago registrado correctamente</string>
     <string name="dashboard_message_payment_registered_and_completed">Pago registrado y evento completado</string>
-    <string name="dashboard_message_payment_complete_manual">Pago registrado. Marcá el evento como completado manualmente.</string>
-    <string name="dashboard_error_status_change_failed">No pudimos actualizar el estado del evento. Reintentá en un momento.</string>
-    <string name="dashboard_error_payment_failed">No pudimos registrar el pago. Reintentá en un momento.</string>
+    <string name="dashboard_message_payment_complete_manual">Pago registrado. Marca el evento como completado manualmente.</string>
+    <string name="dashboard_error_status_change_failed">No pudimos actualizar el estado del evento. Reintenta en un momento.</string>
+    <string name="dashboard_error_payment_failed">No pudimos registrar el pago. Reintenta en un momento.</string>
     <string name="dashboard_error_payment_requirements">Monto y método de pago son requeridos</string>
     <string name="dashboard_error_sync_failed">Algunos datos no se pudieron actualizar</string>
     <string name="dashboard_kpi_net_sales">Ventas netas</string>
@@ -86,22 +86,18 @@
     </plurals>
 
     <!-- Onboarding (#836) -->
-    <string name="onboarding_welcome_title">Bienvenido a Solennix</string>
-    <string name="onboarding_welcome_desc">La herramienta definitiva para organizar tus eventos de manera profesional</string>
-    <string name="onboarding_features_title">Todo en un Solo Lugar</string>
-    <string name="onboarding_feature_clients">Gestiona clientes y contactos</string>
-    <string name="onboarding_feature_quotes">Crea cotizaciones y contratos</string>
-    <string name="onboarding_feature_inventory">Controla tu inventario</string>
-    <string name="onboarding_feature_calendar">Programa eventos en calendario</string>
-    <string name="onboarding_android_title">Diseñado para Android</string>
-    <string name="onboarding_android_widgets">Widgets en tu pantalla de inicio</string>
-    <string name="onboarding_android_dark_mode">Modo oscuro automático</string>
-    <string name="onboarding_android_offline">Funciona sin conexión</string>
-    <string name="onboarding_android_notifications">Notificaciones inteligentes</string>
-    <string name="onboarding_android_tablets">Soporte para tablets y plegables</string>
-    <string name="onboarding_cta_title">Comienza Ahora</string>
-    <string name="onboarding_cta_desc">Crea tu cuenta o inicia sesión para empezar</string>
-    <string name="onboarding_button_start">Comenzar</string>
+    <string name="onboarding_features_title">Todo tu negocio de eventos, en un solo lugar</string>
+    <string name="onboarding_feature_quotes">Cotizaciones y contratos en PDF</string>
+    <string name="onboarding_feature_payments">Pagos y saldos de cada evento</string>
+    <string name="onboarding_feature_inventory">Catálogo e inventario bajo control</string>
+    <string name="onboarding_feature_calendar">Calendario y clientes siempre a la mano</string>
+    <string name="onboarding_cta_title">Envía tu primera cotización hoy</string>
+    <string name="onboarding_cta_desc">Empieza gratis, sin tarjeta.</string>
+    <string name="onboarding_cta_step_catalog">Elige tu rubro y carga productos de ejemplo</string>
+    <string name="onboarding_cta_step_quote">Arma la cotización y comparte el PDF</string>
+    <string name="onboarding_cta_step_event">Cuando te confirmen, conviértela en evento</string>
+    <string name="onboarding_button_create_account">Crear cuenta gratis</string>
+    <string name="onboarding_button_sign_in">Ya tengo cuenta</string>
     <string name="onboarding_button_skip">Omitir</string>
     <string name="onboarding_button_next">Siguiente</string>
     <string name="onboarding_step_counter">Paso %1$d de %2$d</string>

@@ -86,22 +86,18 @@
     </plurals>
 
     <!-- Onboarding (#836) -->
-    <string name="onboarding_welcome_title">Welcome to Solennix</string>
-    <string name="onboarding_welcome_desc">The definitive tool to organize your events professionally</string>
-    <string name="onboarding_features_title">Everything in One Place</string>
-    <string name="onboarding_feature_clients">Manage clients and contacts</string>
-    <string name="onboarding_feature_quotes">Create quotes and contracts</string>
-    <string name="onboarding_feature_inventory">Control your inventory</string>
-    <string name="onboarding_feature_calendar">Schedule events on a calendar</string>
-    <string name="onboarding_android_title">Designed for Android</string>
-    <string name="onboarding_android_widgets">Widgets on your home screen</string>
-    <string name="onboarding_android_dark_mode">Automatic dark mode</string>
-    <string name="onboarding_android_offline">Works offline</string>
-    <string name="onboarding_android_notifications">Smart notifications</string>
-    <string name="onboarding_android_tablets">Tablet and foldable support</string>
-    <string name="onboarding_cta_title">Get Started</string>
-    <string name="onboarding_cta_desc">Create your account or sign in to get started</string>
-    <string name="onboarding_button_start">Get Started</string>
+    <string name="onboarding_features_title">Your whole event business in one place</string>
+    <string name="onboarding_feature_quotes">Quotes and contracts as PDFs</string>
+    <string name="onboarding_feature_payments">Payments and balances for every event</string>
+    <string name="onboarding_feature_inventory">Catalog and inventory under control</string>
+    <string name="onboarding_feature_calendar">Calendar and clients always at hand</string>
+    <string name="onboarding_cta_title">Send your first quote today</string>
+    <string name="onboarding_cta_desc">Start free, no card needed.</string>
+    <string name="onboarding_cta_step_catalog">Pick your trade and load sample products</string>
+    <string name="onboarding_cta_step_quote">Build the quote and share the PDF</string>
+    <string name="onboarding_cta_step_event">Once confirmed, turn it into an event</string>
+    <string name="onboarding_button_create_account">Create free account</string>
+    <string name="onboarding_button_sign_in">I already have an account</string>
     <string name="onboarding_button_skip">Skip</string>
     <string name="onboarding_button_next">Next</string>
     <string name="onboarding_step_counter">Step %1$d of %2$d</string>

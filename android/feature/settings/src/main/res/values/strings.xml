@@ -28,15 +28,15 @@
 
     <!-- Public profile settings -->
     <string name="settings_public_profile_title">Perfil público profesional</string>
-    <string name="settings_public_profile_description">Creá una página pública para que tus clientes te conozcan.</string>
+    <string name="settings_public_profile_description">Crea una página pública para que tus clientes te conozcan.</string>
     <string name="settings_public_profile_enable">Activar perfil público</string>
     <string name="settings_public_profile_slug">Dirección pública (slug)</string>
     <string name="settings_public_profile_slug_placeholder">mi-negocio</string>
     <string name="settings_public_profile_slug_length_error">El slug debe tener entre 3 y 140 caracteres.</string>
     <string name="settings_public_profile_slug_format_error">Solo minúsculas, números y guiones (sin guiones al inicio/final).</string>
-    <string name="settings_public_profile_slug_required_on_enable">Definí una dirección pública (slug) antes de activar el perfil.</string>
-    <string name="settings_public_profile_slug_taken">Esa dirección ya está en uso. Probá otra.</string>
-    <string name="settings_public_profile_plan_required">Tu plan no incluye esta función. Considerá mejorar a Pro.</string>
+    <string name="settings_public_profile_slug_required_on_enable">Define una dirección pública (slug) antes de activar el perfil.</string>
+    <string name="settings_public_profile_slug_taken">Esa dirección ya está en uso. Prueba otra.</string>
+    <string name="settings_public_profile_plan_required">Tu plan no incluye esta función. Considera mejorar a Pro.</string>
     <string name="settings_public_profile_copy">Copiar</string>
     <string name="settings_public_profile_share">Compartir</string>
     <string name="settings_public_profile_preview_action">Ver perfil público</string>
@@ -82,7 +82,7 @@
     <string name="settings_public_profile_socials_placeholder">instagram=@mipagina,site=https://mipagina.com</string>
     <string name="settings_public_profile_socials_pro_hint">Las redes sociales están disponibles en el plan Pro.</string>
     <string name="settings_public_profile_portfolio">Portafolio</string>
-    <string name="settings_public_profile_portfolio_description">Mostrá hasta 6 eventos en tu página pública (Pro).</string>
+    <string name="settings_public_profile_portfolio_description">Muestra hasta 6 eventos en tu página pública (Pro).</string>
     <string name="settings_public_profile_portfolio_pro_hint">El portafolio está disponible en el plan Pro.</string>
     <string name="settings_public_profile_portfolio_empty">Todavía no hay elementos en el portafolio.</string>
     <string name="settings_public_profile_portfolio_title">Título</string>
@@ -91,7 +91,7 @@
     <string name="settings_public_profile_portfolio_add">Agregar</string>
     <string name="settings_public_profile_portfolio_adding">Agregando…</string>
     <string name="settings_public_profile_portfolio_delete">Quitar</string>
-    <string name="settings_public_profile_portfolio_max">Ya tenés 6 elementos en el portafolio.</string>
+    <string name="settings_public_profile_portfolio_max">Ya tienes 6 elementos en el portafolio.</string>
     <string name="settings_public_profile_portfolio_load_failed">No se pudo cargar el portafolio.</string>
     <string name="settings_public_profile_portfolio_save_failed">No se pudo guardar el elemento.</string>
     <string name="settings_public_profile_portfolio_delete_failed">No se pudo quitar el elemento.</string>
@@ -115,14 +115,14 @@
 
     <!-- Services selection -->
     <string name="settings_public_profile_services_section">Servicios en la página pública</string>
-    <string name="settings_public_profile_services_hint">Activá los servicios que querés mostrar. Precios e imágenes salen de tus productos.</string>
-    <string name="settings_public_profile_services_empty">Todavía no hay productos activos. Creá productos en tu catálogo primero.</string>
+    <string name="settings_public_profile_services_hint">Activa los servicios que quieres mostrar. Precios e imágenes salen de tus productos.</string>
+    <string name="settings_public_profile_services_empty">Todavía no hay productos activos. Crea productos en tu catálogo primero.</string>
     <string name="settings_public_profile_services_load_failed">No se pudieron cargar los servicios.</string>
     <string name="settings_public_profile_services_save_failed">No se pudo guardar la selección de servicios.</string>
 
     <!-- Packages (Pro+) -->
     <string name="settings_public_profile_packages_section">Paquetes</string>
-    <string name="settings_public_profile_packages_description">Mostrá hasta 6 paquetes o combos en tu página pública.</string>
+    <string name="settings_public_profile_packages_description">Muestra hasta 6 paquetes o combos en tu página pública.</string>
     <string name="settings_public_profile_packages_pro_hint">Los paquetes están disponibles en el plan Pro.</string>
     <string name="settings_public_profile_packages_empty">Todavía no hay paquetes.</string>
     <string name="settings_public_profile_package_title">Título del paquete</string>
@@ -130,7 +130,7 @@
     <string name="settings_public_profile_package_price">Precio desde</string>
     <string name="settings_public_profile_package_inclusions">Incluye (separado por coma)</string>
     <string name="settings_public_profile_package_add">Agregar paquete</string>
-    <string name="settings_public_profile_packages_max">Ya tenés 6 paquetes.</string>
+    <string name="settings_public_profile_packages_max">Ya tienes 6 paquetes.</string>
     <string name="settings_public_profile_packages_load_failed">No se pudieron cargar los paquetes.</string>
     <string name="settings_public_profile_packages_save_failed">No se pudo guardar el paquete.</string>
     <string name="settings_public_profile_packages_delete_failed">No se pudo quitar el paquete.</string>
@@ -143,7 +143,7 @@
     <string name="settings_public_profile_faq_question">Pregunta</string>
     <string name="settings_public_profile_faq_answer">Respuesta</string>
     <string name="settings_public_profile_faq_add">Agregar pregunta</string>
-    <string name="settings_public_profile_faq_max">Ya tenés 12 preguntas.</string>
+    <string name="settings_public_profile_faq_max">Ya tienes 12 preguntas.</string>
     <string name="settings_public_profile_faq_load_failed">No se pudieron cargar las preguntas.</string>
     <string name="settings_public_profile_faq_save_failed">No se pudo guardar la pregunta.</string>
     <string name="settings_public_profile_faq_delete_failed">No se pudo quitar la pregunta.</string>
@@ -152,7 +152,7 @@
     <string name="settings_public_profile_saving">Guardando…</string>
     <string name="settings_public_profile_saved">Perfil público guardado</string>
     <string name="settings_public_profile_load_failed">No se pudo cargar el perfil público.</string>
-    <string name="settings_public_profile_save_failed">No se pudo guardar. Intentá de nuevo.</string>
+    <string name="settings_public_profile_save_failed">No se pudo guardar. Intenta de nuevo.</string>
     <string name="settings_action_reviews">Reseñas de clientes</string>
     <string name="settings_tab_notifications">Notificaciones</string>
     <string name="settings_action_manage_plan">Gestionar plan</string>
@@ -244,7 +244,7 @@
     <string name="settings_business_name_section">Nombre del negocio</string>
     <string name="settings_business_name_label">Nombre del negocio</string>
     <string name="settings_business_show_pdfs">Mostrar en PDFs</string>
-    <string name="settings_business_show_pdfs_hint">Si activás esta opción, tu nombre comercial aparecerá en los documentos en lugar de tu nombre personal.</string>
+    <string name="settings_business_show_pdfs_hint">Si activas esta opción, tu nombre comercial aparecerá en los documentos en lugar de tu nombre personal.</string>
     <string name="settings_business_document_language">Idioma de los documentos</string>
     <string name="settings_business_document_language_hint">Idioma de los PDF para tus clientes. No cambia el idioma de la app.</string>
     <string name="settings_business_identity_section">Identidad visual</string>
@@ -290,11 +290,11 @@
     <string name="settings_contract_refund_hint">Porcentaje del anticipo que devuelves en caso de cancelación dentro del plazo permitido.</string>
     <string name="settings_contract_template">Plantilla del contrato</string>
     <string name="settings_contract_template_field">Texto de la plantilla del contrato</string>
-    <string name="settings_contract_tokens_title">Tokens disponibles (tocá para insertar):</string>
+    <string name="settings_contract_tokens_title">Tokens disponibles (toca para insertar):</string>
     <string name="settings_contract_restore_default">Restaurar predeterminado</string>
-    <string name="settings_contract_template_hint">Personalizá el texto de tus contratos. Usá los tokens para insertar datos del evento automáticamente.</string>
+    <string name="settings_contract_template_hint">Personaliza el texto de tus contratos. Usa los tokens para insertar datos del evento automáticamente.</string>
     <string name="settings_contract_pro_only">Función exclusiva del plan Pro</string>
-    <string name="settings_contract_pro_only_hint">Podés usar la plantilla predeterminada; personalizarla requiere Pro.</string>
+    <string name="settings_contract_pro_only_hint">Puedes usar la plantilla predeterminada; personalizarla requiere Pro.</string>
     <string name="settings_contract_preview">Vista previa</string>
     <string name="settings_contract_preview_terms">Vista previa de términos</string>
     <string name="settings_contract_preview_deposit_required">Anticipo requerido</string>
@@ -304,7 +304,7 @@
     <string name="settings_contract_preview_refund">Reembolso por cancelación</string>
     <string name="settings_contract_preview_refund_value">%1$d%% del anticipo</string>
     <string name="settings_contract_preview_dialog_title">Vista previa del contrato</string>
-    <string name="settings_contract_preview_empty">La plantilla está vacía. Escribí el texto del contrato y usá los tokens para insertar datos automáticamente.</string>
+    <string name="settings_contract_preview_empty">La plantilla está vacía. Escribe el texto del contrato y usa los tokens para insertar datos automáticamente.</string>
     <string name="settings_contract_preview_sample_data">Datos de ejemplo utilizados:</string>
     <string name="settings_about_version_value">Versión %1$s</string>
     <string name="settings_about_description">Solennix es la plataforma premium para organizadores de eventos. Gestiona clientes, crea cotizaciones, maneja inventario y genera contratos profesionales.</string>
@@ -347,20 +347,20 @@ hola@creapolis.dev</string>
     <string name="settings_subscription_title">Planes y suscripción</string>
     <string name="settings_subscription_restore">Restaurar</string>
     <string name="settings_subscription_retry">Reintentar</string>
-    <string name="settings_subscription_choose_plan">Elegí tu plan</string>
+    <string name="settings_subscription_choose_plan">Elige tu plan</string>
     <string name="settings_subscription_manage">Administrar suscripción</string>
     <string name="settings_subscription_faq_title">Preguntas frecuentes</string>
     <string name="settings_subscription_faq_cancel_question">¿Puedo cancelar en cualquier momento?</string>
-    <string name="settings_subscription_faq_cancel_answer_web">Sí, podés cancelar tu suscripción cuando quieras. Como te suscribiste desde la web, ingresá a solennix.com &gt; Configuración &gt; Suscripción.</string>
-    <string name="settings_subscription_faq_cancel_answer_ios">Sí, podés cancelar tu suscripción cuando quieras. Como te suscribiste desde iOS, abrí Configuración &gt; tu Apple ID &gt; Suscripciones en tu iPhone o iPad.</string>
-    <string name="settings_subscription_faq_cancel_answer_android">Sí, podés cancelar tu suscripción cuando quieras desde la configuración de tu cuenta de Google Play.</string>
+    <string name="settings_subscription_faq_cancel_answer_web">Sí, puedes cancelar tu suscripción cuando quieras. Como te suscribiste desde la web, ingresa a solennix.com &gt; Configuración &gt; Suscripción.</string>
+    <string name="settings_subscription_faq_cancel_answer_ios">Sí, puedes cancelar tu suscripción cuando quieras. Como te suscribiste desde iOS, abre Configuración &gt; tu Apple ID &gt; Suscripciones en tu iPhone o iPad.</string>
+    <string name="settings_subscription_faq_cancel_answer_android">Sí, puedes cancelar tu suscripción cuando quieras desde la configuración de tu cuenta de Google Play.</string>
     <string name="settings_subscription_faq_data_question">¿Qué pasa con mis datos si cancelo?</string>
     <string name="settings_subscription_faq_data_answer">Tus datos se mantienen, pero vas a tener acceso limitado según el plan Básico.</string>
     <string name="settings_subscription_faq_trial_question">¿Hay prueba gratuita?</string>
     <string name="settings_subscription_faq_trial_answer">Sí, el plan Pro incluye 14 días de prueba gratis. Se renueva automáticamente al precio del plan elegido a menos que canceles al menos 24 horas antes de que termine el período de prueba.</string>
     <string name="settings_subscription_faq_change_question">¿Puedo cambiar de plan?</string>
-    <string name="settings_subscription_faq_change_answer">Sí, podés actualizar o degradar tu plan en cualquier momento.</string>
-    <string name="settings_subscription_legal">La suscripción se renueva automáticamente. Podés cancelar en cualquier momento desde Google Play &gt; Suscripciones. Solennix es un producto de Creapolis.</string>
+    <string name="settings_subscription_faq_change_answer">Sí, puedes actualizar o degradar tu plan en cualquier momento.</string>
+    <string name="settings_subscription_legal">La suscripción se renueva automáticamente. Puedes cancelar en cualquier momento desde Google Play &gt; Suscripciones. Solennix es un producto de Creapolis.</string>
     <string name="settings_subscription_plan_current">Plan actual</string>
     <string name="settings_subscription_status_active">Activo</string>
     <string name="settings_subscription_status_cancel_pending">Cancela al vencer</string>
@@ -372,8 +372,8 @@ hola@creapolis.dev</string>
     <string name="settings_subscription_processing">Procesando...</string>
     <string name="settings_subscription_select_plan">Seleccionar plan</string>
     <string name="settings_subscription_current_plan_button">Plan actual</string>
-    <string name="settings_subscription_savings_20">Ahorrá 20%%</string>
-    <string name="settings_subscription_savings_40">Ahorrá 40%%</string>
+    <string name="settings_subscription_savings_20">Ahorra 20%%</string>
+    <string name="settings_subscription_savings_40">Ahorra 40%%</string>
     <string name="settings_subscription_plan_basic">Básico</string>
     <string name="settings_subscription_plan_pro">Pro</string>
     <string name="settings_subscription_plan_business">Business</string>
@@ -396,9 +396,9 @@ hola@creapolis.dev</string>
     <string name="settings_subscription_provider_web">Suscrito vía web</string>
     <string name="settings_subscription_provider_ios">Suscrito vía App Store</string>
     <string name="settings_subscription_provider_android">Suscrito vía Google Play</string>
-    <string name="settings_subscription_cancel_web">Tu suscripción fue realizada desde la web. Para cancelarla, ingresá a solennix.com &gt; Configuración &gt; Suscripción.</string>
-    <string name="settings_subscription_cancel_ios">Tu suscripción fue realizada desde iOS. Para cancelarla, abrí Configuración &gt; tu Apple ID &gt; Suscripciones en tu iPhone o iPad.</string>
-    <string name="settings_subscription_cancel_android">Tu suscripción fue realizada desde Android. Para cancelarla, abrí Google Play Store &gt; Pagos y suscripciones.</string>
+    <string name="settings_subscription_cancel_web">Tu suscripción fue realizada desde la web. Para cancelarla, ingresa a solennix.com &gt; Configuración &gt; Suscripción.</string>
+    <string name="settings_subscription_cancel_ios">Tu suscripción fue realizada desde iOS. Para cancelarla, abre Configuración &gt; tu Apple ID &gt; Suscripciones en tu iPhone o iPad.</string>
+    <string name="settings_subscription_cancel_android">Tu suscripción fue realizada desde Android. Para cancelarla, abre Google Play Store &gt; Pagos y suscripciones.</string>
     <string name="settings_account_deletion_title">Solicitud de eliminación de cuenta</string>
     <string name="settings_account_deletion_subtitle">Eliminar tu cuenta permanentemente</string>
     <string name="settings_account_deletion_intro">Entendemos que quieras eliminar tu cuenta. Por favor lee atentamente lo que sucederá a continuación.</string>
@@ -430,18 +430,18 @@ hola@creapolis.dev</string>
 
     <!-- Dirty state dialogs -->
     <string name="settings_contract_discard_title">¿Descartar cambios?</string>
-    <string name="settings_contract_discard_message">Tenés cambios sin guardar. Si salís, se perderán.</string>
+    <string name="settings_contract_discard_message">Tienes cambios sin guardar. Si sales, se perderán.</string>
     <string name="settings_contract_discard_confirm">Descartar</string>
     <string name="profile_form_discard_title">¿Descartar cambios?</string>
-    <string name="profile_form_discard_message">Tenés cambios sin guardar en tu perfil. Si salís, se perderán.</string>
+    <string name="profile_form_discard_message">Tienes cambios sin guardar en tu perfil. Si sales, se perderán.</string>
     <string name="profile_form_discard_confirm">Descartar</string>
     <string name="profile_form_discard_cancel">Seguir editando</string>
     <string name="password_form_discard_title">¿Descartar cambios?</string>
-    <string name="password_form_discard_message">Tenés cambios sin guardar en tu contraseña. Si salís, se perderán.</string>
+    <string name="password_form_discard_message">Tienes cambios sin guardar en tu contraseña. Si sales, se perderán.</string>
     <string name="password_form_discard_confirm">Descartar</string>
     <string name="password_form_discard_cancel">Seguir editando</string>
     <string name="notifications_discard_title">¿Descartar cambios?</string>
-    <string name="notifications_discard_message">Tenés cambios sin guardar en tus preferencias de notificación. Si salís, se perderán.</string>
+    <string name="notifications_discard_message">Tienes cambios sin guardar en tus preferencias de notificación. Si sales, se perderán.</string>
     <string name="notifications_discard_confirm">Descartar</string>
     <string name="notifications_discard_cancel">Seguir editando</string>
 </resources>

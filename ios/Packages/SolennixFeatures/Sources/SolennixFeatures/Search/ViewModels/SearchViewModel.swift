@@ -290,7 +290,7 @@ public final class SearchViewModel {
     }
 
     private func formatCurrency(_ value: Double) -> String {
-        value.asMXN
+        value.asMoney
     }
 
     private func saveRecentQuery(_ query: String) {

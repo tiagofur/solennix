@@ -21,7 +21,7 @@ struct InventoryInfoCard: View {
                         Text(InventoryStrings.costPerUnit)
                             .font(.caption)
                             .foregroundStyle(SolennixColors.textSecondary)
-                        Text(cost.formatted(.currency(code: "MXN")))
+                        Text(cost.asMoney)
                             .font(.subheadline.weight(.medium))
                     }
                 }
@@ -35,7 +35,7 @@ struct InventoryInfoCard: View {
                         Text(InventoryStrings.totalStockValue)
                             .font(.caption)
                             .foregroundStyle(SolennixColors.textSecondary)
-                        Text((cost * item.currentStock).formatted(.currency(code: "MXN")))
+                        Text((cost * item.currentStock).asMoney)
                             .font(.subheadline.weight(.medium))
                     }
                 }

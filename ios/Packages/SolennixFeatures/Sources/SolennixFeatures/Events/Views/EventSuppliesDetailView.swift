@@ -101,7 +101,7 @@ public struct EventSuppliesDetailView: View {
                         .frame(maxWidth: .infinity)
 
                         VStack(spacing: 2) {
-                            Text(totalCost.asMXN)
+                            Text(totalCost.asMoney)
                                 .font(.caption)
                                 .fontWeight(.bold)
                                 .foregroundStyle(SolennixColors.warning)
@@ -141,12 +141,12 @@ public struct EventSuppliesDetailView: View {
             Spacer()
 
             VStack(alignment: .trailing, spacing: Spacing.xxs) {
-                Text((supply.quantity * supply.unitCost).asMXN)
+                Text((supply.quantity * supply.unitCost).asMoney)
                     .font(.body)
                     .fontWeight(.bold)
                     .foregroundStyle(SolennixColors.text)
 
-                Text("\(formatQuantity(supply.quantity)) x \(supply.unitCost.asMXN)")
+                Text("\(formatQuantity(supply.quantity)) x \(supply.unitCost.asMoney)")
                     .font(.caption)
                     .foregroundStyle(SolennixColors.textSecondary)
             }

@@ -16851,118 +16851,6 @@
         }
       }
     },
-    "onboarding.action.start" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Get Started"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comenzar"
-          }
-        }
-      }
-    },
-    "onboarding.apple_features.item1" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Widgets on your home screen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Widgets en tu pantalla de inicio"
-          }
-        }
-      }
-    },
-    "onboarding.apple_features.item2" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Siri commands"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comandos de Siri"
-          }
-        }
-      }
-    },
-    "onboarding.apple_features.item3" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search from Spotlight"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Búsqueda desde Spotlight"
-          }
-        }
-      }
-    },
-    "onboarding.apple_features.item4" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Live Activities on event day"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actividades en Vivo el día del evento"
-          }
-        }
-      }
-    },
-    "onboarding.apple_features.item5" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Face ID and Touch ID"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Face ID y Touch ID"
-          }
-        }
-      }
-    },
-    "onboarding.apple_features.title" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Designed for Apple"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diseñado para Apple"
-          }
-        }
-      }
-    },
     "onboarding.brand.feature_clients" : {
       "localizations" : {
         "en" : {
@@ -17032,13 +16920,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Manage clients and contacts"
+            "value" : "Quotes and contracts as PDFs"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gestiona clientes y contactos"
+            "value" : "Cotizaciones y contratos en PDF"
           }
         }
       }
@@ -17048,13 +16936,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Create quotes and contracts"
+            "value" : "Payments and balances for every event"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crea cotizaciones y contratos"
+            "value" : "Pagos y saldos de cada evento"
           }
         }
       }
@@ -17064,13 +16952,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Control your inventory"
+            "value" : "Catalog and inventory under control"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Controla tu inventario"
+            "value" : "Catálogo e inventario bajo control"
           }
         }
       }
@@ -17080,13 +16968,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schedule events on calendar"
+            "value" : "Calendar and clients always at hand"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Programa eventos en calendario"
+            "value" : "Calendario y clientes siempre a la mano"
           }
         }
       }
@@ -17096,13 +16984,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Everything in One Place"
+            "value" : "Your whole event business in one place"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todo en un Solo Lugar"
+            "value" : "Todo tu negocio de eventos, en un solo lugar"
           }
         }
       }
@@ -17112,13 +17000,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Create your account or sign in to begin"
+            "value" : "Start free, no card needed."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crea tu cuenta o inicia sesión para empezar"
+            "value" : "Empieza gratis, sin tarjeta."
           }
         }
       }
@@ -17128,45 +17016,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Get Started Now"
+            "value" : "Send your first quote today"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comienza Ahora"
-          }
-        }
-      }
-    },
-    "onboarding.welcome.description" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The ultimate tool for organizing your events professionally"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La herramienta definitiva para organizar tus eventos de manera profesional"
-          }
-        }
-      }
-    },
-    "onboarding.welcome.title" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Welcome to Solennix"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bienvenido a Solennix"
+            "value" : "Envía tu primera cotización hoy"
           }
         }
       }
@@ -28965,13 +28821,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use the List · Calendar switch to see your events in calendar mode without leaving Events."
+            "value" : "Switch here between the list and the calendar of your events."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usa el interruptor Lista · Calendario para ver tus eventos en modo calendario sin salir de Eventos."
+            "value" : "Cambia aquí entre la lista y el calendario de tus eventos."
           }
         }
       }
@@ -28981,13 +28837,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The Calendar is now in Events"
+            "value" : "List or calendar"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El Calendario ahora está en Eventos"
+            "value" : "Lista o calendario"
           }
         }
       }
@@ -35924,6 +35780,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "El tiempo para enviar la solicitud venció. Inicia sesión de nuevo para continuar."
+          }
+        }
+      }
+    },
+    "onboarding.action.create_account" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create free account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear cuenta gratis"
+          }
+        }
+      }
+    },
+    "onboarding.action.sign_in" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I already have an account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya tengo cuenta"
+          }
+        }
+      }
+    },
+    "onboarding.get_started.item1" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick your trade and load sample products"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige tu rubro y carga productos de ejemplo"
+          }
+        }
+      }
+    },
+    "onboarding.get_started.item2" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build the quote and share the PDF"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arma la cotización y comparte el PDF"
+          }
+        }
+      }
+    },
+    "onboarding.get_started.item3" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Once confirmed, turn it into an event"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando te confirmen, conviértela en evento"
           }
         }
       }

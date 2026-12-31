@@ -2,16 +2,37 @@
 
 Historial oficial de cambios de Solennix para Web, iOS, Android y Backend.
 
-Última actualización: 2026-12-23
+Última actualización: 2026-12-30
 
 ## Versiones actuales
 
 | Plataforma | Versión | Build | Source |
 | --- | --- | --- | --- |
 | Web | 1.0.1 | - | web/package.json |
-| iOS | 1.6.1 | 12 | ios/project.yml |
-| Android | 1.6.1 | 14 | android/app/build.gradle.kts |
+| iOS | 1.6.2 | 13 | ios/project.yml |
+| Android | 1.6.2 | 15 | android/app/build.gradle.kts |
 | Backend | 1.0.4 | - | backend/VERSION |
+
+## 2026-12-30 - Móvil 1.6.2: empezar es más rápido
+
+Release pareado iOS + Android centrado en los primeros minutos con la app: una bienvenida más corta que lleva directo a crear la cuenta. Acompaña la renovación de las fichas de App Store y Google Play.
+
+### WEB
+
+### IOS
+- Bienvenida: pasa a dos pantallas, muestra los tres pasos hasta la primera cotización y ofrece crear la cuenta o iniciar sesión.
+- Botones: el botón principal usa dorado sólido con texto azul marino, más fácil de leer.
+- Montos: inventario, productos y costos del evento ya no muestran «MX$» en teléfonos en inglés o de otra región.
+- Eventos: el consejo sobre la lista y el calendario explica qué hace el selector.
+- Versionado: 1.6.2 (build 13).
+
+### ANDROID
+- Bienvenida: pasa a dos pantallas, muestra los tres pasos hasta la primera cotización y ofrece crear la cuenta o iniciar sesión.
+- Textos: la app habla en español de México en todas sus pantallas.
+- Reseñas: después de crear varios eventos, Google Play puede invitarte a calificar la app.
+- Versionado: 1.6.2 (versionCode 15).
+
+### BACKEND
 
 ## 2026-12-23 - Android 1.6.1: correcciones de uso diario
 

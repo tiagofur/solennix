@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-23",
+  "updatedAt": "2026-12-30",
   "currentVersions": {
     "web": {
       "version": "1.0.1",
       "source": "web/package.json"
     },
     "ios": {
-      "version": "1.6.1",
-      "build": "12",
+      "version": "1.6.2",
+      "build": "13",
       "source": "ios/project.yml"
     },
     "android": {
-      "version": "1.6.1",
-      "build": "14",
+      "version": "1.6.2",
+      "build": "15",
       "source": "android/app/build.gradle.kts"
     },
     "backend": {
@@ -22,6 +22,29 @@
     }
   },
   "releases": [
+    {
+      "id": "2026-12-30-mobile-1.6.2-faster-start",
+      "date": "2026-12-30",
+      "title": "Móvil 1.6.2: empezar es más rápido",
+      "summary": "Release pareado iOS + Android centrado en los primeros minutos con la app: una bienvenida más corta que lleva directo a crear la cuenta. Acompaña la renovación de las fichas de App Store y Google Play.",
+      "platforms": {
+        "web": [],
+        "ios": [
+          "Bienvenida: pasa a dos pantallas, muestra los tres pasos hasta la primera cotización y ofrece crear la cuenta o iniciar sesión.",
+          "Botones: el botón principal usa dorado sólido con texto azul marino, más fácil de leer.",
+          "Montos: inventario, productos y costos del evento ya no muestran «MX$» en teléfonos en inglés o de otra región.",
+          "Eventos: el consejo sobre la lista y el calendario explica qué hace el selector.",
+          "Versionado: 1.6.2 (build 13)."
+        ],
+        "android": [
+          "Bienvenida: pasa a dos pantallas, muestra los tres pasos hasta la primera cotización y ofrece crear la cuenta o iniciar sesión.",
+          "Textos: la app habla en español de México en todas sus pantallas.",
+          "Reseñas: después de crear varios eventos, Google Play puede invitarte a calificar la app.",
+          "Versionado: 1.6.2 (versionCode 15)."
+        ],
+        "backend": []
+      }
+    },
     {
       "id": "2026-12-23-android-1.6.1-usage-fixes",
       "date": "2026-12-23",

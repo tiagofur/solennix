@@ -27,9 +27,9 @@ struct ProductDetailKpiSection: View {
                     icon: "dollarsign.circle.fill",
                     iconColor: SolennixColors.primary,
                     label: ProductStrings.basePrice,
-                    value: product.basePrice.formatted(.currency(code: "MXN")),
+                    value: product.basePrice.asMoney,
                     subtitle: ProductStrings.perUnit,
-                    a11yLabel: "\(ProductStrings.basePrice): \(product.basePrice.formatted(.currency(code: "MXN")))"
+                    a11yLabel: "\(ProductStrings.basePrice): \(product.basePrice.asMoney)"
                 )
 
                 Divider()
@@ -39,9 +39,9 @@ struct ProductDetailKpiSection: View {
                     icon: "square.stack.3d.up.fill",
                     iconColor: SolennixColors.textSecondary,
                     label: ProductStrings.unitCost,
-                    value: viewModel.unitCost.formatted(.currency(code: "MXN")),
+                    value: viewModel.unitCost.asMoney,
                     subtitle: ProductStrings.inSupplies,
-                    a11yLabel: "\(ProductStrings.unitCost): \(viewModel.unitCost.formatted(.currency(code: "MXN")))"
+                    a11yLabel: "\(ProductStrings.unitCost): \(viewModel.unitCost.asMoney)"
                 )
 
                 Divider()
@@ -74,9 +74,9 @@ struct ProductDetailKpiSection: View {
                         icon: "dollarsign.circle.fill",
                         iconColor: SolennixColors.primary,
                         label: ProductStrings.basePrice,
-                        value: product.basePrice.formatted(.currency(code: "MXN")),
+                        value: product.basePrice.asMoney,
                         subtitle: ProductStrings.perUnit,
-                        a11yLabel: "\(ProductStrings.basePrice): \(product.basePrice.formatted(.currency(code: "MXN")))"
+                        a11yLabel: "\(ProductStrings.basePrice): \(product.basePrice.asMoney)"
                     )
 
                     Divider()
@@ -86,9 +86,9 @@ struct ProductDetailKpiSection: View {
                         icon: "square.stack.3d.up.fill",
                         iconColor: SolennixColors.textSecondary,
                         label: ProductStrings.unitCost,
-                        value: viewModel.unitCost.formatted(.currency(code: "MXN")),
+                        value: viewModel.unitCost.asMoney,
                         subtitle: ProductStrings.inSupplies,
-                        a11yLabel: "\(ProductStrings.unitCost): \(viewModel.unitCost.formatted(.currency(code: "MXN")))"
+                        a11yLabel: "\(ProductStrings.unitCost): \(viewModel.unitCost.asMoney)"
                     )
                 }
 

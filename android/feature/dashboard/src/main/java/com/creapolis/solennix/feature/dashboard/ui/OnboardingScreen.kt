@@ -35,35 +35,53 @@ import kotlinx.coroutines.launch
 
 private const val ONBOARDING_PREFS = "solennix_onboarding"
 private const val KEY_HAS_SEEN_ONBOARDING = "has_seen_onboarding"
-private const val PAGE_COUNT = 4
+private const val PAGE_COUNT = 2
+
+private val onboardingPages = listOf(
+    OnboardingPageData(
+        icon = Icons.Default.Layers,
+        titleRes = R.string.onboarding_features_title,
+        featuresRes = listOf(
+            R.string.onboarding_feature_quotes,
+            R.string.onboarding_feature_payments,
+            R.string.onboarding_feature_inventory,
+            R.string.onboarding_feature_calendar
+        )
+    ),
+    OnboardingPageData(
+        icon = Icons.Default.Description,
+        titleRes = R.string.onboarding_cta_title,
+        descriptionRes = R.string.onboarding_cta_desc,
+        featuresRes = listOf(
+            R.string.onboarding_cta_step_catalog,
+            R.string.onboarding_cta_step_quote,
+            R.string.onboarding_cta_step_event
+        )
+    )
+)
 
 /**
- * Full-screen first-launch onboarding experience with a 4-page HorizontalPager.
+ * Full-screen first-launch onboarding: what Solennix does, then how to send a first quote.
  *
- * Pages:
- * 1. Welcome
- * 2. Core features
- * 3. Android-specific features
- * 4. Get started CTA
- *
- * @param onComplete Called after the user finishes or skips onboarding.
- *                   The SharedPreferences flag is set before invoking this callback.
+ * @param onComplete Called after the user finishes or skips onboarding, with `true` when
+ *                   they asked to create an account. The SharedPreferences flag is set
+ *                   before invoking this callback.
  */
 @Composable
 fun OnboardingScreen(
-    onComplete: () -> Unit
+    onComplete: (createAccount: Boolean) -> Unit
 ) {
     val isWideScreen = LocalIsWideScreen.current
     val context = LocalContext.current
     val pagerState = rememberPagerState(pageCount = { PAGE_COUNT })
     val coroutineScope = rememberCoroutineScope()
 
-    val completeOnboarding = {
+    val completeOnboarding: (Boolean) -> Unit = { createAccount ->
         context.getSharedPreferences(ONBOARDING_PREFS, Context.MODE_PRIVATE)
             .edit()
             .putBoolean(KEY_HAS_SEEN_ONBOARDING, true)
             .apply()
-        onComplete()
+        onComplete(createAccount)
     }
 
     if (isWideScreen) {
@@ -85,7 +103,7 @@ fun OnboardingScreen(
 private fun OnboardingScreenCompact(
     pagerState: PagerState,
     coroutineScope: kotlinx.coroutines.CoroutineScope,
-    completeOnboarding: () -> Unit
+    completeOnboarding: (createAccount: Boolean) -> Unit
 ) {
     Box(
         modifier = Modifier
@@ -98,51 +116,23 @@ private fun OnboardingScreenCompact(
                 .fillMaxSize()
                 .padding(bottom = 140.dp)
         ) { page ->
-            when (page) {
-                0 -> OnboardingPageContent(
-                    icon = Icons.Default.AutoAwesome,
-                    titleRes = R.string.onboarding_welcome_title,
-                    descriptionRes = R.string.onboarding_welcome_desc
-                )
-                1 -> OnboardingPageContent(
-                    icon = Icons.Default.Layers,
-                    titleRes = R.string.onboarding_features_title,
-                    featuresRes = listOf(
-                        R.string.onboarding_feature_clients,
-                        R.string.onboarding_feature_quotes,
-                        R.string.onboarding_feature_inventory,
-                        R.string.onboarding_feature_calendar
-                    )
-                )
-                2 -> OnboardingPageContent(
-                    icon = Icons.Default.PhoneAndroid,
-                    titleRes = R.string.onboarding_android_title,
-                    featuresRes = listOf(
-                        R.string.onboarding_android_widgets,
-                        R.string.onboarding_android_dark_mode,
-                        R.string.onboarding_android_offline,
-                        R.string.onboarding_android_notifications,
-                        R.string.onboarding_android_tablets
-                    )
-                )
-                3 -> OnboardingPageContent(
-                    icon = Icons.Default.RocketLaunch,
-                    titleRes = R.string.onboarding_cta_title,
-                    descriptionRes = R.string.onboarding_cta_desc
-                ) {
+            val content = onboardingPages[page]
+            OnboardingPageContent(
+                icon = content.icon,
+                titleRes = content.titleRes,
+                descriptionRes = content.descriptionRes,
+                featuresRes = content.featuresRes
+            ) {
+                if (page == PAGE_COUNT - 1) {
                     Spacer(modifier = Modifier.height(Spacing.xxl))
-                    PremiumButton(
-                        text = stringResource(R.string.onboarding_button_start),
-                        onClick = { completeOnboarding() },
-                        modifier = Modifier.padding(horizontal = Spacing.md)
-                    )
+                    OnboardingAccountButtons(completeOnboarding)
                 }
             }
         }
 
         if (pagerState.currentPage < PAGE_COUNT - 1) {
             TextButton(
-                onClick = { completeOnboarding() },
+                onClick = { completeOnboarding(false) },
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .statusBarsPadding()
@@ -173,43 +163,9 @@ private fun OnboardingScreenCompact(
 private fun OnboardingScreenWide(
     pagerState: PagerState,
     coroutineScope: kotlinx.coroutines.CoroutineScope,
-    completeOnboarding: () -> Unit
+    completeOnboarding: (createAccount: Boolean) -> Unit
 ) {
-    val pages = listOf(
-        OnboardingPageData(
-            icon = Icons.Default.AutoAwesome,
-            titleRes = R.string.onboarding_welcome_title,
-            descriptionRes = R.string.onboarding_welcome_desc
-        ),
-        OnboardingPageData(
-            icon = Icons.Default.Layers,
-            titleRes = R.string.onboarding_features_title,
-            featuresRes = listOf(
-                R.string.onboarding_feature_clients,
-                R.string.onboarding_feature_quotes,
-                R.string.onboarding_feature_inventory,
-                R.string.onboarding_feature_calendar
-            )
-        ),
-        OnboardingPageData(
-            icon = Icons.Default.PhoneAndroid,
-            titleRes = R.string.onboarding_android_title,
-            featuresRes = listOf(
-                R.string.onboarding_android_widgets,
-                R.string.onboarding_android_dark_mode,
-                R.string.onboarding_android_offline,
-                R.string.onboarding_android_notifications,
-                R.string.onboarding_android_tablets
-            )
-        ),
-        OnboardingPageData(
-            icon = Icons.Default.RocketLaunch,
-            titleRes = R.string.onboarding_cta_title,
-            descriptionRes = R.string.onboarding_cta_desc
-        )
-    )
-
-    val currentPage = pages[pagerState.currentPage]
+    val currentPage = onboardingPages[pagerState.currentPage]
 
     Row(
         modifier = Modifier
@@ -262,7 +218,7 @@ private fun OnboardingScreenWide(
         ) {
             if (pagerState.currentPage < PAGE_COUNT - 1) {
                 TextButton(
-                    onClick = { completeOnboarding() },
+                    onClick = { completeOnboarding(false) },
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(end = Spacing.md, top = Spacing.md)
@@ -339,10 +295,7 @@ private fun OnboardingScreenWide(
 
                 if (pagerState.currentPage == PAGE_COUNT - 1) {
                     Spacer(modifier = Modifier.height(Spacing.xxl))
-                    PremiumButton(
-                        text = stringResource(R.string.onboarding_button_start),
-                        onClick = { completeOnboarding() }
-                    )
+                    OnboardingAccountButtons(completeOnboarding)
                 }
             }
 
@@ -355,6 +308,25 @@ private fun OnboardingScreenWide(
                     .padding(bottom = Spacing.xxl, start = Spacing.xl, end = Spacing.xl)
             )
         }
+    }
+}
+
+@Composable
+private fun OnboardingAccountButtons(completeOnboarding: (createAccount: Boolean) -> Unit) {
+    PremiumButton(
+        text = stringResource(R.string.onboarding_button_create_account),
+        onClick = { completeOnboarding(true) },
+        modifier = Modifier.padding(horizontal = Spacing.md)
+    )
+    TextButton(
+        onClick = { completeOnboarding(false) },
+        modifier = Modifier.heightIn(min = 48.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.onboarding_button_sign_in),
+            style = MaterialTheme.typography.labelLarge,
+            color = SolennixTheme.colors.primary
+        )
     }
 }
 
@@ -406,23 +378,25 @@ private fun OnboardingPageContent(
         }
         if (!featuresRes.isNullOrEmpty()) {
             Spacer(modifier = Modifier.height(Spacing.lg))
-            featuresRes.forEach { featureRes ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(vertical = Spacing.xs)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = SolennixTheme.colors.primary
-                    )
-                    Spacer(modifier = Modifier.width(Spacing.sm))
-                    Text(
-                        text = stringResource(featureRes),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = SolennixTheme.colors.primaryText
-                    )
+            Column {
+                featuresRes.forEach { featureRes ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(vertical = Spacing.xs)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = SolennixTheme.colors.primary
+                        )
+                        Spacer(modifier = Modifier.width(Spacing.sm))
+                        Text(
+                            text = stringResource(featureRes),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = SolennixTheme.colors.primaryText
+                        )
+                    }
                 }
             }
         }

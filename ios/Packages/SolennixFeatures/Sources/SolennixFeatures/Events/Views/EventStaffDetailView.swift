@@ -84,7 +84,7 @@ public struct EventStaffDetailView: View {
                                 .font(.subheadline)
                                 .foregroundStyle(SolennixColors.textSecondary)
                             Spacer()
-                            Text(String(format: tr("events.detail.staff.total_fee", "Total: %@"), totalFee.asMXN))
+                            Text(String(format: tr("events.detail.staff.total_fee", "Total: %@"), totalFee.asMoney))
                                 .font(.subheadline)
                                 .fontWeight(.semibold)
                                 .foregroundStyle(SolennixColors.primary)
@@ -202,7 +202,7 @@ public struct EventStaffDetailView: View {
                 Spacer()
 
                 if let fee = assignment.feeAmount, fee > 0 {
-                    Text(fee.asMXN)
+                    Text(fee.asMoney)
                         .font(.subheadline)
                         .fontWeight(.semibold)
                         .foregroundStyle(SolennixColors.primary)

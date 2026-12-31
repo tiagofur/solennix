@@ -41,8 +41,9 @@ verified: 2026-10-26
 
 ## Screenshots / mockups
 
-- iOS store shots: `ios_screens/final/`
+- iOS store shots anteriores a 1.6.2: `ios_screens/final/`
 - App Store Header y Search Results (es/en): `app-store/out/`, se regeneran con `app-store/render.mjs`
+- Ficha de App Store y Google Play (es/en): [textos](./app-store/FICHA.md) · capturas en `app-store/out/{iphone,ipad}/`, se regeneran con `app-store/screenshots.mjs`
 - Smartphone finals: `smartphone/final/`
 - Aux icons: `aux-img/`
 - **User manual (in-app help):** [User manual](./user-manual/README.md) · published under `web/public/help/manual/{web,ios,android}/` · routes `/help/manual`

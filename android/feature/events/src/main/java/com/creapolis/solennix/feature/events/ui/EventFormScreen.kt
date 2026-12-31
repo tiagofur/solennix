@@ -1,5 +1,6 @@
 package com.creapolis.solennix.feature.events.ui
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -173,7 +174,11 @@ fun EventFormScreen(
     }
 
     if (viewModel.saveSuccess) {
-        LaunchedEffect(Unit) { onNavigateBack() }
+        val activity = LocalActivity.current
+        LaunchedEffect(Unit) {
+            if (!viewModel.isEditMode) activity?.let(StoreReviewHelper::recordEventCreated)
+            onNavigateBack()
+        }
     }
 
     viewModel.saveError?.let { error ->

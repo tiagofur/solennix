@@ -166,7 +166,7 @@ struct RecipeItemRow: View {
                                     .foregroundStyle(SolennixColors.textSecondary)
 
                                 if showCost, let cost = inv.unitCost, cost > 0 {
-                                    Text(ProductStrings.costPerUnit(cost.formatted(.currency(code: "MXN")), unit: inv.unit))
+                                    Text(ProductStrings.costPerUnit(cost.asMoney, unit: inv.unit))
                                         .font(.caption)
                                         .foregroundStyle(SolennixColors.textSecondary)
                                 }
@@ -235,7 +235,7 @@ struct RecipeItemRow: View {
                         Text(ProductStrings.estimatedCostShort)
                             .font(.caption)
                             .foregroundStyle(SolennixColors.textTertiary)
-                        Text(cost.formatted(.currency(code: "MXN")))
+                        Text(cost.asMoney)
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(SolennixColors.text)
                     }
@@ -302,7 +302,7 @@ private struct InventoryPickerSheet: View {
                         Spacer()
 
                         if showCost, let cost = item.unitCost, cost > 0 {
-                            Text(cost.formatted(.currency(code: "MXN")))
+                            Text(cost.asMoney)
                                 .font(.caption)
                                 .foregroundStyle(SolennixColors.textSecondary)
                         }

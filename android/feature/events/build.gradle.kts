@@ -72,6 +72,9 @@ dependencies {
     // Window Manager for Foldables
     implementation(libs.androidx.window)
 
+    // In-app review prompt
+    implementation(libs.play.review)
+
     // EncryptedSharedPreferences for checklist progress (event IDs are keys)
 
     // DataStore for view mode persistence
