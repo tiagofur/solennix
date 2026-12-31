@@ -31,7 +31,7 @@ Release pareado iOS + Android centrado en los primeros minutos con la app: una b
 - Textos: la app habla en español de México en todas sus pantallas.
 - Reseñas: después de crear varios eventos, Google Play puede invitarte a calificar la app.
 - Registro: la pantalla explica qué debe llevar la contraseña y avisa si las dos no coinciden.
-- Idioma: el catálogo de ejemplo, los avisos y el correo de verificación llegan en el idioma de la app, y ya no en inglés.
+- Idioma: el catálogo de ejemplo y los avisos de la cuenta llegan en el idioma de la app, y ya no siempre en inglés.
 - Versionado: 1.6.2 (versionCode 15).
 
 ### BACKEND
