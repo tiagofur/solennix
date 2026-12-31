@@ -39,9 +39,14 @@ fun MainNavHost(deepLinkIntent: Intent? = null) {
     val context = LocalContext.current
     var showOnboarding by remember { mutableStateOf(!hasSeenOnboarding(context)) }
 
+    var openRegister by remember { mutableStateOf(false) }
+
     if (showOnboarding) {
         OnboardingScreen(
-            onComplete = { showOnboarding = false }
+            onComplete = { createAccount ->
+                openRegister = createAccount
+                showOnboarding = false
+            }
         )
         return
     }
@@ -93,6 +98,8 @@ fun MainNavHost(deepLinkIntent: Intent? = null) {
         AuthManager.AuthState.Unauthenticated -> {
             AuthNavHost(
                 initialRoute = authDeepLinkRoute,
+                openRegister = openRegister,
+                onRegisterOpened = { openRegister = false },
                 onAuthenticated = {
                     // Force re-evaluation of auth state as a safety net.
                     // storeTokens already sets Authenticated, but this ensures

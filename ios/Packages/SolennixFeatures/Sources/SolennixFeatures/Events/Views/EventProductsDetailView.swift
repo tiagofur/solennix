@@ -68,7 +68,7 @@ public struct EventProductsDetailView: View {
                             .font(.subheadline)
                             .foregroundStyle(SolennixColors.textSecondary)
                         Spacer()
-                        Text(String(format: tr("events.detail.products.subtotal", "Subtotal: %@"), subtotal.asMXN))
+                        Text(String(format: tr("events.detail.products.subtotal", "Subtotal: %@"), subtotal.asMoney))
                             .font(.subheadline)
                             .fontWeight(.bold)
                             .foregroundStyle(SolennixColors.primary)
@@ -101,14 +101,14 @@ public struct EventProductsDetailView: View {
                     .fontWeight(.medium)
                     .foregroundStyle(SolennixColors.text)
 
-                Text("\(product.formattedQuantity) x \(product.unitPrice.asMXN)")
+                Text("\(product.formattedQuantity) x \(product.unitPrice.asMoney)")
                     .font(.caption)
                     .foregroundStyle(SolennixColors.textSecondary)
             }
 
             Spacer()
 
-            Text((product.quantity * product.unitPrice).asMXN)
+            Text((product.quantity * product.unitPrice).asMoney)
                 .font(.body)
                 .fontWeight(.bold)
                 .foregroundStyle(SolennixColors.text)

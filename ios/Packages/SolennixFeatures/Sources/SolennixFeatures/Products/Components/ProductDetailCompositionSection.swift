@@ -94,7 +94,7 @@ struct ProductDetailCompositionSection: View {
 
                     if showCost {
                         let cost = ingredient.quantityRequired * (ingredient.unitCost ?? 0)
-                        Text(cost > 0 ? cost.formatted(.currency(code: "MXN")) : "—")
+                        Text(cost > 0 ? cost.asMoney : "—")
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(totalColor)
                             .frame(width: dynamicTypeSize >= .accessibility1 ? nil : 80, alignment: dynamicTypeSize >= .accessibility1 ? .leading : .trailing)
@@ -120,7 +120,7 @@ struct ProductDetailCompositionSection: View {
                     if dynamicTypeSize < .accessibility1 {
                         Spacer()
                     }
-                    Text(totalValue.formatted(.currency(code: "MXN")))
+                    Text(totalValue.asMoney)
                         .font(.title3.weight(.bold))
                         .foregroundStyle(totalColor)
                 }

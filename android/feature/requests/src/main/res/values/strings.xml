@@ -3,7 +3,7 @@
     <string name="requests_inbox_title">Solicitudes</string>
     <string name="requests_inbox_back">Volver</string>
     <string name="requests_inbox_empty_title">Sin solicitudes</string>
-    <string name="requests_inbox_empty_message">Cuando un visitante pida cotización desde tu perfil público, la verás acá.</string>
+    <string name="requests_inbox_empty_message">Cuando un visitante pida cotización desde tu perfil público, la verás aquí.</string>
     <string name="requests_inbox_error_title">Error al cargar</string>
     <string name="requests_inbox_error_retry">Reintentar</string>
     <string name="requests_inbox_filter_all">Todas</string>
@@ -75,7 +75,7 @@
     <string name="requests_links_empty_title">Sin links</string>
     <string name="requests_links_empty_message">Genera un link para que tus clientes envíen una solicitud de evento.</string>
     <string name="requests_links_delete_title">Eliminar link</string>
-    <string name="requests_links_delete_message">¿Estás seguro de que querés eliminar este link? Esta acción no se puede deshacer.</string>
+    <string name="requests_links_delete_message">¿Estás seguro de que quieres eliminar este link? Esta acción no se puede deshacer.</string>
     <string name="requests_links_delete_confirm">Eliminar</string>
     <string name="requests_links_cancel">Cancelar</string>
     <string name="requests_links_no_label">Sin etiqueta</string>

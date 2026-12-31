@@ -38,7 +38,7 @@ struct ProductDetailGeneralInfoSection: View {
                     Text(ProductStrings.basePrice)
                         .font(.caption)
                         .foregroundStyle(SolennixColors.textSecondary)
-                    Text(product.basePrice.formatted(.currency(code: "MXN")))
+                    Text(product.basePrice.asMoney)
                         .font(.subheadline.weight(.medium))
                 }
             }

@@ -1,6 +1,7 @@
 import XCTest
 import Foundation
 import SolennixCore
+@testable import SolennixFeatures
 
 final class CoreFormattingTests: XCTestCase {
 
@@ -143,5 +144,12 @@ final class CoreFormattingTests: XCTestCase {
     func testLegalURLsAreExpectedCanonicalEndpoints() {
         XCTAssertEqual(LegalURL.terms.absoluteString, "https://creapolis.dev/terms-of-use/")
         XCTAssertEqual(LegalURL.privacy.absoluteString, "https://creapolis.dev/privacy-policy/")
+    }
+
+    /// Catalog and inventory amounts name no currency, whatever the phone's language: a business
+    /// that works in dollars used to read "MX$47.50".
+    func testAsMoneyShowsOnlyTheDollarSign() {
+        XCTAssertEqual(47.5.asMoney, "$47.50")
+        XCTAssertEqual(1234.5.asMoney, "$1,234.50")
     }
 }

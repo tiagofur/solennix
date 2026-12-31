@@ -88,7 +88,7 @@
     <string name="products_quantity">Cantidad</string>
     <string name="products_estimated_cost">Costo est.</string>
     <string name="products_associated_team">Equipo asociado</string>
-    <string name="products_associated_team_description">Agregá un equipo para vender el servicio de meseros con este producto.</string>
+    <string name="products_associated_team_description">Agrega un equipo para vender el servicio de meseros con este producto.</string>
     <string name="products_team">Equipo</string>
     <string name="products_no_team">Sin equipo</string>
     <string name="products_members">%1$d integrantes</string>
@@ -121,7 +121,7 @@
 
     <!-- Empty states -->
     <string name="products_empty_title">Sin productos aún</string>
-    <string name="products_empty_message">Creá tu primer producto para incluirlo en cotizaciones y eventos.</string>
+    <string name="products_empty_message">Crea tu primer producto para incluirlo en cotizaciones y eventos.</string>
     <string name="products_empty_action">Agregar producto</string>
     <string name="products_empty_search_title">Sin resultados</string>
     <string name="products_empty_search_message">No encontramos productos que coincidan con el filtro actual.</string>

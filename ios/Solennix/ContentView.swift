@@ -37,6 +37,7 @@ struct ContentView: View {
     @State private var deepLinkResetToken: String?
     @State private var deepLinkTeamInviteToken: String?
     @State private var pendingSpotlightRoute: Route?
+    @State private var showsRegister = false
 
     private var isRegularSizeClass: Bool {
         sizeClass == .regular && verticalSizeClass == .regular
@@ -68,7 +69,7 @@ struct ContentView: View {
         }
         .animation(.easeInOut(duration: 0.3), value: networkMonitor.isConnected)
         .fullScreenCover(isPresented: onboardingBinding) {
-            OnboardingView()
+            OnboardingView(onCreateAccount: { showsRegister = true })
         }
         .onOpenURL { url in
             GIDSignIn.sharedInstance.handle(url)
@@ -86,6 +87,8 @@ struct ContentView: View {
                 pendingSpotlightRoute = nil
                 DeepLinkPendingAction.openPaymentEventId = nil
             case .authenticated:
+                // Signing out later must open the login form, not sign-up.
+                showsRegister = false
                 let tappedRoute = NotificationManager.shared.takeRouteAwaitingSession()
                 if oldState != .unauthenticated, let tappedRoute {
                     pendingSpotlightRoute = tappedRoute
@@ -169,7 +172,8 @@ struct ContentView: View {
         case .unauthenticated:
             AuthFlowView(
                 deepLinkResetToken: $deepLinkResetToken,
-                deepLinkTeamInviteToken: $deepLinkTeamInviteToken
+                deepLinkTeamInviteToken: $deepLinkTeamInviteToken,
+                showsRegister: $showsRegister
             )
             .transition(.opacity)
 

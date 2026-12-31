@@ -22,25 +22,21 @@ final class OnboardingLocalizationTests: XCTestCase {
         XCTAssertEqual(OnboardingStrings.actionNext, expected(spanish: "Siguiente", english: "Next"))
     }
 
-    func testActionStart_Resolves() {
-        XCTAssertEqual(OnboardingStrings.actionStart, expected(spanish: "Comenzar", english: "Get Started"))
+    func testActionCreateAccount_Resolves() {
+        XCTAssertEqual(OnboardingStrings.actionCreateAccount, expected(spanish: "Crear cuenta gratis", english: "Create free account"))
+    }
+
+    func testActionSignIn_Resolves() {
+        XCTAssertEqual(OnboardingStrings.actionSignIn, expected(spanish: "Ya tengo cuenta", english: "I already have an account"))
     }
 
     // MARK: - Page Titles
 
-    func testWelcomeTitle_Resolves() {
-        XCTAssertEqual(OnboardingStrings.welcomeTitle, expected(spanish: "Bienvenido a Solennix", english: "Welcome to Solennix"))
-    }
-
     func testCoreFeaturesTitle_Resolves() {
-        XCTAssertEqual(OnboardingStrings.coreFeaturesTitle, expected(spanish: "Todo en un Solo Lugar", english: "Everything in One Place"))
-    }
-
-    func testAppleFeaturesTitle_Resolves() {
-        XCTAssertEqual(OnboardingStrings.appleFeaturesTitle, expected(spanish: "Diseñado para Apple", english: "Designed for Apple"))
+        XCTAssertEqual(OnboardingStrings.coreFeaturesTitle, expected(spanish: "Todo tu negocio de eventos, en un solo lugar", english: "Your whole event business in one place"))
     }
 
     func testGetStartedTitle_Resolves() {
-        XCTAssertEqual(OnboardingStrings.getStartedTitle, expected(spanish: "Comienza Ahora", english: "Get Started Now"))
+        XCTAssertEqual(OnboardingStrings.getStartedTitle, expected(spanish: "Envía tu primera cotización hoy", english: "Send your first quote today"))
     }
 }

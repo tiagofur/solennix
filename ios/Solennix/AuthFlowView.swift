@@ -15,13 +15,15 @@ struct AuthFlowView: View {
     /// Token received from a deep link, triggers navigation to ResetPasswordView.
     @Binding var deepLinkResetToken: String?
     @Binding var deepLinkTeamInviteToken: String?
+    /// Set when onboarding ends in "create account".
+    @Binding var showsRegister: Bool
 
     @State private var showResetPasswordSheet = false
     @State private var showTeamInviteSheet = false
 
     var body: some View {
         NavigationStack {
-            LoginView()
+            LoginView(showsRegister: $showsRegister)
         }
         .sheet(isPresented: $showResetPasswordSheet) {
             deepLinkResetToken = nil
@@ -60,7 +62,8 @@ struct AuthFlowView: View {
     let auth = AuthManager()
     AuthFlowView(
         deepLinkResetToken: .constant(nil),
-        deepLinkTeamInviteToken: .constant(nil)
+        deepLinkTeamInviteToken: .constant(nil),
+        showsRegister: .constant(false)
     )
         .environment(auth)
 }

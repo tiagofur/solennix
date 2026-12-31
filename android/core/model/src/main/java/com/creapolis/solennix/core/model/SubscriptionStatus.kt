@@ -29,9 +29,9 @@ enum class SubscriptionProvider {
     /** Fallback cancel instructions — only used if backend omitted the field. */
     val fallbackCancelInstructions: String
         get() = when (this) {
-            STRIPE -> "Tu suscripción fue realizada desde la web. Para cancelarla, ingresá a solennix.com > Configuración > Suscripción."
-            APPLE -> "Tu suscripción fue realizada desde iOS. Para cancelarla, abrí Configuración > tu Apple ID > Suscripciones en tu iPhone o iPad."
-            GOOGLE -> "Tu suscripción fue realizada desde Android. Para cancelarla, abrí Google Play Store > Pagos y suscripciones."
+            STRIPE -> "Tu suscripción fue realizada desde la web. Para cancelarla, ingresa a solennix.com > Configuración > Suscripción."
+            APPLE -> "Tu suscripción fue realizada desde iOS. Para cancelarla, abre Configuración > tu Apple ID > Suscripciones en tu iPhone o iPad."
+            GOOGLE -> "Tu suscripción fue realizada desde Android. Para cancelarla, abre Google Play Store > Pagos y suscripciones."
         }
 
     /** Whether this provider matches the current platform (Android). */

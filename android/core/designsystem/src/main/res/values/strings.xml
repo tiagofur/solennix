@@ -66,14 +66,14 @@
 
     <!-- Feature discovery tooltips -->
     <string name="tooltip_new_event_title">Crea tu primer evento</string>
-    <string name="tooltip_new_event_body">Organizá bodas, quinceañeras y más desde aquí.</string>
+    <string name="tooltip_new_event_body">Organiza bodas, quinceañeras y más desde aquí.</string>
     <string name="tooltip_quick_quote_title">Cotización rápida</string>
-    <string name="tooltip_quick_quote_body">Generá un presupuesto al instante, sin crear un evento.</string>
+    <string name="tooltip_quick_quote_body">Genera un presupuesto al instante, sin crear un evento.</string>
     <string name="tooltip_dismiss">Entendido</string>
 
     <!-- Dirty state dialogs (generic) -->
     <string name="common_discard_title">¿Descartar cambios?</string>
-    <string name="common_discard_message">Tenés cambios sin guardar. Si salís, se perderán.</string>
+    <string name="common_discard_message">Tienes cambios sin guardar. Si sales, se perderán.</string>
     <string name="common_discard_confirm">Descartar</string>
 
     <!-- Cached Data Banner -->
@@ -84,9 +84,9 @@
 
     <!-- Inline Error Banner -->
     <string name="error_banner_no_connection">Sin conexión</string>
-    <string name="error_banner_network_message">Verificá tu conexión a internet y reintentá.</string>
+    <string name="error_banner_network_message">Verifica tu conexión a internet y reintenta.</string>
     <string name="error_banner_load_failed">Error al cargar</string>
-    <string name="error_banner_load_message">No se pudieron cargar los datos. Reintentá.</string>
+    <string name="error_banner_load_message">No se pudieron cargar los datos. Reintenta.</string>
     <string name="cd_error_banner">Banner de error</string>
 
     <!-- Events -->

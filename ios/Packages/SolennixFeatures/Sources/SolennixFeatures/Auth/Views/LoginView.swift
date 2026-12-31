@@ -13,7 +13,12 @@ public struct LoginView: View {
 
     @State private var viewModel: AuthViewModel?
 
-    public init() {}
+    /// Opens sign-up on top of this screen, e.g. when onboarding ends in "create account".
+    @Binding private var showsRegister: Bool
+
+    public init(showsRegister: Binding<Bool> = .constant(false)) {
+        _showsRegister = showsRegister
+    }
 
     public var body: some View {
         Group {
@@ -24,6 +29,9 @@ public struct LoginView: View {
             }
         }
         .background(SolennixColors.surfaceGrouped.ignoresSafeArea())
+        .navigationDestination(isPresented: $showsRegister) {
+            RegisterView()
+        }
         .onAppear {
             if viewModel == nil {
                 viewModel = AuthViewModel(authManager: authManager)

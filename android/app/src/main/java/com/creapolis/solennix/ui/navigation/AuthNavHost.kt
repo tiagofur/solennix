@@ -25,6 +25,8 @@ import com.creapolis.solennix.feature.auth.viewmodel.AuthViewModel
 @Composable
 fun AuthNavHost(
     initialRoute: String? = null,
+    openRegister: Boolean = false,
+    onRegisterOpened: () -> Unit = {},
     onAuthenticated: () -> Unit = {}
 ) {
     val navController = rememberNavController()
@@ -41,6 +43,14 @@ fun AuthNavHost(
             navController.navigate(route) {
                 launchSingleTop = true
             }
+        }
+    }
+
+    // Onboarding ended in "create account": sign-up opens on top of the login form.
+    LaunchedEffect(openRegister) {
+        if (openRegister) {
+            navController.navigate("register") { launchSingleTop = true }
+            onRegisterOpened()
         }
     }
 

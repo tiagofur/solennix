@@ -26,7 +26,7 @@
     <string name="ok">Aceptar</string>
     <string name="cancel">Cancelar</string>
     <string name="error_unknown">Ha ocurrido un error inesperado</string>
-    <string name="error_network">Error de conexión. Revisá tu internet.</string>
+    <string name="error_network">Error de conexión. Revisa tu internet.</string>
     
     <!-- Shortcuts -->
     <string name="shortcut_new_event">Nuevo Evento</string>
@@ -91,11 +91,11 @@
     <string name="notif_channel_general_desc">Notificaciones de eventos, pagos y sistema</string>
 
     <!-- Biometric -->
-    <string name="biometric_title">Desbloqueá Solennix</string>
-    <string name="biometric_subtitle">Usá tu huella o rostro para continuar</string>
+    <string name="biometric_title">Desbloquea Solennix</string>
+    <string name="biometric_subtitle">Usa tu huella o rostro para continuar</string>
     <string name="biometric_negative">Cerrar Sesión</string>
     <string name="biometric_protected">Acceso Protegido</string>
-    <string name="biometric_message">Confirmá tu identidad para continuar utilizando la aplicación.</string>
+    <string name="biometric_message">Confirma tu identidad para continuar utilizando la aplicación.</string>
     <string name="biometric_retry">Intentar de nuevo</string>
 
     <!-- General Access -->

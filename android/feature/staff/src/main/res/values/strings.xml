@@ -4,7 +4,7 @@
     <string name="staff_form_title_create">Nuevo colaborador</string>
     <string name="staff_form_name_label">Nombre *</string>
     <string name="staff_form_role_label">Rol</string>
-    <string name="staff_form_role_placeholder">Elegí un rol…</string>
+    <string name="staff_form_role_placeholder">Elige un rol…</string>
     <string name="staff_form_role_hint">Rol de trabajo: lo que verá el colaborador en sus asignaciones. El acceso con login se invita aparte.</string>
     <string name="staff_form_phone_label">Teléfono</string>
     <string name="staff_form_email_label">Email</string>
@@ -21,7 +21,7 @@
     <string name="staff_collaborator_fallback">Colaborador</string>
     <string name="staff_team_detail_title">Detalle del equipo</string>
     <string name="staff_team_members_title">Miembros</string>
-    <string name="staff_team_detail_empty_members">Este equipo aún no tiene miembros. Editá el equipo para agregar colaboradores.</string>
+    <string name="staff_team_detail_empty_members">Este equipo aún no tiene miembros. Edita el equipo para agregar colaboradores.</string>
     <string name="staff_team_delete_title">Eliminar equipo</string>
     <string name="staff_team_delete_message">¿Eliminar este equipo? Los colaboradores que lo integran no se borran — sólo se deshace la agrupación.</string>
     <string name="staff_team_lead_label">Lidera</string>
@@ -38,18 +38,18 @@
     <string name="staff_team_form_title_create">Crear equipo</string>
     <string name="staff_team_form_role_label">Rol del equipo (ej. Banquetes, Producción)</string>
     <string name="staff_team_form_empty_members_title">Aún no agregaste miembros.</string>
-    <string name="staff_team_form_empty_members_description">Seleccioná colaboradores de tu catálogo para armar el equipo.</string>
+    <string name="staff_team_form_empty_members_description">Selecciona colaboradores de tu catálogo para armar el equipo.</string>
     <string name="staff_team_add_member">Agregar miembro</string>
     <string name="staff_team_form_create">Crear equipo</string>
     <string name="staff_team_cd_remove_lead">Quitar como líder</string>
     <string name="staff_team_cd_mark_lead">Marcar como líder</string>
     <string name="staff_team_cd_remove_member">Quitar del equipo</string>
     <string name="staff_team_search_member_placeholder">Buscar por nombre o rol...</string>
-    <string name="staff_team_no_available_staff">Aún no tenés colaboradores. Agregalos desde Más → Personal.</string>
+    <string name="staff_team_no_available_staff">Aún no tienes colaboradores. Agrégalos desde Más → Personal.</string>
 
     <string name="staff_team_list_title">Equipos</string>
     <string name="staff_team_list_empty_title">Sin equipos todavía</string>
-    <string name="staff_team_list_empty_description">Agrupá a tus colaboradores recurrentes en equipos para asignarlos en bloque a un evento.</string>
+    <string name="staff_team_list_empty_description">Agrupa a tus colaboradores recurrentes en equipos para asignarlos en bloque a un evento.</string>
     <string name="staff_team_list_delete_message">¿Eliminar "%1$s"? Los colaboradores no se borran — sólo se deshace la agrupación.</string>
     <plurals name="staff_team_member_count">
         <item quantity="zero">Sin miembros</item>
@@ -67,8 +67,8 @@
     <string name="staff_detail_invite_link_title">Link de invitación</string>
     <string name="staff_detail_copy_link">Copiar link</string>
     <string name="staff_detail_share_link">Compartir</string>
-    <string name="staff_detail_share_message">Hola %1$s, te invito a unirte al equipo. Abrí este link para crear tu contraseña: %2$s</string>
-    <string name="staff_detail_share_message_role">Hola %1$s, te invito a unirte como %2$s. Abrí este link para crear tu contraseña: %3$s</string>
+    <string name="staff_detail_share_message">Hola %1$s, te invito a unirte al equipo. Abre este link para crear tu contraseña: %2$s</string>
+    <string name="staff_detail_share_message_role">Hola %1$s, te invito a unirte como %2$s. Abre este link para crear tu contraseña: %3$s</string>
     <string name="staff_detail_invite_steps">Qué sigue: el colaborador abre el link, crea su contraseña y ve su jornada.</string>
     <string name="staff_detail_revoking">Revocando...</string>
     <string name="staff_detail_revoke_invite">Revocar invitación</string>
@@ -88,10 +88,10 @@
     <string name="staff_portal_calendar">Calendario</string>
     <string name="staff_portal_cd_refresh">Recargar</string>
     <string name="staff_portal_cd_logout">Salir</string>
-    <string name="staff_portal_empty_assignments_title">Todavía no tenés asignaciones</string>
-    <string name="staff_portal_empty_assignments_description">Cuando te asignen a un evento, va a aparecer acá.</string>
+    <string name="staff_portal_empty_assignments_title">Todavía no tienes asignaciones</string>
+    <string name="staff_portal_empty_assignments_description">Cuando te asignen a un evento, va a aparecer aquí.</string>
     <string name="staff_portal_pending_title">Pendientes por responder</string>
-    <string name="staff_portal_no_pending_invites">No tenés invitaciones pendientes.</string>
+    <string name="staff_portal_no_pending_invites">No tienes invitaciones pendientes.</string>
     <string name="staff_portal_recent_changes">Cambios recientes</string>
     <string name="staff_portal_new_badge">Nuevo</string>
     <string name="staff_portal_no_recent_changes">Sin cambios recientes en tus asignaciones.</string>
@@ -102,7 +102,7 @@
     <string name="staff_portal_end_time_label">Hora fin (HH:MM)</string>
     <string name="staff_portal_reason_label">Motivo (opcional)</string>
     <string name="staff_portal_block_dates">Bloquear fechas</string>
-    <string name="staff_portal_no_unavailable_dates">No tenés bloqueos cargados.</string>
+    <string name="staff_portal_no_unavailable_dates">No tienes bloqueos cargados.</string>
     <string name="staff_portal_my_agenda">Mi agenda</string>
     <string name="staff_portal_month">Mes</string>
     <string name="staff_portal_week">Semana</string>
@@ -136,9 +136,9 @@
     <string name="staff_list_title">Personal</string>
     <string name="staff_list_cd_add_collaborator">Agregar colaborador</string>
     <string name="staff_list_search_placeholder">Filtrar por nombre, rol, email...</string>
-    <string name="staff_list_teams_description">Agrupá colaboradores para asignar en bloque</string>
+    <string name="staff_list_teams_description">Agrupa colaboradores para asignar en bloque</string>
     <string name="staff_list_empty_title">Aún no agregaste colaboradores</string>
-    <string name="staff_list_empty_description">Agregá fotógrafos, DJs, meseros o coordinadores que trabajan con vos.</string>
+    <string name="staff_list_empty_description">Agrega fotógrafos, DJs, meseros o coordinadores que trabajan contigo.</string>
 
     <string name="staff_close">Cerrar</string>
     <string name="staff_portal_date_value">Fecha: %1$s</string>
@@ -169,7 +169,7 @@
     <string name="secretary_portal_staffing">Dotación del evento</string>
     <string name="secretary_portal_directory">Directorio del personal</string>
     <string name="secretary_portal_empty_agenda">No hay eventos próximos.</string>
-    <string name="secretary_portal_select_event_hint">Elegí un evento para ver su dotación.</string>
+    <string name="secretary_portal_select_event_hint">Elige un evento para ver su dotación.</string>
     <string name="secretary_portal_empty_staff">Este evento aún no tiene personal asignado.</string>
     <string name="secretary_portal_empty_directory">Aún no hay personal registrado.</string>
 
@@ -181,10 +181,10 @@
 
     <!-- Dirty state dialogs -->
     <string name="staff_form_discard_title">¿Descartar cambios?</string>
-    <string name="staff_form_discard_message">Tenés cambios sin guardar. Si salís, se perderán.</string>
+    <string name="staff_form_discard_message">Tienes cambios sin guardar. Si sales, se perderán.</string>
     <string name="staff_form_discard_confirm">Descartar</string>
     <string name="staff_team_form_discard_title">¿Descartar cambios?</string>
-    <string name="staff_team_form_discard_message">Tenés cambios sin guardar. Si salís, se perderán.</string>
+    <string name="staff_team_form_discard_message">Tienes cambios sin guardar. Si sales, se perderán.</string>
     <string name="staff_team_form_discard_confirm">Descartar</string>
 
 </resources>

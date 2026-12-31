@@ -187,7 +187,7 @@ public struct DemandForecastChart: View {
                                 .foregroundStyle(SolennixColors.text)
 
                             if pointRevenue > 0 {
-                                Text(pointRevenue.formatted(.currency(code: "MXN")))
+                                Text(pointRevenue.asMoney)
                                     .font(.caption)
                                     .foregroundStyle(SolennixColors.textSecondary)
                             }
@@ -224,7 +224,7 @@ public struct DemandForecastChart: View {
                                 .foregroundStyle(SolennixColors.text)
 
                             if totalRevenue > 0 {
-                                Text(ProductStrings.estimatedAmount(totalRevenue.formatted(.currency(code: "MXN"))))
+                                Text(ProductStrings.estimatedAmount(totalRevenue.asMoney))
                                     .font(.caption)
                                     .foregroundStyle(SolennixColors.textSecondary)
                             }
