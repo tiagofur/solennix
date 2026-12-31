@@ -16,10 +16,14 @@ func (l label) in(locale string) string {
 	return l.es
 }
 
-// accountLocale returns the language of the account that owns the document.
-func accountLocale(profile *models.User) string {
+// DocumentLocale returns the language of the account's documents: the one the user
+// chose for them or, before choosing, the language of the account.
+func DocumentLocale(profile *models.User) string {
 	if profile == nil {
 		return i18n.DefaultLocale
+	}
+	if profile.DocumentLanguage != nil {
+		return i18n.NormalizeLocale(*profile.DocumentLanguage)
 	}
 	return i18n.NormalizeLocale(profile.PreferredLanguage)
 }

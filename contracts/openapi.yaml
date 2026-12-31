@@ -307,6 +307,11 @@ components:
         default_currency:
           type: string
           default: MXN
+        document_language:
+          type: string
+          nullable: true
+          enum: [es, en, null]
+          description: Language of the PDFs for clients. Null until the user chooses; the PDFs then follow preferred_language.
         plan_expires_at:
           type: string
           format: date-time
@@ -522,6 +527,10 @@ components:
         push_payment_received:
           type: boolean
           nullable: true
+        document_language:
+          type: string
+          enum: [es, en]
+          description: Language of the PDFs for clients. Omit it to keep the current value.
         new_password:
           type: string
           minLength: 8

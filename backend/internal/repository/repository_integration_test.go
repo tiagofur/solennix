@@ -3,6 +3,8 @@ package repository
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -51,12 +53,63 @@ func TestUserRepoIntegration(t *testing.T) {
 	}
 
 	newName := "Updated Name"
-	updatedUser, err := repo.Update(context.Background(), user.ID, &newName, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	updatedUser, err := repo.Update(context.Background(), user.ID, &newName, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 	if err != nil {
 		t.Fatalf("Update() error = %v", err)
 	}
 	if updatedUser.Name != newName {
 		t.Fatalf("Update() name = %q, want %q", updatedUser.Name, newName)
+	}
+	if byID.DocumentLanguage != nil || updatedUser.DocumentLanguage != nil {
+		t.Fatalf("a new account should not have a document language, got %v / %v", byID.DocumentLanguage, updatedUser.DocumentLanguage)
+	}
+
+	english := "en"
+	if _, err := repo.Update(context.Background(), user.ID, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, &english); err != nil {
+		t.Fatalf("Update(document language) error = %v", err)
+	}
+	// Reporting the phone language must not change the language of the documents.
+	spanish := "es"
+	if _, err := repo.Update(context.Background(), user.ID, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, &spanish, nil, nil); err != nil {
+		t.Fatalf("Update(preferred language) error = %v", err)
+	}
+	byID, err = repo.GetByID(context.Background(), user.ID)
+	if err != nil {
+		t.Fatalf("GetByID() error = %v", err)
+	}
+	if byID.DocumentLanguage == nil || *byID.DocumentLanguage != "en" || byID.PreferredLanguage != "es" {
+		t.Fatalf("languages = %v / %q, want en / es", byID.DocumentLanguage, byID.PreferredLanguage)
+	}
+}
+
+// Accounts created before the setting existed keep sending Spanish documents.
+func TestDocumentLanguageMigrationIntegration(t *testing.T) {
+	pool := openTestPool(t)
+	defer pool.Close()
+	resetDatabase(t, pool)
+	userID := seedUser(t, pool, "document.language@test.dev")
+
+	ctx := context.Background()
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	for _, file := range []string{"092_add_document_language.down.sql", "092_add_document_language.up.sql"} {
+		sql, err := os.ReadFile(filepath.Join("..", "database", "migrations", file))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tx.Exec(ctx, string(sql)); err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
+	}
+	var language *string
+	if err := tx.QueryRow(ctx, `SELECT document_language FROM users WHERE id = $1`, userID).Scan(&language); err != nil {
+		t.Fatal(err)
+	}
+	if language == nil || *language != "es" {
+		t.Fatalf("existing account document_language = %v, want es", language)
 	}
 }
 

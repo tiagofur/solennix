@@ -1277,7 +1277,7 @@ func TestAuthHandler_UpdateProfile_HappyPaths(t *testing.T) {
 			&newName, &newBusiness, (*string)(nil), (*string)(nil), (*string)(nil), (*bool)(nil),
 			(*float64)(nil), (*float64)(nil), (*float64)(nil), (*string)(nil),
 			(*bool)(nil), (*bool)(nil), (*bool)(nil), (*bool)(nil), (*bool)(nil), (*bool)(nil), (*bool)(nil), (*bool)(nil),
-			(*string)(nil), (*string)(nil),
+			(*string)(nil), (*string)(nil), (*string)(nil),
 		).Return(user, nil)
 
 		body := `{"name":"New Name","business_name":"New Business"}`
@@ -1316,7 +1316,7 @@ func TestAuthHandler_UpdateProfile_HappyPaths(t *testing.T) {
 			mock.Anything, mock.Anything, mock.Anything, mock.Anything,
 			mock.Anything,
 			mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything,
-			mock.Anything, mock.Anything,
+			mock.Anything, mock.Anything, mock.Anything,
 		).Return(nil, fmt.Errorf("db error"))
 
 		body := `{"name":"Fail Update"}`
@@ -1683,7 +1683,7 @@ func TestAuthHandler_UpdateProfile_WithValidContractTemplate(t *testing.T) {
 		mock.Anything, mock.Anything, mock.Anything, mock.Anything,
 		mock.Anything,
 		mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything,
-		mock.Anything, mock.Anything,
+		mock.Anything, mock.Anything, mock.Anything,
 	).Return(updatedUser, nil)
 
 	// Use a valid contract template with recognized tokens
@@ -1741,7 +1741,7 @@ func TestAuthHandler_UpdateProfile_WithAllFields(t *testing.T) {
 		mock.Anything, mock.Anything, mock.Anything, mock.Anything,
 		mock.Anything,
 		mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything,
-		mock.Anything, mock.Anything,
+		mock.Anything, mock.Anything, mock.Anything,
 	).Return(updatedUser, nil)
 
 	body := `{"name":"All Fields","business_name":"My Biz","logo_url":"https://example.com/logo.png","brand_color":"#ff6600","show_business_name_in_pdf":true,"default_deposit_percent":50.0,"default_cancellation_days":7.0,"default_refund_percent":80.0}`
@@ -1784,7 +1784,7 @@ func TestAuthHandler_UpdateProfile_RejectsUnsafeImageURLs(t *testing.T) {
 				mock.Anything, mock.Anything, mock.Anything, mock.Anything,
 				mock.Anything,
 				mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything,
-				mock.Anything, mock.Anything,
+				mock.Anything, mock.Anything, mock.Anything,
 			).Return(&models.User{ID: userID}, nil).Maybe()
 
 			req := httptest.NewRequest(http.MethodPut, "/api/users/me", strings.NewReader(tc.body))
@@ -1809,7 +1809,7 @@ func TestAuthHandler_UpdateProfile_RejectsUnsafeImageURLs(t *testing.T) {
 			(*string)(nil), (*string)(nil), &logo, (*string)(nil), (*string)(nil), (*bool)(nil),
 			(*float64)(nil), (*float64)(nil), (*float64)(nil), (*string)(nil),
 			(*bool)(nil), (*bool)(nil), (*bool)(nil), (*bool)(nil), (*bool)(nil), (*bool)(nil), (*bool)(nil), (*bool)(nil),
-			(*string)(nil), (*string)(nil),
+			(*string)(nil), (*string)(nil), (*string)(nil),
 		).Return(user, nil)
 
 		body := `{"logo_url":"https://cdn.example.com/u/logo.png"}`
@@ -1852,7 +1852,7 @@ func TestAuthHandler_UpdateProfile_Paths(t *testing.T) {
 			(*float64)(nil),                // refundPercent
 			(*string)(nil),                 // contractTemplate
 			(*bool)(nil), (*bool)(nil), (*bool)(nil), (*bool)(nil), (*bool)(nil), (*bool)(nil), (*bool)(nil), (*bool)(nil),
-			(*string)(nil), (*string)(nil),
+			(*string)(nil), (*string)(nil), (*string)(nil),
 		).Return(updatedUser, nil)
 
 		body := `{"name":"Updated Name","business_name":"My Biz"}`
@@ -1906,7 +1906,7 @@ func TestAuthHandler_UpdateProfile_Paths(t *testing.T) {
 			mock.Anything, mock.Anything, mock.Anything, mock.Anything,
 			mock.Anything,
 			mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything,
-			mock.Anything, mock.Anything,
+			mock.Anything, mock.Anything, mock.Anything,
 		).Return(nil, fmt.Errorf("db error"))
 
 		body := `{"name":"Fail Name"}`
@@ -2107,7 +2107,7 @@ func TestAuthHandler_UpdateProfile_SuccessWithAllFieldsIncludingContractTemplate
 		mock.Anything, mock.Anything, mock.Anything, mock.Anything,
 		mock.Anything,
 		mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything,
-		mock.Anything, mock.Anything,
+		mock.Anything, mock.Anything, mock.Anything,
 	).Return(updatedUser, nil)
 
 	body := `{
@@ -3822,4 +3822,34 @@ func TestTrustedAppleEmail(t *testing.T) {
 	assert.Equal(t, "", trustedAppleEmail(&AppleIDTokenClaims{Subject: "s", EmailVerified: true}))
 	assert.Equal(t, "", trustedAppleEmail(&AppleIDTokenClaims{Email: "  ", EmailVerified: true}))
 	assert.Equal(t, "a@b.com", trustedAppleEmail(&AppleIDTokenClaims{Email: "a@b.com", EmailVerified: true}))
+}
+
+func TestUpdateProfile_DocumentLanguage(t *testing.T) {
+	userID := uuid.New()
+	update := func(repo *MockFullUserRepo, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPut, "/api/users/me", strings.NewReader(body))
+		req = req.WithContext(context.WithValue(req.Context(), middleware.UserIDKey, userID))
+		rr := httptest.NewRecorder()
+		(&AuthHandler{userRepo: repo}).UpdateProfile(rr, req)
+		return rr
+	}
+
+	for _, value := range []string{"es", "en"} {
+		repo := new(MockFullUserRepo)
+		args := []any{mock.Anything, userID}
+		for range 20 {
+			args = append(args, mock.Anything)
+		}
+		args = append(args, &value)
+		repo.On("Update", args...).Return(&models.User{ID: userID, DocumentLanguage: &value}, nil)
+		rr := update(repo, `{"document_language":"`+value+`"}`)
+		assert.Equal(t, http.StatusOK, rr.Code)
+		assert.Contains(t, rr.Body.String(), `"document_language":"`+value+`"`)
+		repo.AssertExpectations(t)
+	}
+	for _, value := range []string{"", "fr", "EN", "en-US"} {
+		repo := new(MockFullUserRepo)
+		assert.Equal(t, http.StatusBadRequest, update(repo, `{"document_language":"`+value+`"}`).Code, value)
+		repo.AssertNotCalled(t, "Update")
+	}
 }

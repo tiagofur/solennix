@@ -138,7 +138,7 @@ func (r *UserRepo) GetByEmail(ctx context.Context, email string) (*models.User, 
 		contract_template,
 		email_payment_receipt, email_event_reminder, email_subscription_updates,
 		email_weekly_summary, email_marketing, push_enabled, push_event_reminder, push_payment_received,
-		preferred_language, default_currency,
+		preferred_language, default_currency, document_language,
 		email_verified_at, email_verification_token_hash, email_verification_sent_at, email_verification_expires_at,
 		plan, role, public_slug,
 		COALESCE(account_status, 'active') AS account_status,
@@ -153,7 +153,7 @@ func (r *UserRepo) GetByEmail(ctx context.Context, email string) (*models.User, 
 		&user.ContractTemplate,
 		&user.EmailPaymentReceipt, &user.EmailEventReminder, &user.EmailSubscriptionUpdates,
 		&user.EmailWeeklySummary, &user.EmailMarketing, &user.PushEnabled, &user.PushEventReminder, &user.PushPaymentReceived,
-		&user.PreferredLanguage, &user.DefaultCurrency,
+		&user.PreferredLanguage, &user.DefaultCurrency, &user.DocumentLanguage,
 		&user.EmailVerifiedAt, &user.EmailVerificationHash, &user.EmailVerificationSentAt, &user.EmailVerificationExpiry,
 		&user.Plan, &user.Role, &user.PublicSlug,
 		&user.AccountStatus, &user.BlockedAt, &user.BlockedReason, &user.BlockedBy, &user.DeletionEligibleAt, &user.DeletedAt,
@@ -174,7 +174,7 @@ func (r *UserRepo) GetByID(ctx context.Context, id uuid.UUID) (*models.User, err
 		contract_template,
 		email_payment_receipt, email_event_reminder, email_subscription_updates,
 		email_weekly_summary, email_marketing, push_enabled, push_event_reminder, push_payment_received,
-		preferred_language, default_currency,
+		preferred_language, default_currency, document_language,
 		email_verified_at, email_verification_token_hash, email_verification_sent_at, email_verification_expires_at,
 		plan, role, public_slug,
 		COALESCE(account_status, 'active') AS account_status,
@@ -189,7 +189,7 @@ func (r *UserRepo) GetByID(ctx context.Context, id uuid.UUID) (*models.User, err
 		&user.ContractTemplate,
 		&user.EmailPaymentReceipt, &user.EmailEventReminder, &user.EmailSubscriptionUpdates,
 		&user.EmailWeeklySummary, &user.EmailMarketing, &user.PushEnabled, &user.PushEventReminder, &user.PushPaymentReceived,
-		&user.PreferredLanguage, &user.DefaultCurrency,
+		&user.PreferredLanguage, &user.DefaultCurrency, &user.DocumentLanguage,
 		&user.EmailVerifiedAt, &user.EmailVerificationHash, &user.EmailVerificationSentAt, &user.EmailVerificationExpiry,
 		&user.Plan, &user.Role, &user.PublicSlug,
 		&user.AccountStatus, &user.BlockedAt, &user.BlockedReason, &user.BlockedBy, &user.DeletionEligibleAt, &user.DeletedAt,
@@ -211,7 +211,7 @@ func (r *UserRepo) GetByPublicSlug(ctx context.Context, slug string) (*models.Us
 		contract_template,
 		email_payment_receipt, email_event_reminder, email_subscription_updates,
 		email_weekly_summary, email_marketing, push_enabled, push_event_reminder, push_payment_received,
-		preferred_language, default_currency,
+		preferred_language, default_currency, document_language,
 		email_verified_at, email_verification_token_hash, email_verification_sent_at, email_verification_expires_at,
 		plan, role, public_slug,
 		COALESCE(account_status, 'active') AS account_status,
@@ -229,7 +229,7 @@ func (r *UserRepo) GetByPublicSlug(ctx context.Context, slug string) (*models.Us
 		&user.ContractTemplate,
 		&user.EmailPaymentReceipt, &user.EmailEventReminder, &user.EmailSubscriptionUpdates,
 		&user.EmailWeeklySummary, &user.EmailMarketing, &user.PushEnabled, &user.PushEventReminder, &user.PushPaymentReceived,
-		&user.PreferredLanguage, &user.DefaultCurrency,
+		&user.PreferredLanguage, &user.DefaultCurrency, &user.DocumentLanguage,
 		&user.EmailVerifiedAt, &user.EmailVerificationHash, &user.EmailVerificationSentAt, &user.EmailVerificationExpiry,
 		&user.Plan, &user.Role, &user.PublicSlug,
 		&user.AccountStatus, &user.BlockedAt, &user.BlockedReason, &user.BlockedBy, &user.DeletionEligibleAt, &user.DeletedAt,
@@ -275,7 +275,7 @@ func isUniqueViolation(err error) bool {
 func (r *UserRepo) Update(ctx context.Context, id uuid.UUID, name, businessName, logoURL, coverURL, brandColor *string, showBusinessNameInPdf *bool,
 	depositPercent, cancellationDays, refundPercent *float64, contractTemplate *string,
 	emailPaymentReceipt, emailEventReminder, emailSubscriptionUpdates, emailWeeklySummary, emailMarketing, pushEnabled, pushEventReminder, pushPaymentReceived *bool,
-	preferredLanguage, defaultCurrency *string) (*models.User, error) {
+	preferredLanguage, defaultCurrency, documentLanguage *string) (*models.User, error) {
 	query := `
 		UPDATE users SET
 			name = COALESCE($2, name),
@@ -298,6 +298,7 @@ func (r *UserRepo) Update(ctx context.Context, id uuid.UUID, name, businessName,
 			push_payment_received = COALESCE($19, push_payment_received),
 			preferred_language = COALESCE($20, preferred_language),
 			default_currency = COALESCE($21, default_currency),
+			document_language = COALESCE($22, document_language),
 			updated_at = NOW()
 		WHERE id = $1
 		RETURNING id, email, COALESCE(password_hash, '') AS password_hash, name, business_name, logo_url, cover_url, brand_color, show_business_name_in_pdf,
@@ -305,7 +306,7 @@ func (r *UserRepo) Update(ctx context.Context, id uuid.UUID, name, businessName,
 			contract_template,
 			email_payment_receipt, email_event_reminder, email_subscription_updates,
 			email_weekly_summary, email_marketing, push_enabled, push_event_reminder, push_payment_received,
-			preferred_language, default_currency,
+			preferred_language, default_currency, document_language,
 			email_verified_at, email_verification_token_hash, email_verification_sent_at, email_verification_expires_at,
 			plan, role, public_slug,
 			COALESCE(account_status, 'active') AS account_status,
@@ -315,13 +316,13 @@ func (r *UserRepo) Update(ctx context.Context, id uuid.UUID, name, businessName,
 	err := r.pool.QueryRow(ctx, query, id, name, businessName, logoURL, coverURL, brandColor, showBusinessNameInPdf,
 		depositPercent, cancellationDays, refundPercent, contractTemplate,
 		emailPaymentReceipt, emailEventReminder, emailSubscriptionUpdates, emailWeeklySummary, emailMarketing, pushEnabled, pushEventReminder, pushPaymentReceived,
-		preferredLanguage, defaultCurrency).Scan(
+		preferredLanguage, defaultCurrency, documentLanguage).Scan(
 		&user.ID, &user.Email, &user.PasswordHash, &user.Name, &user.BusinessName, &user.LogoURL, &user.CoverURL, &user.BrandColor, &user.ShowBusinessNameInPdf,
 		&user.DefaultDepositPercent, &user.DefaultCancellationDays, &user.DefaultRefundPercent,
 		&user.ContractTemplate,
 		&user.EmailPaymentReceipt, &user.EmailEventReminder, &user.EmailSubscriptionUpdates,
 		&user.EmailWeeklySummary, &user.EmailMarketing, &user.PushEnabled, &user.PushEventReminder, &user.PushPaymentReceived,
-		&user.PreferredLanguage, &user.DefaultCurrency,
+		&user.PreferredLanguage, &user.DefaultCurrency, &user.DocumentLanguage,
 		&user.EmailVerifiedAt, &user.EmailVerificationHash, &user.EmailVerificationSentAt, &user.EmailVerificationExpiry,
 		&user.Plan, &user.Role, &user.PublicSlug,
 		&user.AccountStatus, &user.BlockedAt, &user.BlockedReason, &user.BlockedBy, &user.DeletionEligibleAt, &user.DeletedAt,
@@ -383,7 +384,7 @@ func (r *UserRepo) GetByStripeCustomerID(ctx context.Context, stripeCustomerID s
 		contract_template,
 		email_payment_receipt, email_event_reminder, email_subscription_updates,
 		email_weekly_summary, email_marketing, push_enabled, push_event_reminder, push_payment_received,
-		preferred_language, default_currency,
+		preferred_language, default_currency, document_language,
 		email_verified_at, email_verification_token_hash, email_verification_sent_at, email_verification_expires_at,
 		plan, role,
 		COALESCE(account_status, 'active') AS account_status,
@@ -396,7 +397,7 @@ func (r *UserRepo) GetByStripeCustomerID(ctx context.Context, stripeCustomerID s
 		&user.ContractTemplate,
 		&user.EmailPaymentReceipt, &user.EmailEventReminder, &user.EmailSubscriptionUpdates,
 		&user.EmailWeeklySummary, &user.EmailMarketing, &user.PushEnabled, &user.PushEventReminder, &user.PushPaymentReceived,
-		&user.PreferredLanguage, &user.DefaultCurrency,
+		&user.PreferredLanguage, &user.DefaultCurrency, &user.DocumentLanguage,
 		&user.EmailVerifiedAt, &user.EmailVerificationHash, &user.EmailVerificationSentAt, &user.EmailVerificationExpiry,
 		&user.Plan, &user.Role,
 		&user.AccountStatus, &user.BlockedAt, &user.BlockedReason, &user.BlockedBy, &user.DeletionEligibleAt, &user.DeletedAt,
@@ -462,7 +463,7 @@ func (r *UserRepo) VerifyEmailByTokenHash(ctx context.Context, tokenHash string)
 			contract_template,
 			email_payment_receipt, email_event_reminder, email_subscription_updates,
 			email_weekly_summary, email_marketing, push_enabled, push_event_reminder, push_payment_received,
-			preferred_language, default_currency, email_verified_at, email_verification_token_hash, email_verification_sent_at, email_verification_expires_at,
+			preferred_language, default_currency, document_language, email_verified_at, email_verification_token_hash, email_verification_sent_at, email_verification_expires_at,
 			plan, role, stripe_customer_id, created_at, updated_at`
 	err := r.pool.QueryRow(ctx, query, tokenHash).Scan(
 		&user.ID, &user.Email, &user.PasswordHash, &user.Name, &user.BusinessName, &user.LogoURL, &user.CoverURL, &user.BrandColor, &user.ShowBusinessNameInPdf,
@@ -470,7 +471,7 @@ func (r *UserRepo) VerifyEmailByTokenHash(ctx context.Context, tokenHash string)
 		&user.ContractTemplate,
 		&user.EmailPaymentReceipt, &user.EmailEventReminder, &user.EmailSubscriptionUpdates,
 		&user.EmailWeeklySummary, &user.EmailMarketing, &user.PushEnabled, &user.PushEventReminder, &user.PushPaymentReceived,
-		&user.PreferredLanguage, &user.DefaultCurrency, &user.EmailVerifiedAt, &user.EmailVerificationHash, &user.EmailVerificationSentAt, &user.EmailVerificationExpiry,
+		&user.PreferredLanguage, &user.DefaultCurrency, &user.DocumentLanguage, &user.EmailVerifiedAt, &user.EmailVerificationHash, &user.EmailVerificationSentAt, &user.EmailVerificationExpiry,
 		&user.Plan, &user.Role, &user.StripeCustomerID, &user.CreatedAt, &user.UpdatedAt,
 	)
 	if err != nil {
@@ -609,7 +610,7 @@ func (r *UserRepo) GetByGoogleUserID(ctx context.Context, googleUserID string) (
 		contract_template,
 		email_payment_receipt, email_event_reminder, email_subscription_updates,
 		email_weekly_summary, email_marketing, push_enabled, push_event_reminder, push_payment_received,
-		preferred_language, default_currency, email_verified_at, email_verification_token_hash, email_verification_sent_at, email_verification_expires_at,
+		preferred_language, default_currency, document_language, email_verified_at, email_verification_token_hash, email_verification_sent_at, email_verification_expires_at,
 		plan, role, stripe_customer_id, google_user_id, apple_user_id, registration_platform, created_at, updated_at
 		FROM users WHERE google_user_id = $1`
 	err := r.pool.QueryRow(ctx, query, googleUserID).Scan(
@@ -618,7 +619,7 @@ func (r *UserRepo) GetByGoogleUserID(ctx context.Context, googleUserID string) (
 		&user.ContractTemplate,
 		&user.EmailPaymentReceipt, &user.EmailEventReminder, &user.EmailSubscriptionUpdates,
 		&user.EmailWeeklySummary, &user.EmailMarketing, &user.PushEnabled, &user.PushEventReminder, &user.PushPaymentReceived,
-		&user.PreferredLanguage, &user.DefaultCurrency, &user.EmailVerifiedAt, &user.EmailVerificationHash, &user.EmailVerificationSentAt, &user.EmailVerificationExpiry,
+		&user.PreferredLanguage, &user.DefaultCurrency, &user.DocumentLanguage, &user.EmailVerifiedAt, &user.EmailVerificationHash, &user.EmailVerificationSentAt, &user.EmailVerificationExpiry,
 		&user.Plan, &user.Role, &user.StripeCustomerID, &user.GoogleUserID, &user.AppleUserID, &user.RegistrationPlatform, &user.CreatedAt, &user.UpdatedAt,
 	)
 	if err != nil {
@@ -635,7 +636,7 @@ func (r *UserRepo) GetByAppleUserID(ctx context.Context, appleUserID string) (*m
 		contract_template,
 		email_payment_receipt, email_event_reminder, email_subscription_updates,
 		email_weekly_summary, email_marketing, push_enabled, push_event_reminder, push_payment_received,
-		preferred_language, default_currency, email_verified_at, email_verification_token_hash, email_verification_sent_at, email_verification_expires_at,
+		preferred_language, default_currency, document_language, email_verified_at, email_verification_token_hash, email_verification_sent_at, email_verification_expires_at,
 		plan, role, stripe_customer_id, google_user_id, apple_user_id, registration_platform, created_at, updated_at
 		FROM users WHERE apple_user_id = $1`
 	err := r.pool.QueryRow(ctx, query, appleUserID).Scan(
@@ -644,7 +645,7 @@ func (r *UserRepo) GetByAppleUserID(ctx context.Context, appleUserID string) (*m
 		&user.ContractTemplate,
 		&user.EmailPaymentReceipt, &user.EmailEventReminder, &user.EmailSubscriptionUpdates,
 		&user.EmailWeeklySummary, &user.EmailMarketing, &user.PushEnabled, &user.PushEventReminder, &user.PushPaymentReceived,
-		&user.PreferredLanguage, &user.DefaultCurrency, &user.EmailVerifiedAt, &user.EmailVerificationHash, &user.EmailVerificationSentAt, &user.EmailVerificationExpiry,
+		&user.PreferredLanguage, &user.DefaultCurrency, &user.DocumentLanguage, &user.EmailVerifiedAt, &user.EmailVerificationHash, &user.EmailVerificationSentAt, &user.EmailVerificationExpiry,
 		&user.Plan, &user.Role, &user.StripeCustomerID, &user.GoogleUserID, &user.AppleUserID, &user.RegistrationPlatform, &user.CreatedAt, &user.UpdatedAt,
 	)
 	if err != nil {

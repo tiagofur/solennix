@@ -148,11 +148,13 @@ func TestDocumentLanguage(t *testing.T) {
 
 func todayIn(language string) string { return FormatDate(bizday.Today(), language) }
 
-func TestAccountLocale(t *testing.T) {
+func TestDocumentLocale(t *testing.T) {
 	for language, want := range map[string]string{"en": "en", "en-US": "en", "es": "es", "": "es", "pt": "es"} {
-		assert.Equal(t, want, accountLocale(&models.User{PreferredLanguage: language}), language)
+		assert.Equal(t, want, DocumentLocale(&models.User{PreferredLanguage: language}), language)
 	}
-	assert.Equal(t, "es", accountLocale(nil))
+	assert.Equal(t, "es", DocumentLocale(nil))
+	assert.Equal(t, "es", DocumentLocale(&models.User{PreferredLanguage: "en", DocumentLanguage: strPtr("es")}))
+	assert.Equal(t, "en", DocumentLocale(&models.User{PreferredLanguage: "es", DocumentLanguage: strPtr("en")}))
 }
 
 // TestContractLanguageFollowsTemplate covers English accounts whose saved template

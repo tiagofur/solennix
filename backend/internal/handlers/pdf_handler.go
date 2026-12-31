@@ -16,7 +16,6 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
-	"github.com/tiagofur/solennix-backend/internal/i18n"
 	"github.com/tiagofur/solennix-backend/internal/middleware"
 	"github.com/tiagofur/solennix-backend/internal/models"
 	"github.com/tiagofur/solennix-backend/internal/pdf"
@@ -310,14 +309,14 @@ func safeFilename(serviceType, fallback, suffix string) string {
 	return name + "_" + suffix + ".pdf"
 }
 
-// eventFilename names an event document in the account language.
+// eventFilename names an event document in the language of the documents.
 func eventFilename(ctx eventCtx, es, en string) string {
-	return safeFilename(ctx.event.ServiceType, inAccountLanguage(ctx.profile, "evento", "event"), inAccountLanguage(ctx.profile, es, en))
+	return safeFilename(ctx.event.ServiceType, inDocumentLanguage(ctx.profile, "evento", "event"), inDocumentLanguage(ctx.profile, es, en))
 }
 
-// inAccountLanguage picks the text that matches the account language, Spanish by default.
-func inAccountLanguage(profile *models.User, es, en string) string {
-	if i18n.NormalizeLocale(profile.PreferredLanguage) == "en" {
+// inDocumentLanguage picks the text that matches the language of the account's documents.
+func inDocumentLanguage(profile *models.User, es, en string) string {
+	if pdf.DocumentLocale(profile) == "en" {
 		return en
 	}
 	return es
@@ -600,7 +599,7 @@ func (h *PDFHandler) GetQuickQuotePDF(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	servePDF(w, safeFilename(inAccountLanguage(profile, "cotizacion_rapida", "quick"), "", inAccountLanguage(profile, "presupuesto", "quote")), data)
+	servePDF(w, safeFilename(inDocumentLanguage(profile, "cotizacion_rapida", "quick"), "", inDocumentLanguage(profile, "presupuesto", "quote")), data)
 }
 
 type quickQuotePDFRequest struct {

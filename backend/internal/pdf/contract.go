@@ -118,7 +118,7 @@ func contractLocale(template string, profile *models.User) string {
 	if keepsDefaultClause(template) {
 		return i18n.DefaultLocale
 	}
-	return accountLocale(profile)
+	return DocumentLocale(profile)
 }
 
 // keepsDefaultClause reports whether a template still has a sentence of the

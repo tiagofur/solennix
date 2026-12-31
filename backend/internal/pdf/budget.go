@@ -33,7 +33,7 @@ func GenerateBudget(data BudgetData) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("create PDF: %w", err)
 	}
-	doc.Locale = accountLocale(data.Profile)
+	doc.Locale = DocumentLocale(data.Profile)
 
 	doc.AddPage()
 	y := doc.DrawHeader(doc.t(titleBudget))
