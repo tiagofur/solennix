@@ -594,6 +594,7 @@ Los siguientes dominios deben agregarse a la matrix en la próxima iteración de
 - Consumo: `const { t, i18n } = useTranslation('calendar'); <h1>{t('title')}</h1>`.
 - Fechas via `date-fns`: helper `pickDateFnsLocale(i18n.language)` elige entre `es` / `enUS` según el idioma vigente.
 - **Persistencia**: El idioma se cambia en `Settings.tsx`, se guarda en la base de datos (`user.preferred_language`) y `AuthContext` sincroniza automáticamente la UI (`i18n.changeLanguage(user.preferred_language)`) al iniciar sesión.
+- **Registro**: al crear una cuenta (correo, Google o Apple), la web envía `preferred_language` con el idioma de la interfaz (`es` o `en`, ver [accountLanguage.ts](../../web/src/i18n/accountLanguage.ts)). Si falta o no es válido, el backend guarda `es`. En cuentas existentes se ignora.
 - Tests: [tests/setup.ts](../../web/tests/setup.ts) importa `../src/i18n/config` y pinea `i18n.changeLanguage('es')` para que las assertions sean deterministas (evita que el `navigator.language` del CI lleve los tests a EN).
 
 ## Qué NO localizamos

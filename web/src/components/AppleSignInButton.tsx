@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../lib/api";
 import { useAuth } from "../contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
+import { getAccountLanguage } from "@/i18n/accountLanguage";
 
 const APPLE_CLIENT_ID = import.meta.env.VITE_APPLE_CLIENT_ID || "";
 
@@ -60,6 +61,7 @@ export const AppleSignInButton: React.FC<Props> = ({ onError }) => {
         {
           identity_token: idToken,
           full_name: fullName,
+          preferred_language: getAccountLanguage(),
         }
       );
 

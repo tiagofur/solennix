@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../lib/api";
 import { useAuth } from "../contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
+import { getAccountLanguage } from "@/i18n/accountLanguage";
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 
@@ -30,7 +31,10 @@ export const GoogleSignInButton: React.FC<Props> = ({ onError }) => {
   ) => {
     setIsLoading(true);
     try {
-      await api.post("/auth/google", { id_token: response.credential });
+      await api.post("/auth/google", {
+        id_token: response.credential,
+        preferred_language: getAccountLanguage(),
+      });
       await checkAuth();
       navigate("/dashboard");
     } catch (err: any) {

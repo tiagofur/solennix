@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './AuthContext';
 import { api } from '../lib/api';
 import { logError } from '../lib/errorHandler';
 import { queryClient } from '@/lib/queryClient';
+import i18n from '@/i18n/config';
 import { clearUserScopedStorage } from '@/lib/storage';
 
 vi.mock('@/lib/queryClient', () => ({
@@ -105,6 +106,29 @@ describe('AuthProvider', () => {
     await waitFor(() => {
       expect(screen.getByText(/^user:/i)).toHaveTextContent('user:ana@example.com');
     });
+  });
+
+  it.each([
+    ['en-US', 'en', 'en'],
+    ['es', 'es', 'es'],
+    ['en', 'es', 'es'], // existing account: its stored language wins
+  ])('with the interface in %s and an account in %s, shows %s', async (shown, account, expected) => {
+    await i18n.changeLanguage(shown);
+    (api.get as any).mockResolvedValue({
+      id: '1',
+      email: 'ana@example.com',
+      name: 'Ana',
+      plan: 'basic',
+      preferred_language: account,
+    });
+
+    renderWithProvider(<TestConsumer />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/^user:/i)).toHaveTextContent('user:ana@example.com');
+    });
+    await waitFor(() => expect(i18n.resolvedLanguage).toBe(expected));
+    expect(api.put).not.toHaveBeenCalled();
   });
 
   it('sets user to null when auth check fails', async () => {

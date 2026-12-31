@@ -2790,11 +2790,17 @@ export interface components {
             user: components["schemas"]["User"];
             tokens: components["schemas"]["TokenPair"];
         };
+        /**
+         * @description Language the person is using, stored as the preferred_language of the new account. `es` and `en` are supported; a missing or unsupported value stores `es`. Ignored when the account already exists.
+         * @example en
+         */
+        SignUpLanguage: string;
         RegisterRequest: {
             /** Format: email */
             email: string;
             password: string;
             name: string;
+            preferred_language?: components["schemas"]["SignUpLanguage"];
         };
         LoginRequest: {
             /** Format: email */
@@ -2819,11 +2825,13 @@ export interface components {
         GoogleSignInRequest: {
             id_token: string;
             full_name?: string | null;
+            preferred_language?: components["schemas"]["SignUpLanguage"];
         };
         AppleSignInRequest: {
             identity_token: string;
             authorization_code?: string;
             full_name?: string | null;
+            preferred_language?: components["schemas"]["SignUpLanguage"];
             /** Format: email */
             email?: string | null;
         };

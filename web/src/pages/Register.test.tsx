@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, act } from '@tests/customRender';
 import { MemoryRouter } from 'react-router-dom';
 import { Register } from './Register';
 import { api } from '../lib/api';
+import i18n from '@/i18n/config';
 
 const mockCheckAuth = vi.fn();
 const mockNavigate = vi.fn();
@@ -60,6 +61,36 @@ describe('Register', () => {
     });
   });
 
+  it('registers the account in English when the interface is in English', async () => {
+    await i18n.changeLanguage('en');
+    (api.post as any).mockResolvedValue({});
+    const { container } = render(
+      <MemoryRouter>
+        <Register />
+      </MemoryRouter>
+    );
+
+    const values = {
+      name: 'Ana Perez',
+      email: 'ana@example.com',
+      password: 'Password1!',
+      confirmPassword: 'Password1!',
+    };
+    for (const [name, value] of Object.entries(values)) {
+      fireEvent.change(container.querySelector(`input[name="${name}"]`)!, { target: { value } });
+    }
+    await act(async () => {
+      fireEvent.submit(container.querySelector('form')!);
+    });
+
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith(
+        '/auth/register',
+        expect.objectContaining({ preferred_language: 'en' }),
+      );
+    });
+  });
+
   it('submits registration and navigates', async () => {
     (api.post as any).mockResolvedValue({});
     render(
@@ -89,6 +120,7 @@ describe('Register', () => {
         name: 'Ana Perez',
         email: 'ana@example.com',
         password: 'Password1!',
+        preferred_language: 'es',
       });
     });
     // Registration now sends the user to login so they can verify email first.

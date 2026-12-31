@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "../hooks/useTheme";
 import { Logo } from "../components/Logo";
+import { getAccountLanguage } from "@/i18n/accountLanguage";
 import { recordRegistrationFunnelStep } from "@/services/registrationFunnelService";
 
 export const Register: React.FC = () => {
@@ -101,6 +102,7 @@ export const Register: React.FC = () => {
         name: data.name.trim(),
         email: normalizedEmail,
         password: data.password,
+        preferred_language: getAccountLanguage(),
       });
       navigate("/login", {
         state: {
