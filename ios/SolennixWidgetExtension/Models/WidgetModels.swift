@@ -120,19 +120,11 @@ struct WidgetKPIs: Codable {
     )
 
     var formattedRevenue: String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = WidgetCurrency.current
-        formatter.maximumFractionDigits = 0
-        return formatter.string(from: NSNumber(value: monthlyRevenue)) ?? "$0"
+        MoneyText.string(from: NSNumber(value: monthlyRevenue), code: WidgetCurrency.current, fractionDigits: 0...0)
     }
 
     var formattedPendingPayments: String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = WidgetCurrency.current
-        formatter.maximumFractionDigits = 0
-        return formatter.string(from: NSNumber(value: pendingPayments)) ?? "$0"
+        MoneyText.string(from: NSNumber(value: pendingPayments), code: WidgetCurrency.current, fractionDigits: 0...0)
     }
 }
 

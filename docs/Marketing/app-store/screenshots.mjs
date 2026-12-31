@@ -31,7 +31,8 @@ const shots = [
 
 const devices = {
   iphone: { w: 1320, h: 2868, title: 96, top: 170, shot: 1090, shotTop: 590, radius: 150, bezel: 22, page: 1220, pageTop: 850 },
-  ipad: { w: 2064, h: 2752, title: 118, top: 150, shot: 1690, shotTop: 560, radius: 60, bezel: 30, page: 1500, pageTop: 900 },
+  // Sized so the canvas ends above the sidebar's account card, which names the demo account's plan.
+  ipad: { w: 2064, h: 2752, title: 118, top: 150, shot: 1800, shotTop: 600, radius: 60, bezel: 30, page: 1600, pageTop: 940 },
 };
 
 const html = (d, src, [first, second], page) => `<!doctype html><meta charset="utf-8"><style>

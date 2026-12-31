@@ -1056,12 +1056,7 @@ public struct EventListView: View {
     /// Zero-decimal MXN for list cards — same convention as dashboard +
     /// calendar. Cents live on the event detail screen.
     private func formattedAmount(_ value: Double) -> String {
-        let f = NumberFormatter()
-        f.numberStyle = .currency
-        f.locale = FeatureL10n.locale
-        f.maximumFractionDigits = 0
-        f.minimumFractionDigits = 0
-        return f.string(from: NSNumber(value: value)) ?? "$0"
+        CommonFormatting.currencyMXN(value, fractionDigits: 0)
     }
 
     /// "15 mar 2026" — compact absolute date for beyond-7-days case.

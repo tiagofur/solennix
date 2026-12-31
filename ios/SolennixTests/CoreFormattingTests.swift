@@ -152,4 +152,16 @@ final class CoreFormattingTests: XCTestCase {
         XCTAssertEqual(47.5.asMoney, "$47.50")
         XCTAssertEqual(1234.5.asMoney, "$1,234.50")
     }
+
+    func testMoneyTextDoesNotFollowTheDeviceRegion() {
+        XCTAssertEqual(MoneyText.string(from: 1234, fractionDigits: 0...0), "$1,234")
+        XCTAssertEqual(MoneyText.string(from: 1234.5, code: "USD"), "$1,234.50")
+        XCTAssertEqual(MoneyText.string(from: -1234.5), "-$1,234.50")
+    }
+
+    func testFormattedCurrencyNamesOnlyForeignCurrencies() {
+        XCTAssertEqual(1234.5.formattedCurrency(code: nil), "$1,234.50")
+        XCTAssertEqual(1234.5.formattedCurrency(code: "USD"), "$1,234.50 USD")
+        XCTAssertEqual(Decimal(string: "1234.5")!.formattedCurrency(code: "USD"), "$1,234.50 USD")
+    }
 }

@@ -515,12 +515,7 @@ public struct ClientListView: View {
     }
 
     private func formattedAmount(_ value: Double) -> String {
-        let f = NumberFormatter()
-        f.numberStyle = .currency
-        f.locale = FeatureL10n.locale
-        f.maximumFractionDigits = 0
-        f.minimumFractionDigits = 0
-        return f.string(from: NSNumber(value: value)) ?? "$0"
+        CommonFormatting.currencyMXN(value, fractionDigits: 0)
     }
 
     // MARK: - Sort Menu
