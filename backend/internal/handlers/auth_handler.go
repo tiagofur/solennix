@@ -388,9 +388,10 @@ func (h *AuthHandler) issueLoginSession(w http.ResponseWriter, r *http.Request, 
 }
 
 type registerRequest struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
-	Name     string `json:"name"`
+	Email             string `json:"email"`
+	Password          string `json:"password"`
+	Name              string `json:"name"`
+	PreferredLanguage string `json:"preferred_language"`
 }
 
 type loginRequest struct {
@@ -498,6 +499,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		Name:                 req.Name,
 		Plan:                 "basic",
 		RegistrationPlatform: middleware.ParsePlatform(r),
+		PreferredLanguage:    i18n.NormalizeLocale(req.PreferredLanguage),
 	}
 
 	if err := h.userRepo.Create(r.Context(), user); err != nil {
@@ -1417,8 +1419,9 @@ func (h *AuthHandler) checkAccountAccess(w http.ResponseWriter, r *http.Request,
 // Validates a Google ID token and returns user + JWT tokens
 func (h *AuthHandler) GoogleSignIn(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		IDToken  string  `json:"id_token"`
-		FullName *string `json:"full_name,omitempty"`
+		IDToken           string  `json:"id_token"`
+		FullName          *string `json:"full_name,omitempty"`
+		PreferredLanguage string  `json:"preferred_language"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		if isRequestBodyTooLarge(err) {
@@ -1534,6 +1537,7 @@ func (h *AuthHandler) GoogleSignIn(w http.ResponseWriter, r *http.Request) {
 		Plan:                 "basic",
 		GoogleUserID:         &googleUserID,
 		RegistrationPlatform: middleware.ParsePlatform(r),
+		PreferredLanguage:    i18n.NormalizeLocale(req.PreferredLanguage),
 	}
 	if err := h.userRepo.CreateWithOAuth(r.Context(), newUser); err != nil {
 		// Handle race condition: unique constraint violation means another request created the user
@@ -1815,6 +1819,7 @@ func (h *AuthHandler) AppleSignIn(w http.ResponseWriter, r *http.Request) {
 		IdentityToken     string  `json:"identity_token"`
 		AuthorizationCode string  `json:"authorization_code"`
 		FullName          *string `json:"full_name,omitempty"`
+		PreferredLanguage string  `json:"preferred_language"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		if isRequestBodyTooLarge(err) {
@@ -1952,6 +1957,7 @@ func (h *AuthHandler) AppleSignIn(w http.ResponseWriter, r *http.Request) {
 		Plan:                 "basic",
 		AppleUserID:          &appleUserID,
 		RegistrationPlatform: middleware.ParsePlatform(r),
+		PreferredLanguage:    i18n.NormalizeLocale(req.PreferredLanguage),
 	}
 
 	if err := h.userRepo.CreateWithOAuth(r.Context(), newUser); err != nil {

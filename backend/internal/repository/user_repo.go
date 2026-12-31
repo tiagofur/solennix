@@ -64,8 +64,8 @@ func normalizePlan(plan string) string {
 func (r *UserRepo) Create(ctx context.Context, user *models.User) error {
 	user.Email = strings.ToLower(strings.TrimSpace(user.Email))
 	query := `
-		INSERT INTO users (email, password_hash, name, business_name, logo_url, cover_url, brand_color, show_business_name_in_pdf, plan, role, registration_platform, default_currency)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+		INSERT INTO users (email, password_hash, name, business_name, logo_url, cover_url, brand_color, show_business_name_in_pdf, plan, role, registration_platform, default_currency, preferred_language)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 		RETURNING id, created_at, updated_at`
 	if user.Role == "" {
 		user.Role = "user"
@@ -76,8 +76,11 @@ func (r *UserRepo) Create(ctx context.Context, user *models.User) error {
 	if user.DefaultCurrency == "" {
 		user.DefaultCurrency = "MXN"
 	}
+	if user.PreferredLanguage == "" {
+		user.PreferredLanguage = "es"
+	}
 	if err := r.pool.QueryRow(ctx, query,
-		user.Email, user.PasswordHash, user.Name, user.BusinessName, user.LogoURL, user.CoverURL, user.BrandColor, user.ShowBusinessNameInPdf, user.Plan, user.Role, user.RegistrationPlatform, user.DefaultCurrency,
+		user.Email, user.PasswordHash, user.Name, user.BusinessName, user.LogoURL, user.CoverURL, user.BrandColor, user.ShowBusinessNameInPdf, user.Plan, user.Role, user.RegistrationPlatform, user.DefaultCurrency, user.PreferredLanguage,
 	).Scan(&user.ID, &user.CreatedAt, &user.UpdatedAt); err != nil {
 		return err
 	}
@@ -657,8 +660,8 @@ func (r *UserRepo) GetByAppleUserID(ctx context.Context, appleUserID string) (*m
 func (r *UserRepo) CreateWithOAuth(ctx context.Context, user *models.User) error {
 	user.Email = strings.ToLower(strings.TrimSpace(user.Email))
 	query := `
-		INSERT INTO users (email, name, plan, role, google_user_id, apple_user_id, email_verified_at, default_currency, registration_platform)
-		VALUES ($1, $2, $3, $4, $5, $6, NOW(), $7, $8)
+		INSERT INTO users (email, name, plan, role, google_user_id, apple_user_id, email_verified_at, default_currency, registration_platform, preferred_language)
+		VALUES ($1, $2, $3, $4, $5, $6, NOW(), $7, $8, $9)
 		RETURNING id, created_at, updated_at`
 	if user.Role == "" {
 		user.Role = "user"
@@ -672,8 +675,11 @@ func (r *UserRepo) CreateWithOAuth(ctx context.Context, user *models.User) error
 	if user.RegistrationPlatform == "" {
 		user.RegistrationPlatform = "unknown"
 	}
+	if user.PreferredLanguage == "" {
+		user.PreferredLanguage = "es"
+	}
 	if err := r.pool.QueryRow(ctx, query,
-		user.Email, user.Name, user.Plan, user.Role, user.GoogleUserID, user.AppleUserID, user.DefaultCurrency, user.RegistrationPlatform,
+		user.Email, user.Name, user.Plan, user.Role, user.GoogleUserID, user.AppleUserID, user.DefaultCurrency, user.RegistrationPlatform, user.PreferredLanguage,
 	).Scan(&user.ID, &user.CreatedAt, &user.UpdatedAt); err != nil {
 		return err
 	}

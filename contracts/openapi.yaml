@@ -354,6 +354,13 @@ components:
           $ref: "#/components/schemas/User"
         tokens:
           $ref: "#/components/schemas/TokenPair"
+    SignUpLanguage:
+      type: string
+      description: >-
+        Language the person is using, stored as the preferred_language of the new
+        account. `es` and `en` are supported; a missing or unsupported value stores
+        `es`. Ignored when the account already exists.
+      example: en
     RegisterRequest:
       type: object
       required:
@@ -372,6 +379,8 @@ components:
           type: string
           minLength: 1
           maxLength: 255
+        preferred_language:
+          $ref: "#/components/schemas/SignUpLanguage"
     LoginRequest:
       type: object
       required:
@@ -432,6 +441,8 @@ components:
         full_name:
           type: string
           nullable: true
+        preferred_language:
+          $ref: "#/components/schemas/SignUpLanguage"
     AppleSignInRequest:
       type: object
       required:
@@ -444,6 +455,8 @@ components:
         full_name:
           type: string
           nullable: true
+        preferred_language:
+          $ref: "#/components/schemas/SignUpLanguage"
         email:
           type: string
           format: email
