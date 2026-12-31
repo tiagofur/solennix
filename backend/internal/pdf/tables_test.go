@@ -10,7 +10,7 @@ import (
 
 func TestFormatDateAcceptsTimestamps(t *testing.T) {
 	for _, value := range []string{"2026-05-01", "2026-05-01T00:00:00Z"} {
-		if got := FormatDate(value); got != "1 de mayo de 2026" {
+		if got := FormatDate(value, "es"); got != "1 de mayo de 2026" {
 			t.Errorf("FormatDate(%q) = %q", value, got)
 		}
 	}

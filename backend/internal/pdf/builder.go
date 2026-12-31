@@ -35,6 +35,7 @@ type PDFDoc struct {
 	BrandColor   string
 	ShowName     bool
 	BusinessName string
+	Locale       string // language of the fixed texts, "es" when empty
 	LogoBytes    []byte
 	CurrentPage  int
 	FooterText   string
@@ -45,6 +46,11 @@ type PDFDoc struct {
 	logoImageID  string
 	// leftColumns marks the table columns drawn left-aligned (see drawTableHeader).
 	leftColumns map[int]bool
+}
+
+// t returns a fixed text in the language of the document.
+func (d *PDFDoc) t(l label) string {
+	return l.in(d.Locale)
 }
 
 // sanitizePDFText strips characters that go-pdf/fpdf cannot encode safely.

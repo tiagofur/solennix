@@ -1,0 +1,47 @@
+Mi Empresa de Eventos
+Checklist de Carga
+Cliente:
+María García López
+Fecha:
+15 de junio de 2026
+Evento:
+Banquete
+Personas:
+150
+Productos y Servicios
+✓
+Descripción
+Cantidad
+☐
+Paquete Premium
+1
+☐
+Iluminación
+2
+☐
+Producto
+3
+☐
+Transporte
+1
+Equipo
+✓
+Artículo
+Cantidad
+☐
+Equipo
+2
+☐
+Horno
+1
+Insumos
+✓
+Insumo
+Cantidad / Unidad
+☐
+Insumo
+3.00
+☐
+Velas
+300.00 pieza
+Generado por Solennix

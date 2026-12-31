@@ -1,0 +1,58 @@
+Mi Empresa de Eventos
+Invoice
+Invoice No.:
+INV-A1B2C3D4
+Issued:
+<today>
+FROM
+Business Name: Mi Empresa de Eventos
+Email: info@mieventos.com
+Tax ID: [Not set up in settings yet]
+Tax Classification: [Not set up in settings yet]
+BILL TO
+Client: María García López
+Phone: 555-123-4567
+Email: maria@ejemplo.com
+Address: Av. Reforma 123
+EVENT DETAILS
+Event Date: June 15, 2026
+Service: Banquete
+Guests: 150
+Location: Salón Los Arcos
+ITEMS
+Description
+Qty
+Unit Price
+Disc.
+Subtotal
+Paquete Premium
+1
+$20,000.00
+$0.00
+$20,000.00
+Iluminación
+2
+$5,000.00
+$500.00
+$9,000.00
+Product
+3
+$10.00
+$0.00
+$30.00
+Transporte
+1
+$500.00
+$0.00
+$500.00
+Subtotal:
+$29,530.00
+Discount (10%):
+-$2,953.00
+Tax (16%):
+$4,252.32
+TOTAL:
+$30,829.32
+Payment Status: Pending
+This document is a simplified invoice. For a full tax invoice, request one with your tax ID and billing details.
+Generated on <today>

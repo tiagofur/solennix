@@ -1,0 +1,45 @@
+Mi Empresa de Eventos
+Quote
+Client:
+María García López
+Date:
+June 15, 2026
+Phone:
+555-123-4567
+Time:
+14:00 - 22:00
+Email:
+maria@ejemplo.com
+Guests:
+150
+Products & Services
+Description
+Qty
+Unit Price
+Total
+Paquete Premium
+1
+$20,000.00
+$20,000.00
+Iluminación
+2
+$5,000.00
+$9,000.00
+Product
+3
+$10.00
+$30.00
+Transporte
+1
+$500.00
+$500.00
+Subtotal:
+$29,530.00
+Discount (10%):
+-$2,953.00
+Tax (16%):
+$4,252.32
+TOTAL:
+$30,829.32
+A deposit of 50% ($15,414.66) is required to confirm the booking.
+This quote is valid for 15 days.

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/tiagofur/solennix-backend/internal/i18n"
 	"github.com/tiagofur/solennix-backend/internal/models"
 )
 
@@ -110,6 +111,73 @@ func effectiveContractTemplate(profile *models.User) string {
 	return template
 }
 
+// contractLocale returns the language of the contract's fixed texts and dates.
+// The default template only exists in Spanish, so a contract that keeps any of
+// its clauses stays in Spanish as a whole instead of mixing two languages.
+func contractLocale(template string, profile *models.User) string {
+	if keepsDefaultClause(template) {
+		return i18n.DefaultLocale
+	}
+	return DocumentLocale(profile)
+}
+
+// keepsDefaultClause reports whether a template still has a sentence of the
+// default one. The apps save their own copies of the default, which differ in
+// small details, and users edit them, so comparing the whole text is not enough.
+func keepsDefaultClause(template string) bool {
+	const minClauseLength = 40 // skips headings, which are too short to identify the template
+	text := comparableTemplate(template)
+	for _, line := range strings.Split(DefaultContractTemplate, "\n") {
+		clause := comparableTemplate(line)
+		if len(clause) >= minClauseLength && strings.Contains(text, clause) {
+			return true
+		}
+	}
+	return false
+}
+
+// comparableTemplate removes the differences that do not change the wording:
+// token style, bold and italic marks, accents, case and spacing.
+func comparableTemplate(template string) string {
+	text := tokenRegex.ReplaceAllStringFunc(template, func(match string) string {
+		if canonical := resolveCanonicalToken(match[1 : len(match)-1]); canonical != "" {
+			return "[" + canonical + "]"
+		}
+		return match
+	})
+	return normalizeToken(strings.ReplaceAll(text, "*", ""))
+}
+
+// resolveContractBody fills the contract template and returns its text and language.
+func resolveContractBody(data ContractData) (string, string) {
+	// Use the same item-based total as the quote PDF.
+	financialEvent := data.Event
+	if len(data.Products) > 0 || len(data.Extras) > 0 {
+		fs := ComputeFinancialSummaryFromItems(data.Event, data.Products, data.Extras, 0)
+		financialEvent.TotalAmount = fs.TotalAmount
+		financialEvent.TaxAmount = fs.TaxAmount
+	}
+
+	resolve := func(template string) (string, string) {
+		locale := contractLocale(template, data.Profile)
+		text := ResolveTokens(template, TokenData{
+			Event:    financialEvent,
+			Client:   data.Client,
+			Profile:  data.Profile,
+			Products: data.Products,
+			Payments: data.Payments,
+			Locale:   locale,
+		})
+		return stripLegacySignatureSection(text), locale
+	}
+
+	body, locale := resolve(effectiveContractTemplate(data.Profile))
+	if body == "" {
+		body, locale = resolve(DefaultContractTemplate)
+	}
+	return body, locale
+}
+
 // GenerateContract creates a Contrato PDF by resolving template tokens and
 // rendering the filled text. Returns the raw bytes.
 func GenerateContract(data ContractData) ([]byte, error) {
@@ -128,39 +196,17 @@ func GenerateContract(data ContractData) ([]byte, error) {
 		return nil, fmt.Errorf("create PDF: %w", err)
 	}
 
+	body, locale := resolveContractBody(data)
+	doc.Locale = locale
+
 	doc.AddPage()
-	y := doc.DrawHeader("Contrato de Servicios")
-
-	// Resolve template tokens with the same item-based total used by quote PDFs.
-	templateText := effectiveContractTemplate(data.Profile)
-	financialEvent := data.Event
-	if len(data.Products) > 0 || len(data.Extras) > 0 {
-		fs := ComputeFinancialSummaryFromItems(data.Event, data.Products, data.Extras, 0)
-		financialEvent.TotalAmount = fs.TotalAmount
-		financialEvent.TaxAmount = fs.TaxAmount
-	}
-
-	tokenData := TokenData{
-		Event:    financialEvent,
-		Client:   data.Client,
-		Profile:  data.Profile,
-		Products: data.Products,
-		Payments: data.Payments,
-	}
-	resolvedText := ResolveTokens(templateText, tokenData)
-	resolvedText = stripLegacySignatureSection(resolvedText)
-	if strings.TrimSpace(resolvedText) == "" {
-		resolvedText = stripLegacySignatureSection(ResolveTokens(DefaultContractTemplate, tokenData))
-		if strings.TrimSpace(resolvedText) == "" {
-			resolvedText = "Contrato de servicios"
-		}
-	}
+	y := doc.DrawHeader(doc.t(titleContract))
 
 	providerName := data.Profile.Name
 	if data.Profile.BusinessName != nil && *data.Profile.BusinessName != "" {
 		providerName = *data.Profile.BusinessName
 	}
-	clientName := "EL CLIENTE"
+	clientName := doc.t(labelClientRole)
 	if data.Client != nil && data.Client.Name != "" {
 		clientName = data.Client.Name
 	}
@@ -169,7 +215,7 @@ func GenerateContract(data ContractData) ([]byte, error) {
 	doc.SetFont(FontDejaVuSans, "", 9)
 	doc.SetTextColorDefault()
 	lineH := 5.0
-	paragraphs := strings.Split(resolvedText, "\n\n")
+	paragraphs := strings.Split(body, "\n\n")
 	for _, paragraph := range paragraphs {
 		trimmed := strings.TrimSpace(paragraph)
 		if trimmed == "" {
@@ -211,10 +257,10 @@ func GenerateContract(data ContractData) ([]byte, error) {
 
 	doc.SetFont(FontDejaVuSans, "", 8)
 	doc.SetTextColorDefault()
-	providerRoleW := doc.GetStringWidth("EL PROVEEDOR")
-	clientRoleW := doc.GetStringWidth("EL CLIENTE")
-	doc.Text(leftCenterX-providerRoleW/2, signY+5, "EL PROVEEDOR")
-	doc.Text(rightCenterX-clientRoleW/2, signY+5, "EL CLIENTE")
+	providerRoleW := doc.GetStringWidth(doc.t(labelProviderRole))
+	clientRoleW := doc.GetStringWidth(doc.t(labelClientRole))
+	doc.Text(leftCenterX-providerRoleW/2, signY+5, doc.t(labelProviderRole))
+	doc.Text(rightCenterX-clientRoleW/2, signY+5, doc.t(labelClientRole))
 
 	doc.SetXY(leftStartX, signY+8)
 	doc.MultiCell(leftEndX-leftStartX, 4, providerName, "", "C", false)

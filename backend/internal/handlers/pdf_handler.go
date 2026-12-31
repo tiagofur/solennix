@@ -291,8 +291,9 @@ func shoppingListItems(products []models.EventProduct, recipe []models.ProductIn
 	return merged
 }
 
-// safeFilename builds a safe ASCII filename from a service type and suffix.
-func safeFilename(serviceType, suffix string) string {
+// safeFilename builds a safe ASCII filename from a service type and suffix. The
+// fallback replaces a service type without ASCII letters or digits.
+func safeFilename(serviceType, fallback, suffix string) string {
 	name := strings.Map(func(r rune) rune {
 		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' || r == '_' {
 			return r
@@ -303,9 +304,22 @@ func safeFilename(serviceType, suffix string) string {
 		return -1
 	}, serviceType)
 	if name == "" {
-		name = "evento"
+		name = fallback
 	}
 	return name + "_" + suffix + ".pdf"
+}
+
+// eventFilename names an event document in the language of the documents.
+func eventFilename(ctx eventCtx, es, en string) string {
+	return safeFilename(ctx.event.ServiceType, inDocumentLanguage(ctx.profile, "evento", "event"), inDocumentLanguage(ctx.profile, es, en))
+}
+
+// inDocumentLanguage picks the text that matches the language of the account's documents.
+func inDocumentLanguage(profile *models.User, es, en string) string {
+	if pdf.DocumentLocale(profile) == "en" {
+		return en
+	}
+	return es
 }
 
 // GetBudgetPDF handles GET /events/{id}/pdf/budget
@@ -341,7 +355,7 @@ func (h *PDFHandler) GetBudgetPDF(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "Failed to generate PDF")
 		return
 	}
-	servePDF(w, safeFilename(ctx.event.ServiceType, "presupuesto"), data)
+	servePDF(w, eventFilename(ctx, "presupuesto", "quote"), data)
 }
 
 // GetPaymentReportPDF handles GET /events/{id}/pdf/payment-report
@@ -370,7 +384,7 @@ func (h *PDFHandler) GetPaymentReportPDF(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusInternalServerError, "Failed to generate PDF")
 		return
 	}
-	servePDF(w, safeFilename(ctx.event.ServiceType, "reporte_pagos"), data)
+	servePDF(w, eventFilename(ctx, "reporte_pagos", "payment_report"), data)
 }
 
 // GetContractPDF handles GET /events/{id}/pdf/contract
@@ -413,7 +427,7 @@ func (h *PDFHandler) GetContractPDF(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "Failed to generate PDF")
 		return
 	}
-	servePDF(w, safeFilename(ctx.event.ServiceType, "contrato"), data)
+	servePDF(w, eventFilename(ctx, "contrato", "contract"), data)
 }
 
 // GetShoppingListPDF handles GET /events/{id}/pdf/shopping-list
@@ -461,7 +475,7 @@ func (h *PDFHandler) GetShoppingListPDF(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusInternalServerError, "Failed to generate PDF")
 		return
 	}
-	servePDF(w, safeFilename(ctx.event.ServiceType, "lista_insumos"), data)
+	servePDF(w, eventFilename(ctx, "lista_insumos", "supply_list"), data)
 }
 
 // GetChecklistPDF handles GET /events/{id}/pdf/checklist
@@ -511,7 +525,7 @@ func (h *PDFHandler) GetChecklistPDF(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "Failed to generate PDF")
 		return
 	}
-	servePDF(w, safeFilename(ctx.event.ServiceType, "checklist"), data)
+	servePDF(w, eventFilename(ctx, "checklist", "checklist"), data)
 }
 
 // GetEquipmentListPDF handles GET /events/{id}/pdf/equipment-list
@@ -540,7 +554,7 @@ func (h *PDFHandler) GetEquipmentListPDF(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusInternalServerError, "Failed to generate PDF")
 		return
 	}
-	servePDF(w, safeFilename(ctx.event.ServiceType, "lista_equipo"), data)
+	servePDF(w, eventFilename(ctx, "lista_equipo", "equipment_list"), data)
 }
 
 // GetQuickQuotePDF handles POST /quick-quotes/pdf
@@ -585,7 +599,7 @@ func (h *PDFHandler) GetQuickQuotePDF(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	servePDF(w, safeFilename("cotizacion_rapida", "presupuesto"), data)
+	servePDF(w, safeFilename(inDocumentLanguage(profile, "cotizacion_rapida", "quick"), "", inDocumentLanguage(profile, "presupuesto", "quote")), data)
 }
 
 type quickQuotePDFRequest struct {

@@ -1,0 +1,45 @@
+Mi Empresa de Eventos
+Presupuesto
+Cliente:
+María García López
+Fecha:
+15 de junio de 2026
+Teléfono:
+555-123-4567
+Horario:
+14:00 - 22:00
+Email:
+maria@ejemplo.com
+Personas:
+150
+Productos y Servicios
+Descripción
+Cant.
+Precio Unit.
+Total
+Paquete Premium
+1
+$20,000.00
+$20,000.00
+Iluminación
+2
+$5,000.00
+$9,000.00
+Producto
+3
+$10.00
+$30.00
+Transporte
+1
+$500.00
+$500.00
+Subtotal:
+$29,530.00
+Descuento (10%):
+-$2,953.00
+IVA (16%):
+$4,252.32
+TOTAL:
+$30,829.32
+Se requiere un anticipo del 50% ($15,414.66) para confirmar la reserva.
+Este presupuesto tiene una validez de 15 días.

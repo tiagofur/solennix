@@ -1,0 +1,31 @@
+Factura
+No. Factura:
+INV-00000000
+Emisión:
+<today>
+DATOS DEL EMISOR
+Razón Social: 
+Email: 
+RFC: [Pendiente de configurar en ajustes]
+Régimen Fiscal: [Pendiente de configurar en ajustes]
+DATOS DEL RECEPTOR
+DETALLES DEL EVENTO
+Fecha del Evento: 2 de enero de 2026
+Servicio: 
+Personas: 0
+CONCEPTOS
+Descripción
+Cant.
+Precio Unit.
+Desc.
+Subtotal
+No hay conceptos registrados.
+Subtotal:
+$5.00
+Descuento:
+-$5.00
+TOTAL:
+$0.00
+Forma de Pago: Pendiente de liquidar
+Este documento es una factura simplificada. Para factura fiscal completa, solicitar con RFC y datos fiscales.
+Generado el <today>

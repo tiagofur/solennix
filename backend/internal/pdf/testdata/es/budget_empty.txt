@@ -1,0 +1,26 @@
+Presupuesto
+Cliente:
+N/A
+Fecha:
+2 de enero de 2026
+Teléfono:
+N/A
+Horario:
+Por definir - Por definir
+Email:
+N/A
+Personas:
+0
+Productos y Servicios
+Descripción
+Cant.
+Precio Unit.
+Total
+No hay productos o servicios registrados.
+Subtotal:
+$5.00
+Descuento:
+-$5.00
+TOTAL:
+$0.00
+Este presupuesto tiene una validez de 15 días.

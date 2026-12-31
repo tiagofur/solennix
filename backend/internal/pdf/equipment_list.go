@@ -31,45 +31,46 @@ func GenerateEquipmentList(data EquipmentListData) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("create PDF: %w", err)
 	}
+	doc.Locale = DocumentLocale(data.Profile)
 
 	doc.AddPage()
-	y := doc.DrawHeader("Lista de Equipo")
+	y := doc.DrawHeader(doc.t(titleEquipmentList))
 
 	// ── Event Info ──
-	clientName := "N/A"
+	clientName := doc.t(labelNotAvailable)
 	if data.Client != nil {
 		clientName = data.Client.Name
 	}
 	leftItems := [][2]string{
-		{"Cliente", clientName},
-		{"Evento", data.Event.ServiceType},
+		{doc.t(labelClient), clientName},
+		{doc.t(labelEvent), data.Event.ServiceType},
 	}
 
-	location := "Por definir"
+	location := doc.t(labelToBeDefined)
 	if data.Event.Location != nil && *data.Event.Location != "" {
 		location = *data.Event.Location
 	}
 	rightItems := [][2]string{
-		{"Fecha", FormatDate(data.Event.EventDate)},
-		{"Lugar", location},
+		{doc.t(labelDate), FormatDate(data.Event.EventDate, doc.Locale)},
+		{doc.t(labelPlace), location},
 	}
 	y = doc.DrawInfoGrid(y, leftItems, rightItems)
 	y += 5
 
 	// ── Equipment Table ──
-	y = doc.DrawSectionHeader(y, "Equipo a Trasladar")
+	y = doc.DrawSectionHeader(y, doc.t(labelEquipmentToBring))
 
 	colWidths := []float64{ContentWidth * 0.07, ContentWidth * 0.53, ContentWidth * 0.20, ContentWidth * 0.20}
-	headers := []string{"✓", "Artículo", "Cant.", "Unidad"}
+	headers := []string{"✓", doc.t(labelItem), doc.t(labelQuantityShort), doc.t(labelUnit)}
 	y = drawTableHeader(doc, y, headers, colWidths, 1, 3)
 
 	if len(data.Equipment) > 0 {
 		for _, eq := range data.Equipment {
-			name := "Equipo"
+			name := doc.t(labelEquipment)
 			if eq.EquipmentName != nil {
 				name = *eq.EquipmentName
 			}
-			unit := "pza"
+			unit := doc.t(labelPieceUnit)
 			if eq.Unit != nil && *eq.Unit != "" {
 				unit = *eq.Unit
 			}
@@ -91,10 +92,10 @@ func GenerateEquipmentList(data EquipmentListData) ([]byte, error) {
 	} else {
 		doc.SetFont(FontDejaVuSans, "", 9)
 		doc.SetTextColorSecondary()
-		doc.Text(MarginLeft, y, "No hay equipo registrado para este evento.")
+		doc.Text(MarginLeft, y, doc.t(labelNoEquipment))
 		y += 8
 	}
 
-	doc.DrawFooterText("Generado por Solennix")
+	doc.DrawFooterText(doc.t(labelGeneratedBy))
 	return doc.Output()
 }

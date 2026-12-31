@@ -31,25 +31,26 @@ func GeneratePaymentReport(data PaymentReportData) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("create PDF: %w", err)
 	}
+	doc.Locale = DocumentLocale(data.Profile)
 
 	doc.AddPage()
-	y := doc.DrawHeader("Reporte de Pagos")
+	y := doc.DrawHeader(doc.t(titlePaymentReport))
 
 	// ── Client + Event Info Grid ──
-	clientName := "N/A"
+	clientName := doc.t(labelNotAvailable)
 	if data.Client != nil {
 		clientName = data.Client.Name
 	}
 
-	eventDate := FormatDate(data.Event.EventDate)
+	eventDate := FormatDate(data.Event.EventDate, doc.Locale)
 
 	leftItems := [][2]string{
-		{"Cliente", clientName},
-		{"Evento", data.Event.ServiceType},
+		{doc.t(labelClient), clientName},
+		{doc.t(labelEvent), data.Event.ServiceType},
 	}
 	rightItems := [][2]string{
-		{"Fecha", eventDate},
-		{"Total del Evento", FormatCurrency(data.Event.TotalAmount)},
+		{doc.t(labelDate), eventDate},
+		{doc.t(labelEventTotal), FormatCurrency(data.Event.TotalAmount)},
 	}
 	y = doc.DrawInfoGrid(y, leftItems, rightItems)
 	y += 5
@@ -57,7 +58,7 @@ func GeneratePaymentReport(data PaymentReportData) ([]byte, error) {
 	// ── Payments Table ──
 	// 4 columns: Date | Method | Note | Amount
 	colWidths := []float64{ContentWidth * 0.20, ContentWidth * 0.25, ContentWidth * 0.30, ContentWidth * 0.25}
-	headers := []string{"Fecha", "Método", "Nota", "Monto"}
+	headers := []string{doc.t(labelDate), doc.t(labelMethod), doc.t(labelNote), doc.t(labelAmount)}
 	y = drawTableHeader(doc, y, headers, colWidths, 1, 2)
 
 	if len(data.Payments) > 0 {
@@ -68,8 +69,8 @@ func GeneratePaymentReport(data PaymentReportData) ([]byte, error) {
 			}
 
 			cells := []string{
-				FormatDate(p.PaymentDate),
-				PaymentMethodLabel(p.PaymentMethod),
+				FormatDate(p.PaymentDate, doc.Locale),
+				PaymentMethodLabel(p.PaymentMethod, doc.Locale),
 				note,
 				FormatCurrency(p.Amount),
 			}
@@ -79,7 +80,7 @@ func GeneratePaymentReport(data PaymentReportData) ([]byte, error) {
 	} else {
 		doc.SetFont(FontDejaVuSans, "", 9)
 		doc.SetTextColorSecondary()
-		doc.Text(MarginLeft, y, "No hay pagos registrados.")
+		doc.Text(MarginLeft, y, doc.t(labelNoPayments))
 		y += 15
 	}
 
@@ -96,7 +97,7 @@ func GeneratePaymentReport(data PaymentReportData) ([]byte, error) {
 	doc.SetTextColorDefault()
 
 	// Total Pagado (right-aligned)
-	paidLabel := "Total Pagado: " + FormatCurrency(totalPaid)
+	paidLabel := doc.t(labelTotalPaid) + ": " + FormatCurrency(totalPaid)
 	paidW := doc.GetStringWidth(paidLabel)
 	doc.Text(PageWidth-MarginRight-paidW, y, paidLabel)
 	y += 8
@@ -105,12 +106,12 @@ func GeneratePaymentReport(data PaymentReportData) ([]byte, error) {
 	doc.SetFont(FontDejaVuSansBold, "", 11)
 	if balance > 0 {
 		doc.SetTextColor(180, 0, 0) // red
-		balLabel := "Saldo Pendiente: " + FormatCurrency(balance)
+		balLabel := doc.t(labelBalanceDue) + ": " + FormatCurrency(balance)
 		balW := doc.GetStringWidth(balLabel)
 		doc.Text(PageWidth-MarginRight-balW, y, balLabel)
 	} else {
 		doc.SetTextColor(0, 150, 0) // green
-		balLabel := "Saldo Favor / Completado: " + FormatCurrency(-balance)
+		balLabel := doc.t(labelCreditOrSettle) + ": " + FormatCurrency(-balance)
 		balW := doc.GetStringWidth(balLabel)
 		doc.Text(PageWidth-MarginRight-balW, y, balLabel)
 	}
@@ -127,7 +128,7 @@ func GeneratePaymentReport(data PaymentReportData) ([]byte, error) {
 
 	doc.SetFont(FontDejaVuSans, "", 8)
 	doc.SetTextColorSecondary()
-	signLabel := "Recibido por"
+	signLabel := doc.t(labelReceivedBy)
 	if data.Profile.BusinessName != nil && *data.Profile.BusinessName != "" {
 		signLabel = *data.Profile.BusinessName
 	}

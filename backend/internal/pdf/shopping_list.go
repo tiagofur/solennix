@@ -33,31 +33,32 @@ func GenerateShoppingList(data ShoppingListData) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("create PDF: %w", err)
 	}
+	doc.Locale = DocumentLocale(data.Profile)
 
 	doc.AddPage()
-	y := doc.DrawHeader("Lista de Insumos")
+	y := doc.DrawHeader(doc.t(titleShoppingList))
 
 	// ── Event Info ──
-	clientName := "N/A"
+	clientName := doc.t(labelNotAvailable)
 	if data.Client != nil {
 		clientName = data.Client.Name
 	}
 	leftItems := [][2]string{
-		{"Cliente", clientName},
-		{"Evento", data.Event.ServiceType},
+		{doc.t(labelClient), clientName},
+		{doc.t(labelEvent), data.Event.ServiceType},
 	}
 	rightItems := [][2]string{
-		{"Fecha", FormatDate(data.Event.EventDate)},
-		{"Personas", fmt.Sprintf("%d", data.Event.NumPeople)},
+		{doc.t(labelDate), FormatDate(data.Event.EventDate, doc.Locale)},
+		{doc.t(labelGuests), fmt.Sprintf("%d", data.Event.NumPeople)},
 	}
 	y = doc.DrawInfoGrid(y, leftItems, rightItems)
 	y += 5
 
 	// ── Ingredients Table ──
-	y = doc.DrawSectionHeader(y, "Insumos Requeridos")
+	y = doc.DrawSectionHeader(y, doc.t(labelSuppliesNeeded))
 
 	colWidths := []float64{ContentWidth * 0.50, ContentWidth * 0.25, ContentWidth * 0.25}
-	headers := []string{"Ingrediente / Insumo", "Cantidad", "Unidad"}
+	headers := []string{doc.t(labelIngredientSupply), doc.t(labelQuantity), doc.t(labelUnit)}
 	y = drawTableHeader(doc, y, headers, colWidths, 2)
 
 	if len(data.Ingredients) > 0 {
@@ -82,10 +83,10 @@ func GenerateShoppingList(data ShoppingListData) ([]byte, error) {
 	} else {
 		doc.SetFont(FontDejaVuSans, "", 9)
 		doc.SetTextColorSecondary()
-		doc.Text(MarginLeft, y, "No hay insumos registrados para este evento.")
+		doc.Text(MarginLeft, y, doc.t(labelNoSuppliesInEvent))
 		y += 8
 	}
 
-	doc.DrawFooterText("Generado por Solennix")
+	doc.DrawFooterText(doc.t(labelGeneratedBy))
 	return doc.Output()
 }

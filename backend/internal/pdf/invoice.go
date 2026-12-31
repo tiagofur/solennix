@@ -34,9 +34,10 @@ func GenerateInvoice(data InvoiceData) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("create PDF: %w", err)
 	}
+	doc.Locale = DocumentLocale(data.Profile)
 
 	doc.AddPage()
-	y := doc.DrawHeader("Factura")
+	y := doc.DrawHeader(doc.t(titleInvoice))
 
 	// ── Invoice Number & Date (right-aligned) ──
 	eventID := uuid.UUID{}.String()
@@ -44,28 +45,28 @@ func GenerateInvoice(data InvoiceData) ([]byte, error) {
 		eventID = data.Event.ID.String()
 	}
 	invoiceNumber := "INV-" + strings.ToUpper(eventID[:8])
-	invoiceDate := FormatDate(bizday.Today())
+	invoiceDate := FormatDate(bizday.Today(), doc.Locale)
 
 	doc.SetFont(FontDejaVuSansBold, "", 9)
 	doc.SetTextColorDefault()
 	labelX := PageWidth - MarginRight - 65
 	valueX := PageWidth - MarginRight
 
-	doc.Text(labelX, y, "No. Factura:")
+	doc.Text(labelX, y, doc.t(labelInvoiceNumber)+":")
 	doc.SetFont(FontDejaVuSans, "", 9)
 	w := doc.GetStringWidth(invoiceNumber)
 	doc.Text(valueX-w, y, invoiceNumber)
 	y += 6
 
 	doc.SetFont(FontDejaVuSansBold, "", 9)
-	doc.Text(labelX, y, "Emisión:")
+	doc.Text(labelX, y, doc.t(labelIssueDate)+":")
 	doc.SetFont(FontDejaVuSans, "", 9)
 	w = doc.GetStringWidth(invoiceDate)
 	doc.Text(valueX-w, y, invoiceDate)
 	y += 12
 
 	// ── Emisor ──
-	y = doc.DrawSectionHeader(y, "DATOS DEL EMISOR")
+	y = doc.DrawSectionHeader(y, doc.t(labelIssuerSection))
 	doc.SetFont(FontDejaVuSans, "", 9)
 	doc.SetTextColorDefault()
 
@@ -73,64 +74,64 @@ func GenerateInvoice(data InvoiceData) ([]byte, error) {
 	if data.Profile.BusinessName != nil && *data.Profile.BusinessName != "" {
 		emisorName = *data.Profile.BusinessName
 	}
-	doc.Text(MarginLeft, y, "Razón Social: "+emisorName)
+	doc.Text(MarginLeft, y, doc.t(labelBusinessName)+": "+emisorName)
 	y += 5
-	doc.Text(MarginLeft, y, "Email: "+data.Profile.Email)
+	doc.Text(MarginLeft, y, doc.t(labelEmail)+": "+data.Profile.Email)
 	y += 5
-	doc.Text(MarginLeft, y, "RFC: [Pendiente de configurar en ajustes]")
+	doc.Text(MarginLeft, y, doc.t(labelTaxID)+": "+doc.t(labelSetUpInSettings))
 	y += 5
-	doc.Text(MarginLeft, y, "Régimen Fiscal: [Pendiente de configurar en ajustes]")
+	doc.Text(MarginLeft, y, doc.t(labelTaxRegime)+": "+doc.t(labelSetUpInSettings))
 	y += 10
 
 	// ── Receptor ──
-	y = doc.DrawSectionHeader(y, "DATOS DEL RECEPTOR")
+	y = doc.DrawSectionHeader(y, doc.t(labelReceiverSection))
 	doc.SetFont(FontDejaVuSans, "", 9)
 	doc.SetTextColorDefault()
 
 	if data.Client != nil {
-		doc.Text(MarginLeft, y, "Cliente: "+data.Client.Name)
+		doc.Text(MarginLeft, y, doc.t(labelClient)+": "+data.Client.Name)
 		y += 5
-		doc.Text(MarginLeft, y, "Teléfono: "+data.Client.Phone)
+		doc.Text(MarginLeft, y, doc.t(labelPhone)+": "+data.Client.Phone)
 		y += 5
 		if data.Client.Email != nil {
-			doc.Text(MarginLeft, y, "Email: "+*data.Client.Email)
+			doc.Text(MarginLeft, y, doc.t(labelEmail)+": "+*data.Client.Email)
 			y += 5
 		}
 		if data.Client.Address != nil {
-			doc.Text(MarginLeft, y, "Dirección: "+*data.Client.Address)
+			doc.Text(MarginLeft, y, doc.t(labelAddress)+": "+*data.Client.Address)
 			y += 5
 		}
 	}
 	y += 10
 
 	// ── Event Details ──
-	y = doc.DrawSectionHeader(y, "DETALLES DEL EVENTO")
+	y = doc.DrawSectionHeader(y, doc.t(labelEventSection))
 	doc.SetFont(FontDejaVuSans, "", 9)
 	doc.SetTextColorDefault()
 
-	doc.Text(MarginLeft, y, "Fecha del Evento: "+FormatDate(data.Event.EventDate))
+	doc.Text(MarginLeft, y, doc.t(labelEventDate)+": "+FormatDate(data.Event.EventDate, doc.Locale))
 	y += 5
-	doc.Text(MarginLeft, y, "Servicio: "+data.Event.ServiceType)
+	doc.Text(MarginLeft, y, doc.t(labelService)+": "+data.Event.ServiceType)
 	y += 5
-	doc.Text(MarginLeft, y, fmt.Sprintf("Personas: %d", data.Event.NumPeople))
+	doc.Text(MarginLeft, y, fmt.Sprintf("%s: %d", doc.t(labelGuests), data.Event.NumPeople))
 	y += 5
 	if data.Event.Location != nil {
-		doc.Text(MarginLeft, y, "Ubicación: "+*data.Event.Location)
+		doc.Text(MarginLeft, y, doc.t(labelVenue)+": "+*data.Event.Location)
 		y += 5
 	}
 	y += 10
 
 	// ── Concepts Table ──
-	y = doc.DrawSectionHeader(y, "CONCEPTOS")
+	y = doc.DrawSectionHeader(y, doc.t(labelItemsSection))
 
 	// 5 columns: Description | Qty | Unit Price | Discount | Subtotal
 	colWidths := []float64{ContentWidth * 0.35, ContentWidth * 0.10, ContentWidth * 0.18, ContentWidth * 0.17, ContentWidth * 0.20}
-	headers := []string{"Descripción", "Cant.", "Precio Unit.", "Desc.", "Subtotal"}
+	headers := []string{doc.t(labelDescription), doc.t(labelQuantityShort), doc.t(labelUnitPrice), doc.t(labelDiscountShort), doc.t(labelSubtotal)}
 	y = drawTableHeader(doc, y, headers, colWidths)
 
 	rowCount := 0
 	for _, p := range data.Products {
-		name := "Producto"
+		name := doc.t(labelProduct)
 		if p.ProductName != nil {
 			name = *p.ProductName
 		}
@@ -170,7 +171,7 @@ func GenerateInvoice(data InvoiceData) ([]byte, error) {
 	if rowCount == 0 {
 		doc.SetFont(FontDejaVuSans, "", 9)
 		doc.SetTextColorSecondary()
-		doc.Text(MarginLeft, y, "No hay conceptos registrados.")
+		doc.Text(MarginLeft, y, doc.t(labelNoItems))
 		y += 8
 	}
 	y += 10
@@ -184,16 +185,16 @@ func GenerateInvoice(data InvoiceData) ([]byte, error) {
 	doc.SetFont(FontDejaVuSans, "", 9)
 	doc.SetTextColorDefault()
 	summaryX := PageWidth - MarginRight - 70
-	doc.Text(summaryX, y, "Forma de Pago: Pendiente de liquidar")
+	doc.Text(summaryX, y, doc.t(labelPaymentPending))
 
 	// ── Footer ──
 	doc.SetFont(FontDejaVuSansOblique, "", 7)
 	doc.SetTextColorSecondary()
-	footerText := "Este documento es una factura simplificada. Para factura fiscal completa, solicitar con RFC y datos fiscales."
+	footerText := doc.t(labelInvoiceNote)
 	fw := doc.GetStringWidth(footerText)
 	doc.Text((PageWidth-fw)/2, PageHeight-15, footerText)
 
-	genText := "Generado el " + invoiceDate
+	genText := doc.t(labelGeneratedOn) + " " + invoiceDate
 	gw := doc.GetStringWidth(genText)
 	doc.Text((PageWidth-gw)/2, PageHeight-10, genText)
 

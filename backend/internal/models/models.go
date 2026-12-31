@@ -68,8 +68,11 @@ type User struct {
 	// i18n: user's preferred language for emails and notifications ('es' | 'en')
 	PreferredLanguage string `json:"preferred_language"`
 	DefaultCurrency   string `json:"default_currency"`
-	Plan              string `json:"plan"`
-	Role              string `json:"role"`
+	// DocumentLanguage is the language of the PDFs for clients ('es' | 'en').
+	// Nil until the user chooses: the documents then follow PreferredLanguage.
+	DocumentLanguage *string `json:"document_language"`
+	Plan             string  `json:"plan"`
+	Role             string  `json:"role"`
 	// PublicSlug is the opt-in share handle for /u/:slug (users.public_slug).
 	PublicSlug       *string    `json:"public_slug,omitempty"`
 	StripeCustomerID *string    `json:"-"` // Never expose provider IDs in JSON

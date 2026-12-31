@@ -1281,6 +1281,7 @@ func (h *AuthHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 		PushPaymentReceived      *bool   `json:"push_payment_received"`
 		PreferredLanguage        *string `json:"preferred_language"`
 		DefaultCurrency          *string `json:"default_currency"`
+		DocumentLanguage         *string `json:"document_language"`
 	}
 
 	if err := decodeJSON(w, r, &req); err != nil {
@@ -1304,6 +1305,11 @@ func (h *AuthHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, err.Error())
 			return
 		}
+	}
+
+	if req.DocumentLanguage != nil && *req.DocumentLanguage != "es" && *req.DocumentLanguage != "en" {
+		writeError(w, http.StatusBadRequest, "document_language must be one of: es, en")
+		return
 	}
 
 	if req.ContractTemplate != nil {
@@ -1334,7 +1340,7 @@ func (h *AuthHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 		req.DefaultDepositPercent, req.DefaultCancellationDays, req.DefaultRefundPercent, req.ContractTemplate,
 		req.EmailPaymentReceipt, req.EmailEventReminder, req.EmailSubscriptionUpdates,
 		req.EmailWeeklySummary, req.EmailMarketing, req.PushEnabled, req.PushEventReminder, req.PushPaymentReceived,
-		req.PreferredLanguage, req.DefaultCurrency,
+		req.PreferredLanguage, req.DefaultCurrency, req.DocumentLanguage,
 	)
 	if err != nil {
 		slog.Error("Failed to update profile", "error", err)
