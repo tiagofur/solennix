@@ -673,7 +673,7 @@ fun PendingEventItem(
 }
 
 @Composable
-private fun PendingEventActions(
+internal fun PendingEventActions(
     reason: PendingEventReason,
     hasPending: Boolean,
     isUpdating: Boolean,
@@ -682,10 +682,10 @@ private fun PendingEventActions(
     onRegisterPayment: () -> Unit,
     onViewDetail: () -> Unit
 ) {
-    Row(
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
+        itemVerticalAlignment = Alignment.CenterVertically
     ) {
         when (reason) {
             PendingEventReason.PAYMENT_DUE -> {

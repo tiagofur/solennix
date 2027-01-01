@@ -32,6 +32,7 @@ Release pareado iOS + Android centrado en los primeros minutos con la app: una b
 - Reseñas: después de crear varios eventos, Google Play puede invitarte a calificar la app.
 - Registro: la pantalla explica qué debe llevar la contraseña y avisa si las dos no coinciden.
 - Idioma: el catálogo de ejemplo y los avisos de la cuenta llegan en el idioma de la app, y ya no siempre en inglés.
+- Inicio: los botones de un evento vencido con saldo pendiente se leen completos.
 - Versionado: 1.6.2 (versionCode 15).
 
 ### BACKEND
