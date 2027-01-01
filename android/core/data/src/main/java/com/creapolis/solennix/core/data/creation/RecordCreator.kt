@@ -59,8 +59,9 @@ class RecordCreator @Inject constructor(
         }
         val current = if (answer.isRepeated) find(answer.record) else answer.record
         val created = current ?: run {
-            // Deleted after that attempt, which the user was told had failed.
-            attempt = attempt.copy(idempotencyKey = newIdempotencyKey(), createdAt = now)
+            // Deleted after that attempt, which the user was told had failed. The earlier data no longer matters.
+            isEdited = false
+            attempt = attempt.copy(body = body, idempotencyKey = newIdempotencyKey(), createdAt = now)
             dao.save(attempt)
             send<T>(attempt, type).record
         }

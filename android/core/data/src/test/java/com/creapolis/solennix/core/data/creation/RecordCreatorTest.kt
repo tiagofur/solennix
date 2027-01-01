@@ -211,6 +211,18 @@ class RecordCreatorTest {
     }
 
     @Test
+    fun `a corrected record whose original was deleted is created with the current data`() = runTest {
+        loseAnswer { clients.createClient(client.copy(phone = "bad")) }
+        server.records.clear()
+        server.refuse = { _, body -> body?.get("phone")?.jsonPrimitive?.content == "bad" }
+
+        clients.createClient(client)
+
+        assertEquals("5512345678", server.records.values.single().getValue("phone").jsonPrimitive.content)
+        assertTrue(server.updates.isEmpty() && db.attempts.isEmpty())
+    }
+
+    @Test
     fun `attempts older than the keys of the server are deleted`() = runTest {
         loseAnswer { clients.createClient(client) }
         db.attempts.replaceAll { _, attempt -> attempt.copy(createdAt = attempt.createdAt - KEY_LIFETIME_MS - 1000) }

@@ -221,6 +221,24 @@ class EventCreationKeyTest {
     }
 
     @Test
+    fun `an edited event whose original was deleted and is now refused is created with the new key`() = runTest {
+        server.loseAnswers = true
+        events.createEvent(event())
+        server.offline = true
+        events.updateEvent(event().copy(clientId = "client-2"))
+        server.offline = false
+        server.loseAnswers = false
+        server.records.clear()
+        server.refuse = { _, body -> body?.get("client_id")?.jsonPrimitive?.content == "client-1" }
+
+        sendAll()
+
+        assertEquals(listOf("client-2"), server.records.values.map { it.getValue("client_id").jsonPrimitive.content })
+        assertEquals(2, server.creations.map { it.key }.toSet().size)
+        assertOneSyncedEvent()
+    }
+
+    @Test
     fun `a new event the server refuses is not kept`() = runTest {
         for (status in listOf(HttpStatusCode.BadRequest, HttpStatusCode.Forbidden, HttpStatusCode.TooManyRequests)) {
             server.failCreations = status

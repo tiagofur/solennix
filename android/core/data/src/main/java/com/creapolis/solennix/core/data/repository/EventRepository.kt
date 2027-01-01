@@ -216,33 +216,33 @@ class OfflineFirstEventRepository @Inject constructor(
     }
 
     /** Sends the original data. If the server does not accept it, sends [event], the edited one. */
-    private suspend fun createOnServer(row: CachedEvent, event: Event): CachedEvent = try {
-        postCreation(row)
-    } catch (e: SolennixException) {
-        if (!e.isDataRefused || row.isSentAs(event)) throw e
-        // Nothing was created, so the key is still free.
-        postCreation(row.copy(sentAs = json.encodeToString(event)).storeCreation())
+    private suspend fun createOnServer(queued: CachedEvent, event: Event): CachedEvent {
+        var row = queued
+        val answer = try {
+            postCreation(row)
+        } catch (e: SolennixException) {
+            if (!e.isDataRefused || row.isSentAs(event)) throw e
+            // Nothing was created, so the key is still free.
+            row = row.copy(sentAs = json.encodeToString(event)).storeCreation()
+            postCreation(row)
+        }
+        if (!answer.isRepeated) return saveCreated(row, answer.record)
+        // What was answered then may be out of date.
+        val id = answer.record.id
+        val current = apiService.findCreated<Event>(Endpoints.event(id), Endpoints.EVENTS) { it.id == id }
+        if (current != null) return saveCreated(row, current)
+        // Deleted there while it was still queued here, for example because it was listed twice.
+        // Its key is used up, and the original data no longer matters.
+        row = row.copy(
+            sentAs = json.encodeToString(event),
+            idempotencyKey = newIdempotencyKey(),
+            idempotencyKeyAt = System.currentTimeMillis()
+        ).storeCreation()
+        return saveCreated(row, postCreation(row).record)
     }
 
-    private suspend fun postCreation(row: CachedEvent): CachedEvent {
-        val answer: Created<Event> =
-            apiService.create(Endpoints.EVENTS, checkNotNull(row.sentAs), checkNotNull(row.idempotencyKey))
-        // What was answered then may be out of date.
-        val server = if (answer.isRepeated) {
-            val id = answer.record.id
-            apiService.findCreated<Event>(Endpoints.event(id), Endpoints.EVENTS) { it.id == id }
-        } else {
-            answer.record
-        }
-        return if (server != null) {
-            saveCreated(row, server)
-        } else {
-            // Deleted there while it was still queued here, for example because it was listed twice.
-            postCreation(
-                row.copy(idempotencyKey = newIdempotencyKey(), idempotencyKeyAt = System.currentTimeMillis()).storeCreation()
-            )
-        }
-    }
+    private suspend fun postCreation(row: CachedEvent): Created<Event> =
+        apiService.create(Endpoints.EVENTS, checkNotNull(row.sentAs), checkNotNull(row.idempotencyKey))
 
     /** Returns the row that replaces [local]: still pending if it was edited after being sent. */
     private suspend fun saveCreated(local: CachedEvent, server: Event): CachedEvent {

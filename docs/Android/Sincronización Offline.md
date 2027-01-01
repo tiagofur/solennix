@@ -97,7 +97,7 @@ Cada registro nuevo lleva una clave aleatoria en `X-Idempotency-Key`. La clave y
 | Caso | Qué pasa |
 |------|----------|
 | Se edita después de un envío de resultado desconocido | Se reenvían los datos originales con su clave y luego la edición como `PUT`. Si el servidor rechaza los originales, no creó nada: se crea con los datos editados |
-| `201` con `Idempotency-Replayed: true` | Éxito. Se lee el registro actual, porque esa respuesta puede ser antigua. Si ya se borró, se crea de nuevo con otra clave. Un `404` del detalle no basta para saberlo, porque el backend también lo devuelve si falla su base de datos: se confirma con el listado |
+| `201` con `Idempotency-Replayed: true` | Éxito. Se lee el registro actual, porque esa respuesta puede ser antigua. Si ya se borró, se crea de nuevo con otra clave y los datos actuales. Un `404` del detalle no basta para saberlo, porque el backend también lo devuelve si falla su base de datos: se confirma con el listado |
 | `5xx`, `401`, `403` o `429` en un reenvío | No dice nada del intento anterior: se conserva la clave |
 | Se cierra sesión | Los eventos se apartan con su clave; `creation_attempts` se vacía |
 
