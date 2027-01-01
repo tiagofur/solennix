@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/tiagofur/solennix-backend/internal/middleware"
@@ -223,7 +224,7 @@ func TestGetPayment_NotFound_Returns404(t *testing.T) {
 	mockRepo := new(MockFullPaymentRepo)
 	h := &CRUDHandler{paymentRepo: mockRepo}
 
-	mockRepo.On("GetByID", mock.Anything, paymentID, userID).Return(nil, errTest)
+	mockRepo.On("GetByID", mock.Anything, paymentID, userID).Return(nil, pgx.ErrNoRows)
 
 	req := makeReqWithIDParam(http.MethodGet, "/api/payments/"+paymentID.String(), "", paymentID.String(), userID)
 	rr := httptest.NewRecorder()
@@ -251,7 +252,7 @@ func TestDeletePayment_NotFound_Returns404(t *testing.T) {
 	mockRepo := new(MockFullPaymentRepo)
 	h := &CRUDHandler{paymentRepo: mockRepo}
 
-	mockRepo.On("Delete", mock.Anything, paymentID, userID).Return(errTest)
+	mockRepo.On("Delete", mock.Anything, paymentID, userID).Return(pgx.ErrNoRows)
 
 	req := makeReqWithIDParam(http.MethodDelete, "/api/payments/"+paymentID.String(), "", paymentID.String(), userID)
 	rr := httptest.NewRecorder()

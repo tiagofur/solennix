@@ -357,7 +357,7 @@ erDiagram
 - `Create`: `user_id` se inyecta desde el contexto, no del body
 - `Update`: doble verificación (`id` del path + `user_id` del contexto)
 - `Delete`: filtra por `id` AND `user_id`
-- `GetByID`: retorna 404 si no pertenece al usuario autenticado
+- `GetByID`, `Update` y `Delete`: 404 solo si el item no existe o no pertenece al usuario autenticado; si falla la base de datos, 500. Ver [[Arquitectura General]]
 
 ---
 

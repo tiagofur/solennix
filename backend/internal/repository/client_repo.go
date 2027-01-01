@@ -169,7 +169,7 @@ func (r *ClientRepo) Delete(ctx context.Context, id, userID uuid.UUID) error {
 		return err
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("client not found")
+		return fmt.Errorf("client not found: %w", pgx.ErrNoRows)
 	}
 	return nil
 }

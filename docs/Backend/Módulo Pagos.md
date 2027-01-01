@@ -142,7 +142,7 @@ Mismas validaciones que create. El `user_id` se toma del JWT, no del body.
 DELETE /api/payments/{id}
 ```
 
-Respuesta: `204 No Content`. Retorna `404` si el pago no existe o no pertenece al usuario.
+Respuesta: `204 No Content`. Retorna `404` solo si el pago no existe o no pertenece al usuario; si falla la base de datos, `500`. Ver [[Arquitectura General]].
 
 ---
 
