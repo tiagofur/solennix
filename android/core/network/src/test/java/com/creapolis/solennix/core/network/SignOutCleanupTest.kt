@@ -10,7 +10,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -32,6 +34,7 @@ class SignOutCleanupTest {
     private var onClear: suspend () -> Unit = {}
     private val data = object : LocalAccountData {
         override suspend fun clear() {
+            currentCoroutineContext().ensureActive() // Like Room, which does nothing once cancelled.
             onClear()
             log += "clear"
         }
@@ -126,7 +129,7 @@ class SignOutCleanupTest {
         openFirstSession("a")
         val release = Job()
         val cleaning = CompletableDeferred<Unit>()
-        onClear = { cleaning.complete(Unit); release.join() }
+        onClear = { if (cleaning.complete(Unit)) release.join() }
         val signOut = launch { authManager.logout() }
         cleaning.await()
 
@@ -141,6 +144,38 @@ class SignOutCleanupTest {
         signOut.join()
         delay(50)
         assertEquals("b is in", log.last())
+    }
+
+    @Test
+    fun `the same account also starts clean if its sign-out could not finish`() = test {
+        openFirstSession("a")
+        onClear = { error("disk") }
+        authManager.logout()
+
+        onClear = {}
+        authManager.signIn("a")
+
+        assertEquals(listOf("clear"), log)
+    }
+
+    @Test
+    fun `a cleanup that waited for a sign-in leaves the new session alone`() = test {
+        openFirstSession("a")
+        authManager.failedBiometric()
+        val release = Job()
+        val opening = CompletableDeferred<Unit>()
+        onClear = { opening.complete(Unit); release.join() }
+        val signIn = launch { authManager.signIn("b") }
+        opening.await()
+
+        authManager.clearTokens() // The session of "a" turns out to be expired.
+        delay(50)
+        release.complete()
+        signIn.join()
+        delay(50)
+
+        assertEquals(listOf("clear"), log)
+        assertEquals("access-b", authManager.getBearerTokens()?.accessToken)
     }
 
     @Test
