@@ -131,7 +131,7 @@ Si el servidor guarda un registro pero la respuesta se pierde, la app lo vuelve 
 2. La misma clave y los mismos datos en cada reenvío, también después de reiniciar la app. El orden de los campos JSON no importa.
 3. Si el resultado de un envío no se conoce y la persona edita el registro, reenviar primero los datos originales y mandar la edición después como `PUT`. Con los datos editados, la misma clave da `422`.
 
-iOS ya cumple los dos primeros puntos con sus cambios en cola. Android todavía no envía la clave.
+iOS crea la clave antes de enviar y la repite, con los mismos datos, en los cambios en cola. Los guarda en la cola cuando el envío falla por la red, no antes: si la app se cierra a mitad del envío, el cambio no queda en cola. Android todavía no envía la clave.
 
 ## Relaciones
 

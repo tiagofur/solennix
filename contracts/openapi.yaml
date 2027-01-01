@@ -43,7 +43,10 @@ components:
         the account and are kept for at least 30 days. A repeated request returns
         the original status and body, even if the record was changed or deleted
         later. The order of JSON fields does not matter. A failed request does not
-        use up its key. Without this header every request creates a record.
+        use up its key. A key that is too long or has spaces or non-ASCII
+        characters is refused with 400. A 503 means the key could not be checked;
+        send the request again with the same key. Without this header every request
+        creates a record.
       schema:
         type: string
         minLength: 1
@@ -58,6 +61,14 @@ components:
         type: string
         enum: ["true"]
   responses:
+    IdempotencyUnavailable:
+      description: >-
+        The X-Idempotency-Key could not be checked. Keep the request and send it
+        again with the same key.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
     IdempotencyKeyReused:
       description: >-
         The X-Idempotency-Key was already used to create a record with a different
@@ -5315,6 +5326,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/IdempotencyUnavailable"
   /api/events/{id}:
     get:
       operationId: getEvent
@@ -6057,6 +6070,8 @@ paths:
           description: Unauthorized
         "422":
           $ref: "#/components/responses/IdempotencyKeyReused"
+        "503":
+          $ref: "#/components/responses/IdempotencyUnavailable"
   /api/clients/{id}:
     get:
       operationId: getClient
@@ -6187,6 +6202,8 @@ paths:
           description: Unauthorized
         "422":
           $ref: "#/components/responses/IdempotencyKeyReused"
+        "503":
+          $ref: "#/components/responses/IdempotencyUnavailable"
   /api/products/{id}:
     get:
       operationId: getProduct
@@ -6420,6 +6437,8 @@ paths:
           description: Unauthorized
         "422":
           $ref: "#/components/responses/IdempotencyKeyReused"
+        "503":
+          $ref: "#/components/responses/IdempotencyUnavailable"
   /api/inventory/{id}:
     get:
       operationId: getInventoryItem
@@ -6579,6 +6598,8 @@ paths:
           description: Unauthorized
         "422":
           $ref: "#/components/responses/IdempotencyKeyReused"
+        "503":
+          $ref: "#/components/responses/IdempotencyUnavailable"
   /api/payments/{id}:
     get:
       operationId: getPayment
@@ -6720,6 +6741,8 @@ paths:
           description: Unauthorized
         "422":
           $ref: "#/components/responses/IdempotencyKeyReused"
+        "503":
+          $ref: "#/components/responses/IdempotencyUnavailable"
   /api/unavailable-dates/{id}:
     delete:
       operationId: deleteUnavailableDate
@@ -7972,6 +7995,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/IdempotencyUnavailable"
   /api/staff/teams/{id}:
     get:
       operationId: getStaffTeam
@@ -9241,6 +9266,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/IdempotencyUnavailable"
   /api/staff/{id}:
     get:
       operationId: getStaff
