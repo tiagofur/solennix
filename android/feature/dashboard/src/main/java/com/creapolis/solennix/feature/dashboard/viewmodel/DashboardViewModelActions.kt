@@ -7,17 +7,15 @@ import com.creapolis.solennix.core.designsystem.R as DesignSystemR
 import com.creapolis.solennix.core.model.EventStatus
 import com.creapolis.solennix.core.model.Payment
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 private const val TAG = "DashboardViewModelActions"
 
 fun DashboardViewModel.openPaymentModal(pendingEvent: PendingEvent) {
-    paymentFormId = UUID.randomUUID().toString()
-    _paymentModalEvent.value = pendingEvent
+    if (paymentForm.open()) _paymentModalEvent.value = pendingEvent
 }
 
 fun DashboardViewModel.dismissPaymentModal() {
-    _paymentModalEvent.value = null
+    if (paymentForm.dismiss()) _paymentModalEvent.value = null
 }
 
 fun DashboardViewModel.consumeTransientMessage() {
@@ -59,8 +57,9 @@ fun DashboardViewModel.registerPayment(
     date: String,
     autoComplete: Boolean
 ) {
+    val formId = paymentForm.startSaving() ?: return
     if (amount < MIN_PENDING_AMOUNT || method.isBlank()) {
-        _transientMessage.value = tr(R.string.dashboard_error_payment_requirements)
+        paymentForm.onFailed(tr(R.string.dashboard_error_payment_requirements))
         return
     }
     // Auto-complete only when the entered amount actually settles the
@@ -73,7 +72,7 @@ fun DashboardViewModel.registerPayment(
         _updatingEventId.value = pendingEvent.event.id
         try {
             val newPayment = Payment(
-                id = paymentFormId,
+                id = formId,
                 eventId = pendingEvent.event.id,
                 userId = pendingEvent.event.userId,
                 amount = amount,
@@ -82,7 +81,16 @@ fun DashboardViewModel.registerPayment(
                 notes = notes,
                 createdAt = ""
             )
-            paymentRepository.createPayment(newPayment)
+            try {
+                paymentRepository.createPayment(newPayment)
+            } catch (e: Exception) {
+                Log.e(TAG, "registerPayment failed for event=${pendingEvent.event.id}", e)
+                paymentForm.onFailed(tr(R.string.dashboard_error_payment_failed))
+                return@launch
+            }
+            // The money is recorded: nothing that fails from here on may offer to send it again.
+            paymentForm.onSaved()
+            _paymentModalEvent.value = null
 
             if (shouldAutoComplete) {
                 try {
@@ -96,16 +104,13 @@ fun DashboardViewModel.registerPayment(
             } else {
                 _transientMessage.value = tr(R.string.dashboard_message_payment_registered)
             }
-            _paymentModalEvent.value = null
             // Room was mutated (payment insert + optional event status change) — refresh
             // home-screen widgets so KPIs/upcoming reflect the new state without waiting
             // for SyncWorker or the next foreground. Mirrors iOS `.solennixPaymentRegistered`.
             widgetSyncTrigger.refreshAll()
-        } catch (e: Exception) {
-            Log.e(TAG, "registerPayment failed for event=${pendingEvent.event.id}", e)
-            _transientMessage.value = tr(R.string.dashboard_error_payment_failed)
         } finally {
-            _updatingEventId.value = null
+            // With the form closed, another event may be updating by now.
+            _updatingEventId.compareAndSet(pendingEvent.event.id, null)
         }
     }
 }

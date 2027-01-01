@@ -25,6 +25,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,7 +38,11 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -185,10 +190,11 @@ class EventDetailViewModelTest {
         val collectJob = backgroundScope.launch { vm.uiState.collect {} }
 
         advanceUntilIdle()
+        vm.paymentForm.open()
         vm.addPayment(amount = 0.0, method = "Transferencia", notes = null)
         advanceUntilIdle()
 
-        assertEquals("El monto debe ser mayor a 0", vm.uiState.value.errorMessage)
+        assertEquals("El monto debe ser mayor a 0", vm.paymentForm.error)
         coVerify(exactly = 0) { paymentRepository.createPayment(any()) }
         collectJob.cancel()
     }
@@ -201,6 +207,7 @@ class EventDetailViewModelTest {
         val collectJob = backgroundScope.launch { vm.uiState.collect {} }
 
         advanceUntilIdle()
+        vm.paymentForm.open()
         vm.addPayment(amount = 300.0, method = "Efectivo", notes = "Anticipo")
         advanceUntilIdle()
 
@@ -212,6 +219,58 @@ class EventDetailViewModelTest {
         coVerify(exactly = 0) { eventRepository.updateEvent(any()) }
         assertNull(vm.uiState.value.errorMessage)
         collectJob.cancel()
+    }
+
+    @Test
+    fun `addPayment does not record another payment from a form that is sending or saved`() = runTest {
+        val answer = CompletableDeferred<Unit>()
+        coEvery { paymentRepository.createPayment(any()) } coAnswers { answer.await(); firstArg() }
+        val vm = buildViewModel()
+        advanceUntilIdle()
+        vm.paymentForm.open()
+        fun pay(amount: Double = 300.0) = vm.addPayment(amount, method = "cash", notes = null)
+
+        pay()
+        pay()
+        advanceUntilIdle()
+        pay(amount = 0.0)
+        pay()
+        advanceUntilIdle()
+        assertTrue(vm.paymentForm.isSaving)
+        answer.complete(Unit)
+        advanceUntilIdle()
+        pay()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { paymentRepository.createPayment(any()) }
+        assertFalse(vm.paymentForm.isOpen)
+        assertTrue(vm.addPaymentSuccess)
+    }
+
+    @Test
+    fun `a failed addPayment leaves the form open and sending it again is the same payment`() = runTest {
+        val sent = mutableListOf<Payment>()
+        coEvery { paymentRepository.createPayment(capture(sent)) } throws java.io.IOException("lost")
+        val vm = buildViewModel()
+        advanceUntilIdle()
+        fun pay() = vm.addPayment(amount = 300.0, method = "cash", notes = null)
+
+        vm.paymentForm.open()
+        pay()
+        advanceUntilIdle()
+        assertTrue(vm.paymentForm.isOpen)
+        assertNotNull(vm.paymentForm.error)
+        pay()
+        advanceUntilIdle()
+        vm.paymentForm.dismiss()
+        vm.paymentForm.open()
+        assertNull(vm.paymentForm.error)
+        pay()
+        advanceUntilIdle()
+
+        assertEquals(3, sent.size)
+        assertEquals(sent[0].id, sent[1].id)
+        assertNotEquals(sent[0].id, sent[2].id)
     }
 
     @Test

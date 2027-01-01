@@ -1,6 +1,7 @@
 package com.creapolis.solennix.feature.events.viewmodel
 
 import com.creapolis.solennix.core.data.repository.ProductEventRepository
+import com.creapolis.solennix.core.designsystem.component.PaymentFormState
 import com.creapolis.solennix.core.model.ProductEvent
 import android.content.Context
 import androidx.annotation.StringRes
@@ -337,6 +338,8 @@ class EventDetailViewModel @Inject constructor(
     fun consumeDeleteSuccess() {
         deleteSuccess = false
     }
+
+    val paymentForm = PaymentFormState()
 
     /** One-shot flag: set true after payment is successfully added; consumed by the UI. */
     var addPaymentSuccess by mutableStateOf(false)

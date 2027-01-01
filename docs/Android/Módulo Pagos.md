@@ -40,6 +40,17 @@ sequenceDiagram
     VM-->>UI: Recalcula saldo pendiente
 ```
 
+### Un formulario, un pago
+
+El detalle del evento, su pantalla de pagos y el inicio usan el mismo formulario (`PaymentModal`). Su estado vive en el ViewModel (`PaymentFormState`), y cada apertura registra como máximo un pago:
+
+| Situación | Qué pasa |
+|-----------|----------|
+| El pago se está enviando | El botón muestra el progreso. Otro toque no hace nada y el formulario no se puede cerrar |
+| El pago se confirma | El formulario se cierra en ese momento. En "Pagar y completar" no espera a que se complete el evento |
+| El pago falla | El formulario sigue abierto con sus datos y muestra el error. Reenviarlo es el mismo pago |
+| El pago se registra, pero falla completar el evento | El formulario se cierra y un mensaje pide completar el evento a mano |
+
 ---
 
 ## Cálculos Financieros
@@ -65,6 +76,7 @@ sequenceDiagram
 | Archivo | Ubicación |
 |---------|-----------|
 | `PaymentRepository.kt` | `core/data/repository/` |
+| `PaymentModal.kt`, `PaymentFormState.kt` | `core/designsystem/component/` |
 
 > [!info] Sin pantalla dedicada
 > Los pagos se gestionan desde el detalle del evento, no tienen pantalla de lista propia en Android.

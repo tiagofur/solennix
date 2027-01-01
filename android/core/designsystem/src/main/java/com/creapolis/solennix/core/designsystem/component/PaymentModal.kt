@@ -28,9 +28,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.res.stringResource
@@ -38,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import com.creapolis.solennix.core.designsystem.theme.Spacing
 import com.creapolis.solennix.core.designsystem.R
@@ -61,6 +66,8 @@ internal fun overpaymentExcess(amount: Double, balance: Double): Double {
  * @param remaining the event's pending balance. A larger payment asks for
  * confirmation before [onConfirm] is called.
  * @param formatAmount formats money in the event's currency.
+ * @param isSaving the payment is being sent: it cannot be confirmed again and the form stays open.
+ * @param errorMessage shown inside the form, which covers the screen's own messages.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,6 +77,8 @@ fun PaymentModal(
     initialAmount: Double? = null,
     title: String? = null,
     confirmLabel: String? = null,
+    isSaving: Boolean = false,
+    errorMessage: String? = null,
     onDismiss: () -> Unit,
     onConfirm: (Double, String, String, String) -> Unit
 ) {
@@ -89,6 +98,17 @@ fun PaymentModal(
         // The picker works in UTC days; the current instant is already tomorrow in the evening.
         initialSelectedDateMillis = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     )
+
+    val currentIsSaving by rememberUpdatedState(isSaving)
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        // Remembered because a new lambda would create the sheet again.
+        confirmValueChange = remember { { value -> value != SheetValue.Hidden || !currentIsSaving } }
+    )
+    fun confirm(amt: Double) {
+        // A tap while the sheet slides away must not send a payment from a closed form.
+        if (sheetState.targetValue != SheetValue.Hidden) onConfirm(amt, method, notes, paymentDate)
+    }
 
     if (showDatePicker) {
         DatePickerDialog(
@@ -130,7 +150,7 @@ fun PaymentModal(
             confirmButton = {
                 TextButton(onClick = {
                     overpaidAmount = null
-                    onConfirm(amt, method, notes, paymentDate)
+                    confirm(amt)
                 }) {
                     Text(stringResource(R.string.payment_overpayment_confirm))
                 }
@@ -144,8 +164,8 @@ fun PaymentModal(
     }
 
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        onDismissRequest = { if (!isSaving) onDismiss() },
+        sheetState = sheetState
     ) {
         Column(
             modifier = Modifier
@@ -236,6 +256,15 @@ fun PaymentModal(
                 label = { Text(stringResource(R.string.payment_modal_notes_optional)) },
                 modifier = Modifier.fillMaxWidth()
             )
+            if (errorMessage != null) {
+                Spacer(modifier = Modifier.height(Spacing.md))
+                Text(
+                    errorMessage,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                )
+            }
             Spacer(modifier = Modifier.height(Spacing.xl))
 
             PremiumButton(
@@ -245,9 +274,10 @@ fun PaymentModal(
                     when {
                         amt == null || amt <= 0 -> amountHasError = true
                         overpaymentExcess(amt, remaining) > 0 -> overpaidAmount = amt
-                        else -> onConfirm(amt, method, notes, paymentDate)
+                        else -> confirm(amt)
                     }
                 },
+                isLoading = isSaving,
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(Spacing.xxl))

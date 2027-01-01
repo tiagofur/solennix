@@ -8,19 +8,20 @@ import kotlinx.coroutines.launch
 private const val MIN_PAYMENT_AMOUNT: Double = 0.01
 
 fun EventDetailViewModel.addPayment(amount: Double, method: String, notes: String?, date: String? = null) {
+    val formId = paymentForm.startSaving() ?: return
     if (amount < MIN_PAYMENT_AMOUNT) {
-        _errorMessage.value = tr(R.string.events_detail_error_positive_amount)
+        paymentForm.onFailed(tr(R.string.events_detail_error_positive_amount))
         return
     }
     if (method.isBlank()) {
-        _errorMessage.value = tr(R.string.events_detail_error_payment_method_required)
+        paymentForm.onFailed(tr(R.string.events_detail_error_payment_method_required))
         return
     }
     viewModelScope.launch {
         try {
             val currentEvent = _event.value
             val newPayment = Payment(
-                id = "",
+                id = formId,
                 eventId = eventId,
                 userId = currentEvent?.userId ?: "",
                 amount = amount,
@@ -30,13 +31,16 @@ fun EventDetailViewModel.addPayment(amount: Double, method: String, notes: Strin
                 createdAt = ""
             )
             paymentRepository.createPayment(newPayment)
-            reloadEventSilently()
-            addPaymentSuccess = true
-            // Room mutated — refresh home-screen widgets (parity iOS `.solennixPaymentRegistered`).
-            widgetSyncTrigger.refreshAll()
         } catch (e: Exception) {
-            _errorMessage.value = tr(R.string.events_detail_error_add_payment, e.message.orEmpty())
+            paymentForm.onFailed(tr(R.string.events_detail_error_add_payment, e.message.orEmpty()))
+            return@launch
         }
+        // The money is recorded: nothing that fails from here on may offer to send it again.
+        paymentForm.onSaved()
+        addPaymentSuccess = true
+        reloadEventSilently()
+        // Room mutated — refresh home-screen widgets (parity iOS `.solennixPaymentRegistered`).
+        widgetSyncTrigger.refreshAll()
     }
 }
 
