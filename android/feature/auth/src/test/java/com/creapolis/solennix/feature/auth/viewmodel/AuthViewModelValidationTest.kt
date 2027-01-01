@@ -130,14 +130,14 @@ class AuthViewModelValidationTest {
     fun `isResetValid requires a symbol and matching confirmation`() {
         val vm = createViewModel()
 
-        vm.newPassword = "Abcdefg1"
-        vm.confirmNewPassword = "Abcdefg1"
+        vm.newPassword = "StrongPass1"
+        vm.confirmNewPassword = "StrongPass1"
         assertFalse(vm.isResetValid)
 
-        vm.newPassword = "Abcdefg1!"
+        vm.newPassword = "StrongPass1!"
         assertFalse(vm.isResetValid)
 
-        vm.confirmNewPassword = "Abcdefg1!"
+        vm.confirmNewPassword = "StrongPass1!"
         assertTrue(vm.isResetValid)
     }
 
