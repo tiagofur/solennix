@@ -119,8 +119,7 @@ class AuthViewModelTest {
         fixture.viewModel.login()
         advanceUntilIdle()
 
-        coVerify { fixture.authManager.storeTokens("access-abc", "refresh-xyz") }
-        coVerify { fixture.authManager.storeUser(fakeUser) }
+        coVerify { fixture.authManager.startSession("access-abc", "refresh-xyz", fakeUser) }
         assertFalse(fixture.viewModel.isLoading)
         assertNull(fixture.viewModel.errorMessage)
     }
@@ -327,8 +326,7 @@ class AuthViewModelTest {
         fixture.viewModel.loginWithGoogle(idToken = "google-id-token", fullName = null)
         advanceUntilIdle()
 
-        coVerify { fixture.authManager.storeTokens("access-abc", "refresh-xyz") }
-        coVerify { fixture.authManager.storeUser(fakeUser) }
+        coVerify { fixture.authManager.startSession("access-abc", "refresh-xyz", fakeUser) }
         assertFalse(fixture.viewModel.isLoading)
         assertNull(fixture.viewModel.errorMessage)
     }

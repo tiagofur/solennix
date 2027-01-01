@@ -14,6 +14,7 @@ import com.revenuecat.purchases.PurchasesConfiguration
 import com.creapolis.solennix.feature.inventory.InventoryStrings
 import com.creapolis.solennix.feature.products.ProductStrings
 import com.creapolis.solennix.core.network.AuthManager
+import com.creapolis.solennix.core.data.LocalAccountDataCleaner
 import com.creapolis.solennix.core.data.push.PushDeviceRegistrar
 import com.creapolis.solennix.core.data.widget.WidgetSyncTrigger
 import com.creapolis.solennix.feature.settings.billing.RevenueCatIdentitySync
@@ -41,6 +42,9 @@ class SolennixApp : Application(), SingletonImageLoader.Factory {
     @Inject
     lateinit var pushDeviceRegistrar: PushDeviceRegistrar
 
+    @Inject
+    lateinit var localAccountDataCleaner: LocalAccountDataCleaner
+
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
@@ -48,6 +52,8 @@ class SolennixApp : Application(), SingletonImageLoader.Factory {
 
         InventoryStrings.init(this)
         ProductStrings.init(this)
+
+        authManager.localData = localAccountDataCleaner
 
         val revenueCatKey = BuildConfig.REVENUECAT_API_KEY.takeIf { it.isNotBlank() }
         if (revenueCatKey != null) {

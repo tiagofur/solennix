@@ -104,7 +104,20 @@ AppleSignInButton(
 | Access token | Incluido automáticamente por Ktor Auth plugin |
 | Refresh token | Usado automáticamente en 401 |
 | Concurrencia | `Mutex` previene refresh duplicados |
-| Limpieza | `logout()` borra tokens + llama `/auth/logout` |
+| Cierre de sesión | `logout()` llama a `/auth/logout`, borra los tokens y limpia los datos locales; termina aunque se cierre la pantalla |
+
+### Datos locales al terminar una sesión
+
+`AuthManager` decide cuándo se borran y `LocalAccountDataCleaner` (`core/data`) los borra: caché de Room, búsquedas recientes, accesos directos de búsqueda y datos de widgets.
+
+| Cuándo | Qué pasa |
+|--------|----------|
+| Cerrar sesión (Ajustes, portales o eliminar la cuenta) | Se borra todo. Si falla o la app se cierra, se reintenta al abrirla o antes de la siguiente sesión |
+| Sesión vencida | Se quitan de la búsqueda y de los widgets; los registros se conservan porque puede haber cambios sin enviar |
+| Entra otra cuenta | Antes de abrir su sesión se borra lo que quede de la anterior |
+| Vuelve la misma cuenta tras una sesión vencida | Se conservan sus registros |
+
+Para abrir una sesión se usa `startSession()`, que espera a que termine la limpieza. Si no se pudo borrar, la sesión no se abre.
 
 > [!important] Sin SSL Pinning
 > Actualmente no hay certificate pinning. Considerar implementar para producción con `okhttp3.CertificatePinner`.

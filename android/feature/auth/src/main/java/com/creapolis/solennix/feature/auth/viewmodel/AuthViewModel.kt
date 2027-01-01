@@ -96,8 +96,7 @@ class AuthViewModel @Inject constructor(
                         mapOf("email" to normalizedEmail, "password" to loginPassword)
                     )
                 }
-                authManager.storeTokens(response.accessToken, response.refreshToken)
-                authManager.storeUser(response.user)
+                openSession(response)
                 _loginSuccess.tryEmit(Unit)
             } catch (e: SolennixException.Server) {
                 if (e.code == 403) {
@@ -252,7 +251,7 @@ class AuthViewModel @Inject constructor(
             isLoading = true
             errorMessage = null
             try {
-                authManager.acceptTeamInvite(token = token, password = teamInvitePassword)
+                runCatchingApi { authManager.acceptTeamInvite(token = token, password = teamInvitePassword) }
                 teamInviteSuccess = true
                 _loginSuccess.tryEmit(Unit)
             } catch (e: ApiError) {
@@ -320,6 +319,10 @@ class AuthViewModel @Inject constructor(
         }
     }
 
+    private suspend fun openSession(response: AuthResponse) = runCatchingApi {
+        authManager.startSession(response.accessToken, response.refreshToken, response.user)
+    }
+
     fun loginWithGoogle(idToken: String, fullName: String?) {
         viewModelScope.launch {
             isLoading = true
@@ -332,8 +335,7 @@ class AuthViewModel @Inject constructor(
                         mapOf("id_token" to idToken, "full_name" to fullName)
                     )
                 }
-                authManager.storeTokens(response.accessToken, response.refreshToken)
-                authManager.storeUser(response.user)
+                openSession(response)
                 _loginSuccess.tryEmit(Unit)
             } catch (e: ApiError) {
                 handleSignInError(e, ErrorContext.SOCIAL_LOGIN)
@@ -355,8 +357,7 @@ class AuthViewModel @Inject constructor(
                         mapOf("identity_token" to identityToken, "full_name" to fullName)
                     )
                 }
-                authManager.storeTokens(response.accessToken, response.refreshToken)
-                authManager.storeUser(response.user)
+                openSession(response)
                 _loginSuccess.tryEmit(Unit)
             } catch (e: ApiError) {
                 handleSignInError(e, ErrorContext.SOCIAL_LOGIN)

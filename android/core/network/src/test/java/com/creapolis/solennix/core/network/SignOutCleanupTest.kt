@@ -1,0 +1,215 @@
+package com.creapolis.solennix.core.network
+
+import android.util.Log
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkAll
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+
+/** What happens to an account's local data when its session ends. No request leaves this computer. */
+class SignOutCleanupTest {
+
+    private val saved = ConcurrentHashMap<String, Any>()
+    private val log = CopyOnWriteArrayList<String>()
+    private var onClear: suspend () -> Unit = {}
+    private val data = object : LocalAccountData {
+        override suspend fun clear() {
+            onClear()
+            log += "clear"
+        }
+
+        override suspend fun hide() {
+            log += "hide"
+        }
+    }
+    private val authManager = newProcess()
+
+    /** Same phone, app started again. */
+    private fun newProcess() = AuthManager(fakePrefs(saved), mockk(relaxed = true)).also {
+        it.sessionClient().recordRequests(mutableListOf())
+        it.localData = data
+    }
+
+    @BeforeEach
+    fun setUp() {
+        mockkStatic(Log::class)
+        every { Log.w(any(), any<String>()) } returns 0
+    }
+
+    @AfterEach
+    fun tearDown() = unmockkAll()
+
+    private fun test(block: suspend CoroutineScope.() -> Unit) = runBlocking(Dispatchers.Default) {
+        withTimeout(10_000) { block() }
+    }
+
+    private suspend fun waitUntil(condition: () -> Boolean) {
+        while (!condition()) delay(5)
+    }
+
+    /** Signs [id] in with an empty phone, leaving the log clean. */
+    private suspend fun openFirstSession(id: String) {
+        authManager.signIn(id)
+        log.clear()
+    }
+
+    /** Starts signing out and returns once the work before closing the session is waiting for [release]. */
+    private suspend fun CoroutineScope.startSlowSignOut(release: Job): Job {
+        val waiting = CompletableDeferred<Unit>()
+        authManager.beforeSignOut = { waiting.complete(Unit); release.join() }
+        return launch { authManager.logout() }.also { waiting.await() }
+    }
+
+    @Test
+    fun `signing out clears the data even if the screen goes away`() = test {
+        openFirstSession("a")
+        val release = Job()
+        val screen = startSlowSignOut(release)
+
+        screen.cancel()
+        release.complete()
+        waitUntil { log.isNotEmpty() }
+
+        assertEquals(listOf("clear"), log)
+        assertNull(authManager.getBearerTokens())
+    }
+
+    @Test
+    fun `a cleanup that failed is retried when the app starts again`() = test {
+        openFirstSession("a")
+        onClear = { error("disk") }
+        authManager.logout()
+        assertTrue(log.isEmpty())
+
+        onClear = {}
+        newProcess().restoreSession()
+        waitUntil { log.isNotEmpty() }
+
+        assertEquals(listOf("clear"), log)
+    }
+
+    @Test
+    fun `no session opens until the previous data is deleted`() = test {
+        openFirstSession("a")
+        onClear = { error("disk") }
+        authManager.logout()
+
+        assertTrue(runCatching { authManager.signIn("b") }.isFailure)
+        assertEquals(AuthManager.AuthState.Unauthenticated, authManager.authState.value)
+
+        onClear = {}
+        authManager.signIn("b")
+        assertEquals(listOf("clear"), log)
+        assertEquals("b", authManager.currentUser.value?.id)
+    }
+
+    @Test
+    fun `signing in waits for the running cleanup and nothing is deleted afterwards`() = test {
+        openFirstSession("a")
+        val release = Job()
+        val cleaning = CompletableDeferred<Unit>()
+        onClear = { cleaning.complete(Unit); release.join() }
+        val signOut = launch { authManager.logout() }
+        cleaning.await()
+
+        val signIn = launch(start = CoroutineStart.UNDISPATCHED) { authManager.signIn("b") }
+        delay(50)
+        assertFalse(signIn.isCompleted)
+        assertNull(authManager.getBearerTokens())
+
+        release.complete()
+        signIn.join()
+        log += "b is in"
+        signOut.join()
+        delay(50)
+        assertEquals("b is in", log.last())
+    }
+
+    @Test
+    fun `an expired session keeps its records for the same account`() = test {
+        openFirstSession("a")
+        authManager.clearTokens()
+        waitUntil { log.isNotEmpty() }
+        authManager.signIn("a")
+
+        assertEquals(listOf("hide"), log)
+    }
+
+    @Test
+    fun `another account signing in after an expired session finds nothing`() = test {
+        openFirstSession("a")
+        authManager.clearTokens()
+        waitUntil { log.isNotEmpty() }
+        authManager.signIn("b")
+
+        assertEquals(listOf("hide", "clear"), log)
+    }
+
+    @Test
+    fun `another account signing in after cancelling biometrics finds nothing`() = test {
+        openFirstSession("a")
+        authManager.failedBiometric()
+        authManager.signIn("b")
+
+        assertEquals(listOf("clear"), log)
+    }
+
+    @Test
+    fun `a session opened by an earlier version belongs to its user`() = test {
+        openFirstSession("a")
+        saved.remove("local_data_owner")
+        authManager.failedBiometric()
+        authManager.signIn("a")
+
+        assertTrue(log.isEmpty())
+    }
+
+    @Test
+    fun `a sign-out that ends late does not close the next session`() = test {
+        openFirstSession("a")
+        val release = Job()
+        val signOut = startSlowSignOut(release)
+        authManager.clearTokens()
+        authManager.signIn("b")
+        waitUntil { "clear" in log }
+        log.clear()
+
+        release.complete()
+        signOut.join()
+
+        assertEquals("access-b", authManager.getBearerTokens()?.accessToken)
+        assertEquals(AuthManager.AuthState.Authenticated, authManager.authState.value)
+        assertFalse("clear" in log)
+    }
+
+    @Test
+    fun `signing out clears the data even if the session expires meanwhile`() = test {
+        openFirstSession("a")
+        val release = Job()
+        val signOut = startSlowSignOut(release)
+        authManager.clearTokens()
+
+        release.complete()
+        signOut.join()
+
+        assertTrue("clear" in log)
+    }
+}

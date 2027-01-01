@@ -104,8 +104,8 @@ class AuthManagerTest {
     }
 
     @Test
-    fun `storeTokens updates state to Authenticated`() = runTest {
-        authManager.storeTokens("new_access", "new_refresh")
+    fun `startSession updates state to Authenticated`() = runTest {
+        authManager.signIn("u1")
 
         assertEquals(AuthManager.AuthState.Authenticated, authManager.authState.value)
     }

@@ -16,9 +16,13 @@ import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.client.request.*
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -59,6 +63,18 @@ class AuthManager @Inject constructor(
     /** Guards the stored tokens, so a refresh that ends late cannot touch the next session. */
     private val sessionLock = Any()
 
+    /** Changes when a session starts or ends, so a slow sign-out cannot end the next one. Guarded by [sessionLock]. */
+    private var sessionNumber = 0
+
+    @Volatile
+    var localData: LocalAccountData? = null
+
+    /** Held while deleting local data and while opening a session, so the two never overlap. */
+    private val localDataMutex = Mutex()
+
+    /** Outlives the screens: ending a session must not depend on the one that started it. */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     private val json = Json { ignoreUnknownKeys = true }
 
     // Dedicated refresh client to avoid circular dependency.
@@ -86,6 +102,10 @@ class AuthManager @Inject constructor(
         const val KEY_REFRESH_TOKEN = "refresh_token"
         const val KEY_USER_JSON = "current_user"
         const val KEY_BIOMETRIC_ENABLED = "biometric_enabled"
+        /** Account whose data is on the phone. Kept after its session expires. */
+        const val KEY_LOCAL_DATA_OWNER = "local_data_owner"
+        /** Saved with the sign-out and removed after the cleanup, so an interrupted one is retried. */
+        const val KEY_CLEANUP_PENDING = "local_data_cleanup_pending"
         const val LOGOUT_TIMEOUT_MS = 3_000L
     }
 
@@ -104,6 +124,7 @@ class AuthManager @Inject constructor(
 
         if (accessToken == null || refreshToken == null) {
             _authState.value = AuthState.Unauthenticated
+            if (isCleanupPending()) scope.launch { cleanUpEndedSession() }
             return
         }
 
@@ -146,10 +167,47 @@ class AuthManager @Inject constructor(
         }
     }
 
-    /** Starts a session: call it after signing in, not to renew the current one. */
-    fun storeTokens(accessToken: String, refreshToken: String) = synchronized(sessionLock) {
-        saveTokens(accessToken, refreshToken)
-        _authState.value = AuthState.Authenticated
+    /**
+     * Opens the session of [user] after signing in. Data left by another account is deleted first;
+     * if that fails, it throws and the session stays closed.
+     */
+    suspend fun startSession(accessToken: String, refreshToken: String, user: User) = localDataMutex.withLock {
+        if (isCleanupPending() || localDataOwner() != user.id) clearLocalData()
+        synchronized(sessionLock) {
+            sessionNumber++
+            // One commit: if the process dies here, the owner must still match the session.
+            encryptedPrefs.edit()
+                .putString(KEY_ACCESS_TOKEN, accessToken)
+                .putString(KEY_REFRESH_TOKEN, refreshToken)
+                .putString(KEY_USER_JSON, json.encodeToString(User.serializer(), user))
+                .putString(KEY_LOCAL_DATA_OWNER, user.id)
+                .commit()
+            _currentUser.value = user
+            _authState.value = AuthState.Authenticated
+        }
+    }
+
+    private fun isCleanupPending() = encryptedPrefs.getBoolean(KEY_CLEANUP_PENDING, false)
+
+    /** Sessions opened by earlier versions have no saved owner, only the user. */
+    private fun localDataOwner(): String? =
+        encryptedPrefs.getString(KEY_LOCAL_DATA_OWNER, null) ?: readStoredUser()?.id
+
+    private suspend fun clearLocalData() {
+        val data = localData ?: return
+        data.clear()
+        encryptedPrefs.edit().remove(KEY_CLEANUP_PENDING).remove(KEY_LOCAL_DATA_OWNER).commit()
+    }
+
+    private suspend fun cleanUpEndedSession(): Unit = localDataMutex.withLock {
+        val data = localData ?: return
+        // Another session may have opened while waiting. It already deleted what it had to.
+        if (getBearerTokens() != null) return
+        try {
+            if (isCleanupPending()) clearLocalData() else data.hide()
+        } catch (e: Exception) {
+            Log.w("AuthManager", "Local data cleanup failed: ${e.message}")
+        }
     }
 
     /** Runs [change] only if the session that started the refresh is still the stored one. */
@@ -171,14 +229,13 @@ class AuthManager @Inject constructor(
     }
 
     private fun loadCachedUser() {
-        val userJson = encryptedPrefs.getString(KEY_USER_JSON, null)
-        if (userJson != null) {
-            try {
-                _currentUser.value = json.decodeFromString(User.serializer(), userJson)
-            } catch (e: Exception) {
-                _currentUser.value = null
-            }
-        }
+        _currentUser.value = readStoredUser()
+    }
+
+    private fun readStoredUser(): User? = try {
+        encryptedPrefs.getString(KEY_USER_JSON, null)?.let { json.decodeFromString(User.serializer(), it) }
+    } catch (e: Exception) {
+        null
     }
 
     fun getBearerTokens(): BearerTokens? {
@@ -242,39 +299,57 @@ class AuthManager @Inject constructor(
             setBody(TeamInviteAcceptRequest(token = token, password = password))
         }.body()
 
-        storeTokens(response.tokens.accessToken, response.tokens.refreshToken)
-        storeUser(response.user)
+        startSession(response.tokens.accessToken, response.tokens.refreshToken, response.user)
         return response.user
     }
 
+    /** Signs out and deletes the account's local data. It gets to the end even if the caller is cancelled. */
     suspend fun logout() {
+        val closing = synchronized(sessionLock) { sessionNumber }
+        scope.launch { closeSession(closing) }.join()
+    }
+
+    private suspend fun closeSession(closing: Int) {
         try {
             beforeSignOut?.invoke()
         } catch (e: Exception) {
             Log.w("AuthManager", "Sign-out work failed: ${e.message}")
         }
-        try {
-            withTimeoutOrNull(LOGOUT_TIMEOUT_MS) {
-                refreshHttpClient.post(BuildConfig.API_BASE_URL + Endpoints.LOGOUT) {
-                    val tokens = getBearerTokens()
-                    if (tokens != null) {
+        val tokens = synchronized(sessionLock) { if (sessionNumber == closing) getBearerTokens() else null }
+        if (tokens != null) {
+            try {
+                withTimeoutOrNull(LOGOUT_TIMEOUT_MS) {
+                    refreshHttpClient.post(BuildConfig.API_BASE_URL + Endpoints.LOGOUT) {
                         bearerAuth(tokens.accessToken)
                     }
                 }
+            } catch (e: Exception) {
+                // Ignore logout failure
             }
-        } catch (e: Exception) {
-            // Ignore logout failure
-        } finally {
-            clearTokens()
         }
+        synchronized(sessionLock) {
+            // Without tokens, the session expired meanwhile: the user still asked to sign out.
+            if (sessionNumber == closing || getBearerTokens() == null) endSession(signedOut = true)
+        }
+        cleanUpEndedSession()
     }
 
-    fun clearTokens() = synchronized(sessionLock) {
-        encryptedPrefs.edit()
+    /** Ends a session that is no longer valid. To sign out, use [logout]. */
+    fun clearTokens() {
+        endSession(signedOut = false)
+        scope.launch { cleanUpEndedSession() }
+    }
+
+    private fun endSession(signedOut: Boolean) = synchronized(sessionLock) {
+        sessionNumber++
+        val owner = localDataOwner()
+        val changes = encryptedPrefs.edit()
             .remove(KEY_ACCESS_TOKEN)
             .remove(KEY_REFRESH_TOKEN)
             .remove(KEY_USER_JSON)
-            .commit()
+        if (owner != null) changes.putString(KEY_LOCAL_DATA_OWNER, owner)
+        if (signedOut) changes.putBoolean(KEY_CLEANUP_PENDING, true)
+        changes.commit()
         _currentUser.value = null
         _authState.value = AuthState.Unauthenticated
     }
