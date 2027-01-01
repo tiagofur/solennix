@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
@@ -50,6 +51,13 @@ class AuthManager @Inject constructor(
     val currentUser: StateFlow<User?> = _currentUser.asStateFlow()
 
     private val refreshMutex = Mutex()
+
+    /** Work that needs the session still open, such as unregistering the device. Mirrors iOS `signOutDelegate`. */
+    @Volatile
+    var beforeSignOut: (suspend () -> Unit)? = null
+
+    /** Guards the stored tokens, so a refresh that ends late cannot touch the next session. */
+    private val sessionLock = Any()
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -81,7 +89,7 @@ class AuthManager @Inject constructor(
         const val KEY_REFRESH_TOKEN = "refresh_token"
         const val KEY_USER_JSON = "current_user"
         const val KEY_BIOMETRIC_ENABLED = "biometric_enabled"
-        const val KEY_FCM_TOKEN = "fcm_token"
+        const val LOGOUT_TIMEOUT_MS = 3_000L
     }
 
     sealed class AuthState {
@@ -141,12 +149,22 @@ class AuthManager @Inject constructor(
         }
     }
 
-    fun storeTokens(accessToken: String, refreshToken: String) {
+    /** Starts a session: call it after signing in, not to renew the current one. */
+    fun storeTokens(accessToken: String, refreshToken: String) = synchronized(sessionLock) {
+        saveTokens(accessToken, refreshToken)
+        _authState.value = AuthState.Authenticated
+    }
+
+    /** Runs [change] only if the session that started the refresh is still the stored one. */
+    private fun <T> ifSessionIs(refreshToken: String, change: () -> T): T? = synchronized(sessionLock) {
+        if (encryptedPrefs.getString(KEY_REFRESH_TOKEN, null) == refreshToken) change() else null
+    }
+
+    private fun saveTokens(accessToken: String, refreshToken: String) {
         encryptedPrefs.edit()
             .putString(KEY_ACCESS_TOKEN, accessToken)
             .putString(KEY_REFRESH_TOKEN, refreshToken)
             .commit()
-        _authState.value = AuthState.Authenticated
     }
 
     fun storeUser(user: User) {
@@ -189,8 +207,10 @@ class AuthManager @Inject constructor(
                     setBody(mapOf("refresh_token" to currentRefresh))
                 }.body()
 
-                storeTokens(response.accessToken, response.refreshToken)
-                BearerTokens(response.accessToken, response.refreshToken)
+                ifSessionIs(currentRefresh) {
+                    saveTokens(response.accessToken, response.refreshToken)
+                    BearerTokens(response.accessToken, response.refreshToken)
+                }
             } catch (e: ClientRequestException) {
                 when (e.response.status) {
                     HttpStatusCode.TooManyRequests -> {
@@ -207,7 +227,7 @@ class AuthManager @Inject constructor(
                     else -> {
                         // 401/403 (and any other 4xx) = refresh token definitively rejected → clear session.
                         Log.w("AuthManager", "Token refresh rejected by server: ${e.response.status}", e)
-                        clearTokens()
+                        ifSessionIs(currentRefresh) { clearTokens() }
                         null
                     }
                 }
@@ -232,10 +252,17 @@ class AuthManager @Inject constructor(
 
     suspend fun logout() {
         try {
-            refreshHttpClient.post(BuildConfig.API_BASE_URL + Endpoints.LOGOUT) {
-                val tokens = getBearerTokens()
-                if (tokens != null) {
-                    bearerAuth(tokens.accessToken)
+            beforeSignOut?.invoke()
+        } catch (e: Exception) {
+            Log.w("AuthManager", "Sign-out work failed: ${e.message}")
+        }
+        try {
+            withTimeoutOrNull(LOGOUT_TIMEOUT_MS) {
+                refreshHttpClient.post(BuildConfig.API_BASE_URL + Endpoints.LOGOUT) {
+                    val tokens = getBearerTokens()
+                    if (tokens != null) {
+                        bearerAuth(tokens.accessToken)
+                    }
                 }
             }
         } catch (e: Exception) {
@@ -245,7 +272,7 @@ class AuthManager @Inject constructor(
         }
     }
 
-    fun clearTokens() {
+    fun clearTokens() = synchronized(sessionLock) {
         encryptedPrefs.edit()
             .remove(KEY_ACCESS_TOKEN)
             .remove(KEY_REFRESH_TOKEN)
@@ -288,10 +315,4 @@ class AuthManager @Inject constructor(
     fun setBiometricEnabled(enabled: Boolean) {
         encryptedPrefs.edit().putBoolean(KEY_BIOMETRIC_ENABLED, enabled).commit()
     }
-
-    fun storeFcmToken(token: String) {
-        encryptedPrefs.edit().putString(KEY_FCM_TOKEN, token).apply()
-    }
-
-    fun getFcmToken(): String? = encryptedPrefs.getString(KEY_FCM_TOKEN, null)
 }
