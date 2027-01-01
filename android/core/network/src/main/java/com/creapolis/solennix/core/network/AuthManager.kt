@@ -127,7 +127,8 @@ class AuthManager @Inject constructor(
 
         if (accessToken == null || refreshToken == null) {
             _authState.value = AuthState.Unauthenticated
-            if (isCleanupPending()) scope.launch { cleanUpEndedSession() }
+            // Finishes what a previous run could not, whether the session was closed or expired.
+            scope.launch { cleanUpEndedSession() }
             return
         }
 
@@ -184,6 +185,8 @@ class AuthManager @Inject constructor(
                 .putString(KEY_REFRESH_TOKEN, refreshToken)
                 .putString(KEY_USER_JSON, json.encodeToString(User.serializer(), user))
                 .putString(KEY_LOCAL_DATA_OWNER, user.id)
+                // A late sign-out may have set it just now, but what is left already belongs to this user.
+                .remove(KEY_CLEANUP_PENDING)
                 .commit()
             _currentUser.value = user
             _authState.value = AuthState.Authenticated
