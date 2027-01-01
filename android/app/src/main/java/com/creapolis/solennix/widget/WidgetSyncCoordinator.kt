@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -32,7 +33,7 @@ private const val TAG = "WidgetSyncCoordinator"
  *  - [SyncWorker][com.creapolis.solennix.sync.SyncWorker] post-sync
  *  - Feature ViewModels after local mutations (payment register, event status change, …)
  *  - Logout after [LocalCacheManager.clearAll][com.creapolis.solennix.core.data.LocalCacheManager.clearAll]
- *  - Login after `storeUser` succeeds
+ *  - Login after `startSession` succeeds
  *  - App foreground (`ProcessLifecycleOwner` ON_START), auth-gated
  *  - Dashboard `/dashboard/summary` success → [saveKpiSnapshot]
  *
@@ -83,8 +84,8 @@ class WidgetSyncCoordinator @Inject constructor(
         }
     }
 
-    override fun clearKpiSnapshot() {
-        scope.launch {
+    override suspend fun clearKpiSnapshot() {
+        withContext(backgroundDispatcher) {
             try {
                 WidgetKpiStore.clear(appContext)
             } catch (e: Exception) {

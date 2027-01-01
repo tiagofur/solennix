@@ -2,10 +2,7 @@ package com.creapolis.solennix.feature.settings.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.creapolis.solennix.core.data.LocalCacheManager
 import com.creapolis.solennix.core.data.repository.SettingsRepository
-import com.creapolis.solennix.core.data.search.AppSearchIndexer
-import com.creapolis.solennix.core.data.widget.WidgetSyncTrigger
 import com.creapolis.solennix.core.model.ThemeConfig
 import com.creapolis.solennix.core.model.User
 import com.creapolis.solennix.core.network.AuthManager
@@ -27,10 +24,7 @@ class SettingsViewModel @Inject constructor(
     private val authManager: AuthManager,
     private val billingManager: BillingManager,
     private val settingsRepository: SettingsRepository,
-    private val localCacheManager: LocalCacheManager,
     private val apiService: ApiService,
-    private val appSearchIndexer: AppSearchIndexer,
-    private val widgetSyncTrigger: WidgetSyncTrigger,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context
 ) : ViewModel() {
 
@@ -75,9 +69,13 @@ class SettingsViewModel @Inject constructor(
                 apiService.delete(Endpoints.DELETE_ACCOUNT)
                 _deleteOwnAccountSuccess.value = true
                 _isDeletingOwnAccount.value = false
-                onSuccess()
-                delay(3_000)
-                logout()
+                try {
+                    onSuccess()
+                    delay(3_000)
+                } finally {
+                    // The account no longer exists, so leaving the screen must sign out too.
+                    authManager.logout()
+                }
             } catch (e: Exception) {
                 _deleteOwnAccountError.value = e.message ?: "Error al eliminar la cuenta"
                 _isDeletingOwnAccount.value = false
@@ -85,21 +83,8 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** AuthManager also clears the local data, on every way of signing out. */
     fun logout() {
-        viewModelScope.launch {
-            // RevenueCat identity is reset by RevenueCatIdentitySync when the
-            // current user clears, so every logout path (staff portals, expired
-            // refresh token) behaves the same.
-            authManager.logout()
-            localCacheManager.clearAll()
-            // Clear the on-device search index so the prior tenant's clients/events/
-            // products don't leak into in-app search shortcuts after logout (#835).
-            appSearchIndexer.removeAll()
-            // Room has been wiped — force widgets to re-render into their signed-out /
-            // empty state instead of showing the just-deleted rows until the next system
-            // APPWIDGET_UPDATE. Unconditional: auth is already cleared at this point.
-            widgetSyncTrigger.clearKpiSnapshot()
-            widgetSyncTrigger.refreshAllUnconditional()
-        }
+        viewModelScope.launch { authManager.logout() }
     }
 }
