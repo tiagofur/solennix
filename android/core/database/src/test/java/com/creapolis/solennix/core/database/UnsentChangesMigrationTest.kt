@@ -36,8 +36,15 @@ class UnsentChangesMigrationTest {
         val after = tables(14)
         val createUnsent = after.getValue("unsent_changes").getValue("createSql").jsonPrimitive.content
             .replace("\${TABLE_NAME}", "unsent_changes")
-        assertEquals(listOf(createUnsent, "ALTER TABLE events ADD COLUMN currency TEXT"), statements)
-        assertEquals(columns(before, "events") + "currency TEXT null", columns(after, "events"))
+        assertEquals(
+            listOf(
+                createUnsent,
+                "ALTER TABLE events ADD COLUMN currency TEXT",
+                "ALTER TABLE events ADD COLUMN sent_as TEXT"
+            ),
+            statements
+        )
+        assertEquals(columns(before, "events") + "currency TEXT null" + "sent_as TEXT null", columns(after, "events"))
         assertEquals(before - "events", after - "events" - "unsent_changes")
     }
 

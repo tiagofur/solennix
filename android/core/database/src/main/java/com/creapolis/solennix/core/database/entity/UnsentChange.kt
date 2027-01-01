@@ -16,5 +16,7 @@ data class UnsentChange(
     @ColumnInfo(name = "entity_id") val entityId: String,
     val status: SyncStatus,
     /** The event, client or staff member as JSON. */
-    val payload: String
+    val payload: String,
+    /** See [CachedEvent.sentAs]. */
+    @ColumnInfo(name = "sent_as") val sentAs: String? = null
 )

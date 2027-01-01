@@ -24,7 +24,7 @@ class UnsentChangesStoreTest {
     private val db = FakeDatabase()
     private val store = UnsentChangesStore(db.eventDao, db.clientDao, db.staffDao, db.unsentChangeDao)
 
-    private val created = event("new", userId = "").asEntity(SyncStatus.PENDING_INSERT)
+    private val created = event("new", userId = "").asEntity(SyncStatus.PENDING_INSERT).copy(sentAs = "{}")
     private val edited = event("edited", userId = "a").asEntity(SyncStatus.PENDING_UPDATE)
     private val client = Client(id = "c1", userId = "a", name = "Ana", phone = "1").asEntity(SyncStatus.PENDING_DELETE)
     private val member = Staff(id = "s1", userId = "a", name = "Luis").asEntity(SyncStatus.PENDING_DELETE)
@@ -48,7 +48,7 @@ class UnsentChangesStoreTest {
 
         store.restore("a")
 
-        assertEquals(mapOf("new" to created, "edited" to edited), db.events.toMap())
+        assertEquals(mapOf("new" to created.copy(userId = "a"), "edited" to edited), db.events.toMap())
         assertEquals(listOf(client), db.clients.values.toList())
         assertEquals(listOf(member), db.staff.values.toList())
         assertTrue(db.held.isEmpty())
@@ -77,6 +77,18 @@ class UnsentChangesStoreTest {
         store.hold(null)
 
         assertEquals("a", db.held.single { it.entityId == "new" }.accountId)
+    }
+
+    @Test
+    fun `changes brought back can be held again if the sign-in is interrupted`() = runTest {
+        store.hold("a")
+        db.clearCache()
+        store.restore("a")
+        db.clients.clear()
+
+        store.hold(null)
+
+        assertEquals(setOf("new", "edited", "s1"), db.held.map { it.entityId }.toSet())
     }
 
     @Test

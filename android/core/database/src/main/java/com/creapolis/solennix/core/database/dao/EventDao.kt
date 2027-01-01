@@ -82,6 +82,9 @@ interface EventDao {
         }
     }
 
+    @Query("UPDATE events SET sent_as = :sentAs WHERE id = :id")
+    suspend fun updateSentAs(id: String, sentAs: String)
+
     /**
      * Replaces [sent] with the [server] copy once it was sent. If it was edited or deleted
      * while it was being sent, that newer change stays queued under the server id.
@@ -93,8 +96,8 @@ interface EventDao {
         if (current != null && server.id != sent.id) deleteEvent(current)
         val saved = when {
             current == null || current == sent -> server
-            current.syncStatus == SyncStatus.PENDING_DELETE -> current.copy(id = server.id)
-            else -> current.copy(id = server.id, syncStatus = SyncStatus.PENDING_UPDATE)
+            current.syncStatus == SyncStatus.PENDING_DELETE -> current.copy(id = server.id, sentAs = null)
+            else -> current.copy(id = server.id, syncStatus = SyncStatus.PENDING_UPDATE, sentAs = null)
         }
         insertEvents(listOf(saved))
     }

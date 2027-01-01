@@ -27,6 +27,10 @@ import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -49,13 +53,14 @@ class OfflineChangesTest {
     private val onServer = linkedMapOf<String, JsonObject>()
     private var offline = false
     private var loseAnswers = false
+    private var roundsTotals = false
     private var refuse: (HttpMethod, JsonObject?) -> Boolean = { _, _ -> false }
     private var onAnswer: suspend () -> Unit = {}
 
     private val engine = MockEngine { request ->
         if (offline) throw IOException("offline")
         val id = request.url.encodedPath.substringAfterLast('/')
-        val body = (request.body as? OutgoingContent.ByteArrayContent)?.bytes()?.decodeToString()
+        var body = (request.body as? OutgoingContent.ByteArrayContent)?.bytes()?.decodeToString()
             ?.takeIf { it.isNotBlank() }?.let { json.parseToJsonElement(it).jsonObject }
         fun answer(text: String, status: HttpStatusCode = HttpStatusCode.OK) =
             respond(text, status, headersOf(HttpHeaders.ContentType, "application/json"))
@@ -64,6 +69,7 @@ class OfflineChangesTest {
         }
         val result = when (request.method) {
             HttpMethod.Post -> {
+                if (roundsTotals) body = JsonObject(body!! + ("total_amount" to JsonPrimitive(1159.99)))
                 val newId = "server-${onServer.size + 1}"
                 // Postgres returns the times with seconds.
                 val times = listOf("start_time", "end_time").mapNotNull { key ->
@@ -144,6 +150,135 @@ class OfflineChangesTest {
     }
 
     @Test
+    fun `a lost creation is recognised although the server rounds the total`() = runTest {
+        loseAnswers = true
+        roundsTotals = true
+        events.createEvent(event("local").copy(totalAmount = 1159.9884))
+        loseAnswers = false
+
+        sendAll()
+
+        assertEquals(1, onServer.size)
+    }
+
+    @Test
+    fun `editing after a lost creation updates the event the server has`() = runTest {
+        loseAnswers = true
+        events.createEvent(event("local"))
+        loseAnswers = false
+        offline = true
+        runCatching {
+            events.updateEventWithItems(
+                event("local").copy(numPeople = 90, depositPercent = 30.0), null, null
+            )
+        }
+        offline = false
+
+        sendAll()
+
+        val saved = onServer.values.single()
+        assertEquals("90", saved.getValue("num_people").jsonPrimitive.content)
+        assertEquals("30.0", saved.getValue("deposit_percent").jsonPrimitive.content)
+        assertTrue(pending().isEmpty())
+    }
+
+    @Test
+    fun `retrying the form with changes before the queue was sent keeps the new version`() = runTest {
+        offline = true
+        events.createEvent(event("local"))
+        offline = false
+
+        events.createEvent(event("local").copy(numPeople = 90))
+        sendAll()
+
+        assertEquals("90", onServer.values.single().getValue("num_people").jsonPrimitive.content)
+        assertEquals(90, db.events.values.single().numPeople)
+        assertTrue(pending().isEmpty())
+    }
+
+    @Test
+    fun `the form and the queue sending at once create one event`() = runTest {
+        offline = true
+        events.createEvent(event("local"))
+        offline = false
+        onAnswer = { delay(50) }
+
+        listOf(launch { sendAll() }, launch { events.createEvent(event("local")) }).joinAll()
+
+        assertEquals(1, onServer.size)
+    }
+
+    @Test
+    fun `editing a queued event once online creates it with the edit`() = runTest {
+        offline = true
+        events.createEvent(event("local"))
+        offline = false
+
+        events.updateEvent(event("local").copy(numPeople = 90))
+
+        assertEquals("90", onServer.values.single().getValue("num_people").jsonPrimitive.content)
+        assertTrue(pending().isEmpty())
+    }
+
+    @Test
+    fun `deleting an event whose creation answer was lost deletes it on the server`() = runTest {
+        loseAnswers = true
+        events.createEvent(event("local"))
+        loseAnswers = false
+
+        events.deleteEvent("local")
+
+        assertTrue(onServer.isEmpty() && db.events.isEmpty())
+    }
+
+    @Test
+    fun `deleting a queued event leaves another identical one alone`() = runTest {
+        stored("twin")
+        offline = true
+        events.createEvent(event("local"))
+        offline = false
+
+        events.deleteEvent("local")
+
+        assertEquals(setOf("twin"), onServer.keys.toSet())
+    }
+
+    @Test
+    fun `deleting an event while it is being created deletes it on the server`() = runTest {
+        offline = true
+        events.createEvent(event("local"))
+        offline = false
+        val sending = CompletableDeferred<Unit>()
+        onAnswer = { if (onServer.isNotEmpty()) sending.complete(Unit); delay(50) }
+        val upload = launch { sendAll() }
+        sending.await()
+
+        events.deleteEvent("local")
+        upload.join()
+
+        assertTrue(onServer.isEmpty() && db.events.isEmpty())
+    }
+
+    @Test
+    fun `a creation that cannot be sent is reported to the uploader`() = runTest {
+        offline = true
+        events.createEvent(event("local"))
+
+        assertThrows<SolennixException.Network> { sendAll() }
+    }
+
+    @Test
+    fun `an edit of unknown currency keeps the one on the server`() = runTest {
+        stored("e1")
+        onServer["e1"] = JsonObject(onServer.getValue("e1") + ("currency" to JsonPrimitive("USD")))
+        db.events["e1"] = event("e1").copy(notes = "new").asEntity(SyncStatus.PENDING_UPDATE).copy(currency = null)
+
+        sendAll()
+
+        assertEquals("USD", onServer.getValue("e1").getValue("currency").jsonPrimitive.content)
+    }
+
+    @Test
     fun `retrying the form after the queue was sent updates the same event`() = runTest {
         offline = true
         events.createEvent(event("local"))
@@ -186,7 +321,7 @@ class OfflineChangesTest {
     }
 
     @Test
-    fun `an edit refused halfway stays queued complete`() = runTest {
+    fun `a refused edit stays queued and changes nothing on the server`() = runTest {
         stored("e1")
         offline = true
         val edited = event("e1").copy(notes = "new", status = EventStatus.COMPLETED)
@@ -196,6 +331,8 @@ class OfflineChangesTest {
 
         assertThrows<SolennixException.Server> { sendAll() }
 
+        // Nothing was applied, so retrying does not overwrite what others change there.
+        assertEquals(event("e1"), json.decodeFromJsonElement(Event.serializer(), onServer.getValue("e1")))
         assertEquals(edited.asEntity(SyncStatus.PENDING_UPDATE), db.events["e1"])
     }
 

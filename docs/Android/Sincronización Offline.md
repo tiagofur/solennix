@@ -7,7 +7,7 @@ verified: 2026-04-27
 # Sincronización Offline
 
 > [!abstract] Resumen
-> **WorkManager** ejecuta sincronización periódica cada 15 minutos. Sincroniza eventos, clientes, productos e inventario entre Room y el backend. También indexa datos para App Search.
+> Cada pantalla descarga sus datos a Room al abrirse y los cambios hechos sin conexión se envían solos. `SyncWorker` descarga todo e indexa App Search, pero hoy no está programado.
 
 ---
 
@@ -75,7 +75,7 @@ Sin conexión se pueden crear, editar y eliminar eventos, y eliminar clientes y 
 |------|----------|
 | La cuenta se va del teléfono | `UnsentChangesStore` pasa sus cambios a la tabla `unsent_changes`, con el id de la cuenta. Ninguna pantalla lee esa tabla |
 | La cuenta vuelve a entrar | Sus cambios regresan a las tablas normales y se envían |
-| Se perdió la respuesta al crear un evento | Antes de crearlo otra vez se busca uno igual en el servidor |
+| Se perdió la respuesta al crear un evento | Antes de crearlo otra vez se busca en el servidor uno igual al que se intentó crear (`events.sent_as`). El cliente HTTP no repite por su cuenta esa petición |
 | Se edita mientras se envía | La edición nueva queda en la cola |
 
 Las líneas, el equipo, los insumos y el personal de un evento no se encolan: el formulario avisa que no se guardaron.

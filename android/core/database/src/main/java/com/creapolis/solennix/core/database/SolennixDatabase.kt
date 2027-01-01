@@ -216,17 +216,19 @@ abstract class SolennixDatabase : RoomDatabase() {
 
         /**
          * v14 — Changes waiting for their account to return (#1577), and the currency of an
-         * event, which was lost when one saved offline was sent later.
+         * event, which was lost when one saved offline was sent later. `sent_as` recognises a
+         * creation whose answer was lost.
          */
         val MIGRATION_13_14 = object : Migration(13, 14) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                Log.d(TAG, "Running migration 13 -> 14: add unsent_changes and events.currency")
+                Log.d(TAG, "Running migration 13 -> 14: add unsent_changes, events.currency and events.sent_as")
                 db.execSQL(
                     "CREATE TABLE IF NOT EXISTS `unsent_changes` (`account_id` TEXT NOT NULL, " +
                         "`type` TEXT NOT NULL, `entity_id` TEXT NOT NULL, `status` TEXT NOT NULL, " +
-                        "`payload` TEXT NOT NULL, PRIMARY KEY(`account_id`, `type`, `entity_id`))"
+                        "`payload` TEXT NOT NULL, `sent_as` TEXT, PRIMARY KEY(`account_id`, `type`, `entity_id`))"
                 )
                 db.execSQL("ALTER TABLE events ADD COLUMN currency TEXT")
+                db.execSQL("ALTER TABLE events ADD COLUMN sent_as TEXT")
             }
         }
 

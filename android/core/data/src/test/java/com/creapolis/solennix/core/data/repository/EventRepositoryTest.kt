@@ -63,7 +63,12 @@ class EventRepositoryTest {
         val result = repository.createEvent(local)
 
         assertEquals("server-id", result.id)
-        coVerify { mockEventDao.saveSent(pendingRow, remote.asEntity(SyncStatus.SYNCED)) }
+        coVerify {
+            mockEventDao.saveSent(
+                withArg { assertEquals("local-uuid", it.id) },
+                remote.asEntity(SyncStatus.SYNCED)
+            )
+        }
     }
 
     @Test

@@ -32,6 +32,9 @@ class FakeDatabase {
         override suspend fun updateSyncStatus(id: String, status: SyncStatus) {
             events.computeIfPresent(id) { _, row -> row.copy(syncStatus = status) }
         }
+        override suspend fun updateSentAs(id: String, sentAs: String) {
+            events.computeIfPresent(id) { _, row -> row.copy(sentAs = sentAs) }
+        }
         override suspend fun deleteSyncedOrphans(keepIds: List<String>) {
             events.values.removeIf { it.syncStatus == SyncStatus.SYNCED && it.id !in keepIds }
         }

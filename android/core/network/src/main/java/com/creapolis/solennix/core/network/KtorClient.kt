@@ -39,11 +39,11 @@ class KtorClient internal constructor(
         
         install(HttpRequestRetry) {
             maxRetries = 3
-            retryIf { _, response ->
-                !response.status.isSuccess() && response.status.value >= 500
+            retryIf { request, response ->
+                !isEventCreation(request.method, request.url.encodedPath) && !response.status.isSuccess() && response.status.value >= 500
             }
-            retryOnExceptionIf { _, cause ->
-                cause is java.io.IOException
+            retryOnExceptionIf { request, cause ->
+                !isEventCreation(request.method, request.url.encodedPath) && cause is java.io.IOException
             }
             exponentialDelay()
         }
@@ -91,6 +91,13 @@ class KtorClient internal constructor(
         expectSuccess = true
     }
 }
+
+/**
+ * The server may have created the event before the failure, and repeating the request would
+ * duplicate it. EventRepository looks for it first.
+ */
+private fun isEventCreation(method: HttpMethod, path: String) =
+    method == HttpMethod.Post && path.endsWith("/${Endpoints.EVENTS}")
 
 private fun createEngine(): HttpClientEngine = OkHttp.create {
     config {
