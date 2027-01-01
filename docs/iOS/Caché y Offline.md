@@ -59,7 +59,7 @@ graph TD
 
 `OfflineMutationQueue` guarda en `UserDefaults` los `POST`, `PUT` y `DELETE` que fallan por falta de red. `APIClient.flushQueuedMutations()` los envía en orden al abrir la app, al iniciar sesión y al volver la conexión.
 
-- **Cada cambio pertenece a una cuenta.** Se guarda el `user_id` del token con el que se intentó enviar, y solo sale con un token de esa misma cuenta.
+- **Cada cambio pertenece a una cuenta.** Se guarda el `user_id` del token con el que se intentó enviar, y solo sale con un token de esa misma cuenta. Si la sesión se cerró a mitad de un guardado, el cambio queda a nombre de la última cuenta que tuvo sesión.
 - **Al cerrar sesión** se intenta enviar lo pendiente durante un máximo de 3 s. Lo que no sale, o lo que queda al vencer la sesión, espera en el teléfono hasta que esa cuenta vuelva a entrar. Otra cuenta no lo ve ni lo envía.
 - **Cambios de versiones anteriores**, sin cuenta guardada: pasan a la primera cuenta que envía la cola.
 - **No se ponen en cola** la eliminación de la cuenta ni la baja del teléfono para avisos. Eliminar la cuenta descarta sus cambios pendientes.
