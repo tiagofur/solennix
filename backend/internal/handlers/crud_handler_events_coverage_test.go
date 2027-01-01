@@ -11,6 +11,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -233,7 +234,7 @@ func TestGetEventPhotos_EventNotFound(t *testing.T) {
 	eventRepo := new(MockFullEventRepo)
 	userID := uuid.New()
 	eventID := uuid.New()
-	eventRepo.On("GetByID", mock.Anything, eventID, userID).Return(nil, errTest)
+	eventRepo.On("GetByID", mock.Anything, eventID, userID).Return(nil, pgx.ErrNoRows)
 
 	h := eventCoverageHandler(eventRepo)
 	req := makeReqWithIDParam(http.MethodGet, "/api/events/"+eventID.String()+"/photos", "", eventID.String(), userID)
@@ -280,7 +281,7 @@ func TestAddEventPhoto_EventNotFound(t *testing.T) {
 	eventRepo := new(MockFullEventRepo)
 	userID := uuid.New()
 	eventID := uuid.New()
-	eventRepo.On("GetByID", mock.Anything, eventID, userID).Return(nil, errTest)
+	eventRepo.On("GetByID", mock.Anything, eventID, userID).Return(nil, pgx.ErrNoRows)
 
 	h := eventCoverageHandler(eventRepo)
 	req := makeReqWithIDParam(http.MethodPost, "/api/events/"+eventID.String()+"/photos",
@@ -395,7 +396,7 @@ func TestDeleteEventPhoto_EventNotFound(t *testing.T) {
 	userID := uuid.New()
 	eventID := uuid.New()
 	photoID := uuid.New()
-	eventRepo.On("GetByID", mock.Anything, eventID, userID).Return(nil, errTest)
+	eventRepo.On("GetByID", mock.Anything, eventID, userID).Return(nil, pgx.ErrNoRows)
 
 	h := eventCoverageHandler(eventRepo)
 	req := twoParamsReq(http.MethodDelete, "/api/events/"+eventID.String()+"/photos/"+photoID.String(),
@@ -477,7 +478,7 @@ func TestGetEventSupplies_EventNotFound(t *testing.T) {
 	eventRepo := new(MockFullEventRepo)
 	userID := uuid.New()
 	eventID := uuid.New()
-	eventRepo.On("GetByID", mock.Anything, eventID, userID).Return(nil, errTest)
+	eventRepo.On("GetByID", mock.Anything, eventID, userID).Return(nil, pgx.ErrNoRows)
 
 	h := eventCoverageHandler(eventRepo)
 	req := makeReqWithIDParam(http.MethodGet, "/api/events/"+eventID.String()+"/supplies",
@@ -895,7 +896,7 @@ func TestUpdateEvent_EventNotFound(t *testing.T) {
 	eventRepo := new(MockFullEventRepo)
 	userID := uuid.New()
 	eventID := uuid.New()
-	eventRepo.On("GetByID", mock.Anything, eventID, userID).Return(nil, errTest)
+	eventRepo.On("GetByID", mock.Anything, eventID, userID).Return(nil, pgx.ErrNoRows)
 
 	h := eventCoverageHandler(eventRepo)
 	req := makeReqWithIDParam(http.MethodPut, "/api/events/"+eventID.String(), "{}", eventID.String(), userID)

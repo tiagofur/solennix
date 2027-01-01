@@ -185,7 +185,7 @@ func (r *PaymentRepo) Delete(ctx context.Context, id, userID uuid.UUID) error {
 		return err
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("payment not found")
+		return fmt.Errorf("payment not found: %w", pgx.ErrNoRows)
 	}
 	return nil
 }

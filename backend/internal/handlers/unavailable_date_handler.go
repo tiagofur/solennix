@@ -202,7 +202,7 @@ func (h *UnavailableDateHandler) UpdateUnavailableDate(w http.ResponseWriter, r 
 	}
 
 	if err := h.repo.Update(r.Context(), ud); err != nil {
-		writeError(w, http.StatusNotFound, "unavailable date not found")
+		writeRecordError(w, r, err, "unavailable date not found", "Failed to update unavailable date")
 		return
 	}
 
@@ -220,7 +220,7 @@ func (h *UnavailableDateHandler) DeleteUnavailableDate(w http.ResponseWriter, r 
 	}
 
 	if err := h.repo.Delete(r.Context(), id, userID); err != nil {
-		writeError(w, http.StatusNotFound, "unavailable date not found")
+		writeRecordError(w, r, err, "unavailable date not found", "Failed to delete unavailable date")
 		return
 	}
 

@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tiagofur/solennix-backend/internal/models"
 )
@@ -243,7 +244,7 @@ func (r *ProductRepo) Delete(ctx context.Context, id, userID uuid.UUID) error {
 		return err
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("product not found")
+		return fmt.Errorf("product not found: %w", pgx.ErrNoRows)
 	}
 	return nil
 }
@@ -340,7 +341,7 @@ func (r *ProductRepo) VerifyOwnership(ctx context.Context, productIDs []uuid.UUI
 		return fmt.Errorf("failed to verify product ownership: %w", err)
 	}
 	if count != len(productIDs) {
-		return fmt.Errorf("one or more products not found")
+		return fmt.Errorf("one or more products not found: %w", pgx.ErrNoRows)
 	}
 	return nil
 }

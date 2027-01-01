@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/tiagofur/solennix-backend/internal/middleware"
@@ -318,7 +319,7 @@ func TestUnavailableDateHandler_DeleteUnavailableDate(t *testing.T) {
 	t.Run("NotFound_Returns404", func(t *testing.T) {
 		repo := new(MockUnavailableDateRepo)
 		h := NewUnavailableDateHandler(repo)
-		repo.On("Delete", mock.Anything, dateID, userID).Return(assert.AnError)
+		repo.On("Delete", mock.Anything, dateID, userID).Return(pgx.ErrNoRows)
 
 		req := makeUnavailReq(http.MethodDelete, "/api/unavailable-dates/"+dateID.String(), "", userID)
 		rctx := chi.NewRouteContext()

@@ -215,7 +215,7 @@ func (h *StaffHandler) GetStaff(w http.ResponseWriter, r *http.Request) {
 	}
 	s, err := h.staffRepo.GetByID(r.Context(), id, userID)
 	if err != nil {
-		writeCRUDI18nError(w, r, http.StatusNotFound, "staff.not_found")
+		writeRecordI18nError(w, r, err, "staff.not_found", "staff.fetch_failed")
 		return
 	}
 	writeJSON(w, http.StatusOK, s)
@@ -342,8 +342,7 @@ func (h *StaffHandler) UpdateStaff(w http.ResponseWriter, r *http.Request) {
 	s.ID = id
 	s.UserID = userID
 	if err := h.staffRepo.Update(r.Context(), &s); err != nil {
-		slog.Error("failed to update staff", "error", err, "user_id", userID)
-		writeCRUDI18nError(w, r, http.StatusInternalServerError, "staff.update_failed")
+		writeRecordI18nError(w, r, err, "staff.not_found", "staff.update_failed")
 		return
 	}
 	writeJSON(w, http.StatusOK, s)
@@ -359,7 +358,7 @@ func (h *StaffHandler) DeleteStaff(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.staffRepo.Delete(r.Context(), id, userID); err != nil {
-		writeCRUDI18nError(w, r, http.StatusNotFound, "staff.not_found")
+		writeRecordI18nError(w, r, err, "staff.not_found", "staff.delete_failed")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -462,7 +461,7 @@ func (h *StaffHandler) InviteStaffUser(w http.ResponseWriter, r *http.Request) {
 
 	staff, err := h.staffRepo.GetByID(r.Context(), staffID, userID)
 	if err != nil {
-		writeCRUDI18nError(w, r, http.StatusNotFound, "staff.not_found")
+		writeRecordI18nError(w, r, err, "staff.not_found", "staff.fetch_failed")
 		return
 	}
 	if staff.Email == nil || strings.TrimSpace(*staff.Email) == "" {
@@ -527,7 +526,7 @@ func (h *StaffHandler) RevokeStaffInvite(w http.ResponseWriter, r *http.Request)
 	}
 
 	if _, err := h.staffRepo.GetByID(r.Context(), staffID, userID); err != nil {
-		writeCRUDI18nError(w, r, http.StatusNotFound, "staff.not_found")
+		writeRecordI18nError(w, r, err, "staff.not_found", "staff.fetch_failed")
 		return
 	}
 

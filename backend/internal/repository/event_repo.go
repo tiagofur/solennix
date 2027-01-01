@@ -380,7 +380,7 @@ func (r *EventRepo) Delete(ctx context.Context, id, userID uuid.UUID) error {
 		return err
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("event not found")
+		return fmt.Errorf("event not found: %w", pgx.ErrNoRows)
 	}
 	return nil
 }

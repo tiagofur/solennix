@@ -4767,6 +4767,15 @@ export interface components {
         };
     };
     responses: {
+        /** @description The server could not complete the request. It does not mean that the record is missing: only a 404 does. */
+        RecordRequestFailed: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
         /** @description The X-Idempotency-Key could not be checked. Keep the request and send it again with the same key. */
         IdempotencyUnavailable: {
             headers: {
@@ -5583,6 +5592,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            500: components["responses"]["RecordRequestFailed"];
             503: components["responses"]["IdempotencyUnavailable"];
         };
     };
@@ -5620,6 +5630,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     updateEvent: {
@@ -5667,6 +5678,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     deleteEvent: {
@@ -5701,6 +5713,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     searchEvents: {
@@ -5824,6 +5837,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     getEventExtras: {
@@ -5862,6 +5876,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     getEventFinancials: {
@@ -5898,6 +5913,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     getEventPhotos: {
@@ -5938,6 +5954,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     addEventPhoto: {
@@ -6081,6 +6098,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     getEventEquipment: {
@@ -6119,6 +6137,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     getEventSupplies: {
@@ -6157,6 +6176,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     getEventStaff: {
@@ -6193,6 +6213,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     getEventStaffSummary: {
@@ -6229,6 +6250,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     checkEquipmentConflictsGET: {
@@ -6595,6 +6617,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     updateClient: {
@@ -6635,6 +6658,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     deleteClient: {
@@ -6669,6 +6693,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     listProducts: {
@@ -6783,6 +6808,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     updateProduct: {
@@ -6825,6 +6851,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     deleteProduct: {
@@ -6861,6 +6888,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     getProductIngredients: {
@@ -6899,6 +6927,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     updateProductIngredients: {
@@ -6941,6 +6970,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     getBatchProductIngredients: {
@@ -6974,6 +7004,16 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description One or more products not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     listInventory: {
@@ -7090,6 +7130,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     updateInventoryItem: {
@@ -7132,6 +7173,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     deleteInventoryItem: {
@@ -7168,6 +7210,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     listPayments: {
@@ -7247,6 +7290,7 @@ export interface operations {
                 content?: never;
             };
             422: components["responses"]["IdempotencyKeyReused"];
+            500: components["responses"]["RecordRequestFailed"];
             503: components["responses"]["IdempotencyUnavailable"];
         };
     };
@@ -7286,6 +7330,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     updatePayment: {
@@ -7328,6 +7373,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     deletePayment: {
@@ -7364,6 +7410,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     getUnavailableDates: {
@@ -7485,6 +7532,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     registerDevice: {
@@ -10884,6 +10932,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     updateStaff: {
