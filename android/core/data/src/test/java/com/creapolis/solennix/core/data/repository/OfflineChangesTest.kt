@@ -293,6 +293,22 @@ class OfflineChangesTest {
     }
 
     @Test
+    fun `deleting the downloaded duplicate of a lost creation keeps one event`() = runTest {
+        loseAnswers = true
+        events.createEvent(event("local"))
+        loseAnswers = false
+        events.syncEvents()
+        offline = true
+        events.deleteEvent("server-1")
+        offline = false
+
+        sendAll()
+
+        assertEquals(setOf("server-1"), onServer.keys.toSet())
+        assertEquals(mapOf("server-1" to SyncStatus.SYNCED), db.events.mapValues { it.value.syncStatus })
+    }
+
+    @Test
     fun `a queued event the server refuses can be corrected online`() = runTest {
         offline = true
         events.createEvent(event("local"))

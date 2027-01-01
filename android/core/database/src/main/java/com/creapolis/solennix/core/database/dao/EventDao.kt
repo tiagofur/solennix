@@ -88,7 +88,8 @@ interface EventDao {
     /**
      * Replaces [sent] with the [server] copy once it was sent. If it was edited or deleted
      * while it was being sent, that newer change stays queued under the server id.
-     * A change queued on a downloaded copy of the same event is kept too.
+     * An edit queued on a downloaded copy of the same event is kept too. A deletion is not: the user
+     * saw the event twice and deleted one, so the other has to remain.
      */
     @Transaction
     suspend fun saveSent(sent: CachedEvent, server: CachedEvent) {
@@ -101,8 +102,7 @@ interface EventDao {
             else -> current.copy(id = server.id, syncStatus = SyncStatus.PENDING_UPDATE, sentAs = null)
         }
         val other = if (server.id != sent.id) getEvent(server.id) else null
-        val otherIsPending = other != null && other.syncStatus != SyncStatus.SYNCED
-        if (saved.syncStatus == SyncStatus.SYNCED && otherIsPending) return
+        if (saved.syncStatus == SyncStatus.SYNCED && other?.syncStatus == SyncStatus.PENDING_UPDATE) return
         insertEvents(listOf(saved))
     }
 
