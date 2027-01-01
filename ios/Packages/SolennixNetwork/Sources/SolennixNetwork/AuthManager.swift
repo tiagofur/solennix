@@ -514,6 +514,9 @@ public final class AuthManager {
         isLoading = true
         defer { isLoading = false }
 
+        // Last chance to send what was changed offline. The rest waits on the phone for this account.
+        await apiClient?.flushQueuedMutations(waitingAtMost: .seconds(3))
+
         // Best-effort server logout — ignore errors
         if let client = apiClient {
             _ = try? await client.post(Endpoint.logout, body: EmptyBody()) as EmptyResponse

@@ -163,7 +163,7 @@ final class OfflineMutationQueueTests: XCTestCase {
         )
 
         // Simulates successful live PUT of the same endpoint after offline enqueue.
-        await queue.removeMatching(method: "PUT", endpoint: endpoint)
+        await queue.removeMatching(method: "PUT", endpoint: endpoint, ownerId: "a")
 
         let pending = await queue.peekAll()
         XCTAssertEqual(pending.map(\.id), ["keep"])
@@ -190,11 +190,11 @@ final class OfflineMutationQueueTests: XCTestCase {
         await queue.enqueue(mutationA)
 
         // Flush peeks frozen head A (old buggy path kept a full snapshot).
-        let peekedHead = await queue.peekFirst()
+        let peekedHead = await queue.peekAll().first
         XCTAssertEqual(peekedHead?.id, "A")
 
         // Concurrent live success drops A; a newer mutation C is enqueued.
-        await queue.removeMatching(method: "PUT", endpoint: endpointA)
+        await queue.removeMatching(method: "PUT", endpoint: endpointA, ownerId: "a")
         await queue.enqueue(
             QueuedMutation(
                 id: "C",

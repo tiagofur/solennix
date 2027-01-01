@@ -55,6 +55,17 @@ graph TD
 
 ---
 
+## Cola de Cambios sin Conexión
+
+`OfflineMutationQueue` guarda en `UserDefaults` los `POST`, `PUT` y `DELETE` que fallan por falta de red. `APIClient.flushQueuedMutations()` los envía en orden al abrir la app, al iniciar sesión y al volver la conexión.
+
+- **Cada cambio pertenece a una cuenta.** Se guarda el `user_id` del token con el que se intentó enviar, y solo sale con un token de esa misma cuenta.
+- **Al cerrar sesión** se intenta enviar lo pendiente durante un máximo de 3 s. Lo que no sale, o lo que queda al vencer la sesión, espera en el teléfono hasta que esa cuenta vuelva a entrar. Otra cuenta no lo ve ni lo envía.
+- **Cambios de versiones anteriores**, sin cuenta guardada: pasan a la primera cuenta que envía la cola.
+- **No se ponen en cola** la eliminación de la cuenta ni la baja del teléfono para avisos. Eliminar la cuenta descarta sus cambios pendientes.
+
+---
+
 ## NetworkMonitor
 
 ```swift
@@ -92,7 +103,7 @@ public final class NetworkMonitor {
 
 > [!warning] Gaps conocidos
 > - **Sin sync en background**: no hay equivalente a WorkManager de Android
-> - **Sin queue de operaciones offline**: cambios offline se pierden
+> - **Rechazos definitivos**: un cambio en cola que el servidor rechaza (4xx) se descarta con un aviso
 > - **Sin conflict resolution**: no hay lógica para resolver ediciones concurrentes
 > - **Sin refresh automático de caché**: datos cacheados pueden volverse stale
 > - **Caché parcial**: solo Client, Event, Product — faltan Inventory, Payment
@@ -108,6 +119,7 @@ public final class NetworkMonitor {
 | `CachedProduct.swift` | `SolennixCore/Cache/` |
 | `SolennixModelContainer.swift` | `SolennixCore/Cache/` |
 | `NetworkMonitor.swift` | `SolennixNetwork/` |
+| `OfflineMutationQueue.swift` | `SolennixNetwork/` |
 
 ---
 
