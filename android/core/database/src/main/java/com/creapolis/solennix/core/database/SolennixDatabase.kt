@@ -10,6 +10,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.creapolis.solennix.core.database.converter.JsonConverters
 import com.creapolis.solennix.core.database.dao.ClientDao
+import com.creapolis.solennix.core.database.dao.CreationAttemptDao
 import com.creapolis.solennix.core.database.dao.EventDao
 import com.creapolis.solennix.core.database.dao.EventItemDao
 import com.creapolis.solennix.core.database.dao.InventoryDao
@@ -26,6 +27,7 @@ import com.creapolis.solennix.core.database.entity.CachedInventoryItem
 import com.creapolis.solennix.core.database.entity.CachedPayment
 import com.creapolis.solennix.core.database.entity.CachedProduct
 import com.creapolis.solennix.core.database.entity.CachedStaff
+import com.creapolis.solennix.core.database.entity.CreationAttempt
 import com.creapolis.solennix.core.database.entity.UnsentChange
 
 const val DATABASE_NAME = "solennix-database"
@@ -41,9 +43,10 @@ const val DATABASE_NAME = "solennix-database"
         CachedEventExtra::class,
         CachedStaff::class,
         CachedEventStaff::class,
-        UnsentChange::class
+        UnsentChange::class,
+        CreationAttempt::class
     ],
-    version = 14,
+    version = 15,
     exportSchema = true
 )
 @TypeConverters(JsonConverters::class)
@@ -56,6 +59,7 @@ abstract class SolennixDatabase : RoomDatabase() {
     abstract fun eventItemDao(): EventItemDao
     abstract fun staffDao(): StaffDao
     abstract fun unsentChangeDao(): UnsentChangeDao
+    abstract fun creationAttemptDao(): CreationAttemptDao
 
     companion object {
         private const val TAG = "SolennixDatabase"
@@ -232,6 +236,26 @@ abstract class SolennixDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v15 — The key that lets the server recognise a creation sent again (#1582), for queued
+         * events (also while their account is away) and for the other records.
+         */
+        val MIGRATION_14_15 = object : Migration(14, 15) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                Log.d(TAG, "Running migration 14 -> 15: add idempotency keys and creation_attempts")
+                for (table in listOf("events", "unsent_changes")) {
+                    db.execSQL("ALTER TABLE $table ADD COLUMN idempotency_key TEXT")
+                    db.execSQL("ALTER TABLE $table ADD COLUMN idempotency_key_at INTEGER")
+                }
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `creation_attempts` (`record_id` TEXT NOT NULL, " +
+                        "`endpoint` TEXT NOT NULL, `body` TEXT NOT NULL, `idempotency_key` TEXT NOT NULL, " +
+                        "`created_at` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`record_id`))"
+                )
+            }
+        }
+
         val ALL_MIGRATIONS = arrayOf(
             MIGRATION_4_5,
             MIGRATION_5_6,
@@ -242,7 +266,8 @@ abstract class SolennixDatabase : RoomDatabase() {
             MIGRATION_10_11,
             MIGRATION_11_12,
             MIGRATION_12_13,
-            MIGRATION_13_14
+            MIGRATION_13_14,
+            MIGRATION_14_15
         )
 
         /**

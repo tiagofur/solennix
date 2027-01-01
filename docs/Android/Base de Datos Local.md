@@ -16,7 +16,7 @@ verified: 2026-04-27
 | Aspecto | Valor |
 |---------|-------|
 | Database class | `SolennixDatabase` |
-| Versión | 14 |
+| Versión | 15 |
 | Migración | Incrementales, en `SolennixDatabase.ALL_MIGRATIONS` |
 | Type converters | `JsonConverters` (Kotlinx Serialization) |
 | KSP | Room compiler via KSP |
@@ -38,6 +38,7 @@ verified: 2026-04-27
 | `CachedEventProduct` | `event_products` | `EventProduct` |
 | `CachedEventExtra` | `event_extras` | `EventExtra` |
 | `UnsentChange` | `unsent_changes` | Cambios sin enviar de cuentas que no están abiertas |
+| `CreationAttempt` | `creation_attempts` | Registros que se están creando y todavía no tienen respuesta (los eventos no: su fila lleva los mismos datos) |
 
 ---
 

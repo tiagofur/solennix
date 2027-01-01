@@ -1,6 +1,5 @@
 package com.creapolis.solennix.core.data.repository
 
-import android.content.Context
 import com.creapolis.solennix.core.data.unsent.FakeDatabase
 import com.creapolis.solennix.core.database.entity.SyncStatus
 import com.creapolis.solennix.core.database.entity.asEntity
@@ -8,24 +7,8 @@ import com.creapolis.solennix.core.model.Client
 import com.creapolis.solennix.core.model.Event
 import com.creapolis.solennix.core.model.EventStatus
 import com.creapolis.solennix.core.model.Staff
-import com.creapolis.solennix.core.network.ApiService
-import com.creapolis.solennix.core.network.KtorClient
 import com.creapolis.solennix.core.network.SolennixException
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.respond
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.plugins.defaultRequest
-import io.ktor.http.ContentType
-import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.content.OutgoingContent
-import io.ktor.http.contentType
-import io.ktor.http.encodedPath
-import io.ktor.http.headersOf
-import io.ktor.serialization.kotlinx.json.json
-import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
@@ -42,7 +25,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import java.io.IOException
 
 /** Changes made without a connection, sent later to a server that assigns its own ids. */
 class OfflineChangesTest {
@@ -50,63 +32,16 @@ class OfflineChangesTest {
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
     private val db = FakeDatabase()
 
-    private val onServer = linkedMapOf<String, JsonObject>()
-    private var offline = false
-    private var loseAnswers = false
-    private var roundsTotals = false
-    private var refuse: (HttpMethod, JsonObject?) -> Boolean = { _, _ -> false }
-    private var onAnswer: suspend () -> Unit = {}
-
-    private val engine = MockEngine { request ->
-        if (offline) throw IOException("offline")
-        val id = request.url.encodedPath.substringAfterLast('/')
-        var body = (request.body as? OutgoingContent.ByteArrayContent)?.bytes()?.decodeToString()
-            ?.takeIf { it.isNotBlank() }?.let { json.parseToJsonElement(it).jsonObject }
-        fun answer(text: String, status: HttpStatusCode = HttpStatusCode.OK) =
-            respond(text, status, headersOf(HttpHeaders.ContentType, "application/json"))
-        if (refuse(request.method, body)) {
-            return@MockEngine answer("""{"error":"refused"}""", HttpStatusCode.BadRequest)
-        }
-        val result = when (request.method) {
-            HttpMethod.Post -> {
-                if (roundsTotals) body = JsonObject(body!! + ("total_amount" to JsonPrimitive(1159.99)))
-                val newId = "server-${onServer.size + 1}"
-                // Postgres returns the times with seconds.
-                val times = listOf("start_time", "end_time").mapNotNull { key ->
-                    (body!![key] as? JsonPrimitive)?.takeIf { it.isString }?.let { key to JsonPrimitive(it.content + ":00") }
-                }
-                JsonObject(body!! + times + ("id" to JsonPrimitive(newId))).also { onServer[newId] = it }.toString()
-            }
-            HttpMethod.Put -> {
-                val stored = onServer[id] ?: return@MockEngine answer("""{"error":"x"}""", HttpStatusCode.NotFound)
-                JsonObject(stored + body!! + ("id" to JsonPrimitive(id))).also { onServer[id] = it }.toString()
-            }
-            HttpMethod.Delete -> {
-                onServer.remove(id) ?: return@MockEngine answer("""{"error":"x"}""", HttpStatusCode.NotFound)
-                "{}"
-            }
-            else -> onServer.values.toString()
-        }
-        onAnswer()
-        if (loseAnswers) throw IOException("lost")
-        answer(result)
-    }
-    private val api = ApiService(
-        mockk<KtorClient> {
-            every { httpClient } returns HttpClient(engine) {
-                expectSuccess = true
-                install(ContentNegotiation) { json(json) }
-                defaultRequest {
-                    url("https://api.test/")
-                    contentType(ContentType.Application.Json)
-                }
-            }
-        },
-        mockk<Context>(relaxed = true)
-    )
+    private val server = FakeServer()
+    private val onServer get() = server.records
+    private var offline by server::offline
+    private var loseAnswers by server::loseAnswers
+    private var refuse by server::refuse
+    private var onAnswer by server::onAnswer
+    private val api = server.api
     private val events = OfflineFirstEventRepository(db.eventDao, mockk(relaxed = true), api)
-    private val clients = OfflineFirstClientRepository(db.clientDao, db.eventDao, api)
-    private val staff = OfflineFirstStaffRepository(db.staffDao, api)
+    private val clients = OfflineFirstClientRepository(db.clientDao, db.eventDao, api, mockk())
+    private val staff = OfflineFirstStaffRepository(db.staffDao, api, mockk())
 
     private suspend fun sendAll() = events.getPendingEvents().forEach { events.sendPending(it) }
 
@@ -147,18 +82,6 @@ class OfflineChangesTest {
 
         assertEquals("90", onServer.values.single().getValue("num_people").jsonPrimitive.content)
         assertTrue(pending().isEmpty())
-    }
-
-    @Test
-    fun `a lost creation is recognised although the server rounds the total`() = runTest {
-        loseAnswers = true
-        roundsTotals = true
-        events.createEvent(event("local").copy(totalAmount = 1159.9884))
-        loseAnswers = false
-
-        sendAll()
-
-        assertEquals(1, onServer.size)
     }
 
     @Test
@@ -246,22 +169,6 @@ class OfflineChangesTest {
         sendAll()
 
         assertTrue(onServer.isEmpty() && db.events.isEmpty())
-    }
-
-    @Test
-    fun `a lost creation is recognised although the server rewrites its texts`() = runTest {
-        loseAnswers = true
-        events.createEvent(event("local").copy(notes = "Ana & \"Luis\" <3", location = "Salón d'Or "))
-        loseAnswers = false
-        val stored = onServer.getValue("server-1")
-        onServer["server-1"] = JsonObject(
-            stored + ("notes" to JsonPrimitive("Ana &amp; &#34;Luis&#34; &lt;3")) +
-                ("location" to JsonPrimitive("Salón d&#39;Or"))
-        )
-
-        sendAll()
-
-        assertEquals(1, onServer.size)
     }
 
     @Test

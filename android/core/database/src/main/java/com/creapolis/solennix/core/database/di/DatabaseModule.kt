@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.creapolis.solennix.core.database.DATABASE_NAME
 import com.creapolis.solennix.core.database.SolennixDatabase
 import com.creapolis.solennix.core.database.dao.ClientDao
+import com.creapolis.solennix.core.database.dao.CreationAttemptDao
 import com.creapolis.solennix.core.database.dao.EventDao
 import com.creapolis.solennix.core.database.dao.EventItemDao
 import com.creapolis.solennix.core.database.dao.InventoryDao
@@ -59,4 +60,7 @@ object DatabaseModule {
 
     @Provides
     fun provideUnsentChangeDao(database: SolennixDatabase): UnsentChangeDao = database.unsentChangeDao()
+
+    @Provides
+    fun provideCreationAttemptDao(database: SolennixDatabase): CreationAttemptDao = database.creationAttemptDao()
 }

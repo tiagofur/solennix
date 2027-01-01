@@ -4,13 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.creapolis.solennix.core.data.repository.ClientRepository
 import com.creapolis.solennix.core.data.repository.EventRepository
+import com.creapolis.solennix.core.data.repository.StaffRepository
 import com.creapolis.solennix.core.model.Event
 import com.creapolis.solennix.core.model.EventStatus
 import com.creapolis.solennix.core.model.UnavailableDate
 import com.creapolis.solennix.core.network.ApiService
 import com.creapolis.solennix.core.network.error.launchCatching
 import com.creapolis.solennix.core.network.get
-import com.creapolis.solennix.core.network.post
 import com.creapolis.solennix.core.network.put
 import com.creapolis.solennix.core.network.Endpoints
 import com.creapolis.solennix.core.network.log.SolennixLogger
@@ -56,6 +56,7 @@ class CalendarViewModel @Inject constructor(
     private val eventRepository: EventRepository,
     private val clientRepository: ClientRepository,
     private val apiService: ApiService,
+    private val staffRepository: StaffRepository,
     private val logger: SolennixLogger
 ) : ViewModel() {
 
@@ -203,14 +204,7 @@ class CalendarViewModel @Inject constructor(
             if (existing != null) {
                 apiService.delete(Endpoints.unavailableDate(existing.id))
             } else {
-                val payload = buildMap<String, String> {
-                    put("start_date", dateStr)
-                    put("end_date", dateStr)
-                    if (!reason.isNullOrBlank()) {
-                        put("reason", reason)
-                    }
-                }
-                apiService.post<UnavailableDate>(Endpoints.UNAVAILABLE_DATES, payload)
+                staffRepository.createMyUnavailableDate(dateStr, dateStr, reason = reason?.ifBlank { null })
             }
             loadUnavailableDates(_currentMonth.value)
         }
@@ -218,14 +212,9 @@ class CalendarViewModel @Inject constructor(
 
     fun blockDateRange(startDate: LocalDate, endDate: LocalDate, reason: String?) {
         viewModelScope.launchCatching(logger, onError = { _error.value = CalendarError.BlockFailed }) {
-            val payload = buildMap<String, String> {
-                put("start_date", startDate.toString())
-                put("end_date", endDate.toString())
-                if (!reason.isNullOrBlank()) {
-                    put("reason", reason)
-                }
-            }
-            apiService.post<UnavailableDate>(Endpoints.UNAVAILABLE_DATES, payload)
+            staffRepository.createMyUnavailableDate(
+                startDate.toString(), endDate.toString(), reason = reason?.ifBlank { null }
+            )
             loadUnavailableDates(_currentMonth.value)
             loadAllUnavailableDates()
         }

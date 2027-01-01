@@ -1,6 +1,7 @@
 package com.creapolis.solennix.core.data
 
 import com.creapolis.solennix.core.database.dao.ClientDao
+import com.creapolis.solennix.core.database.dao.CreationAttemptDao
 import com.creapolis.solennix.core.database.dao.EventDao
 import com.creapolis.solennix.core.database.dao.EventItemDao
 import com.creapolis.solennix.core.database.dao.InventoryDao
@@ -18,7 +19,8 @@ class LocalCacheManager @Inject constructor(
     private val inventoryDao: InventoryDao,
     private val paymentDao: PaymentDao,
     private val eventItemDao: EventItemDao,
-    private val staffDao: StaffDao
+    private val staffDao: StaffDao,
+    private val creationAttemptDao: CreationAttemptDao
 ) {
     suspend fun clearAll() {
         eventItemDao.deleteAllProducts()
@@ -30,5 +32,6 @@ class LocalCacheManager @Inject constructor(
         inventoryDao.deleteAll()
         staffDao.deleteAllStaff()
         staffDao.deleteAllEventStaff()
+        creationAttemptDao.deleteAll()
     }
 }

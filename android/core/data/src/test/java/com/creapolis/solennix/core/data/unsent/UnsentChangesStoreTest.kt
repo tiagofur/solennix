@@ -24,7 +24,8 @@ class UnsentChangesStoreTest {
     private val db = FakeDatabase()
     private val store = UnsentChangesStore(db.eventDao, db.clientDao, db.staffDao, db.unsentChangeDao)
 
-    private val created = event("new", userId = "").asEntity(SyncStatus.PENDING_INSERT).copy(sentAs = "{}")
+    private val created = event("new", userId = "").asEntity(SyncStatus.PENDING_INSERT)
+        .copy(sentAs = "{}", idempotencyKey = "k", idempotencyKeyAt = 7)
     private val edited = event("edited", userId = "a").asEntity(SyncStatus.PENDING_UPDATE)
     private val client = Client(id = "c1", userId = "a", name = "Ana", phone = "1").asEntity(SyncStatus.PENDING_DELETE)
     private val member = Staff(id = "s1", userId = "a", name = "Luis").asEntity(SyncStatus.PENDING_DELETE)

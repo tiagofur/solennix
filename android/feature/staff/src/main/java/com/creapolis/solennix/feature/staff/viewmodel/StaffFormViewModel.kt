@@ -20,6 +20,10 @@ class StaffFormViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val staffId: String? = savedStateHandle.get<String>("staffId")?.takeIf { it.isNotBlank() }
+
+    /** The same in every attempt to save this form, so a repeated one does not create another record. */
+    private val newStaffId = UUID.randomUUID().toString()
+
     val isEditMode: Boolean = staffId != null
 
     private val originalState = mutableStateOf<Staff?>(null)
@@ -102,7 +106,7 @@ class StaffFormViewModel @Inject constructor(
             errorMessage = null
             try {
                 val staff = Staff(
-                    id = staffId ?: UUID.randomUUID().toString(),
+                    id = staffId ?: newStaffId,
                     userId = "", // Backend lo setea desde el token
                     name = name.trim(),
                     roleLabel = roleLabel.trim().takeIf { it.isNotBlank() },

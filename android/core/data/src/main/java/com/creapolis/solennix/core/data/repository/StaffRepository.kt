@@ -1,5 +1,7 @@
 package com.creapolis.solennix.core.data.repository
 
+import com.creapolis.solennix.core.data.creation.RecordCreator
+import com.creapolis.solennix.core.data.creation.create
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -106,7 +108,8 @@ interface StaffRepository {
 @Singleton
 class OfflineFirstStaffRepository @Inject constructor(
     private val staffDao: StaffDao,
-    private val apiService: ApiService
+    private val apiService: ApiService,
+    private val recordCreator: RecordCreator
 ) : StaffRepository {
 
     @kotlinx.serialization.Serializable
@@ -140,7 +143,11 @@ class OfflineFirstStaffRepository @Inject constructor(
     }
 
     override suspend fun createStaff(staff: Staff): Staff {
-        val networkStaff: Staff = apiService.post(Endpoints.STAFF, staff)
+        val networkStaff: Staff = recordCreator.create(
+            Endpoints.STAFF, staff.id.ifBlank { null }, staff.copy(id = ""),
+            find = { apiService.getIfPresent(Endpoints.staff(it.id)) },
+            edit = { updateStaff(staff.copy(id = it.id)) }
+        )
         staffDao.insertStaff(listOf(networkStaff.asEntity()))
         return networkStaff
     }
@@ -229,15 +236,18 @@ class OfflineFirstStaffRepository @Inject constructor(
         endTime: String?,
         reason: String?
     ): UnavailableDate {
-        return apiService.post(
+        return recordCreator.create(
             Endpoints.UNAVAILABLE_DATES,
+            // Dates are blocked from dialogs and calendar taps: only the content identifies a retry.
+            recordId = null,
             UnavailableDateRequest(
                 startDate = startDate,
                 endDate = endDate,
                 startTime = startTime,
                 endTime = endTime,
                 reason = reason
-            )
+            ),
+            find = { created -> getMyUnavailableDates(startDate, endDate).find { it.id == created.id } }
         )
     }
 

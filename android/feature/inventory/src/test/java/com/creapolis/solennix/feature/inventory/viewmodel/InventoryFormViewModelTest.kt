@@ -1,5 +1,7 @@
 package com.creapolis.solennix.feature.inventory.viewmodel
 
+import org.junit.jupiter.api.Assertions.assertTrue
+import java.io.IOException
 import androidx.lifecycle.SavedStateHandle
 import com.creapolis.solennix.core.data.repository.InventoryRepository
 import com.creapolis.solennix.core.model.InventoryItem
@@ -46,5 +48,23 @@ class InventoryFormViewModelTest {
         assertEquals("0", vm.minimumStock)
         assertEquals("1500.5", vm.unitCost)
         assertFalse(vm.isDirty)
+    }
+
+    @Test
+    fun `saving again after a failure is the same record`() = runTest {
+        val repository = mockk<InventoryRepository>(relaxed = true)
+        val sent = mutableListOf<InventoryItem>()
+        coEvery { repository.createInventoryItem(capture(sent)) } throws IOException("lost")
+        val vm = InventoryFormViewModel(repository, mockk(relaxed = true), mockk(relaxed = true), SavedStateHandle())
+        vm.ingredientName = "Sal"
+        vm.currentStock = "1"
+        vm.minimumStock = "1"
+        vm.unit = "kg"
+
+        repeat(2) { vm.saveItem(); advanceUntilIdle() }
+
+        assertEquals(2, sent.size)
+        assertEquals(1, sent.map { it.id }.toSet().size)
+        assertTrue(sent.first().id.isNotBlank())
     }
 }

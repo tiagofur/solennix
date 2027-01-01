@@ -120,7 +120,8 @@ class EventFormViewModel @Inject constructor(
             quickClientError = null
             try {
                 val newClient = Client(
-                    id = UUID.randomUUID().toString(),
+                    // The dialog closes before the answer, so only the content identifies a retry.
+                    id = "",
                     userId = "",
                     name = name,
                     phone = phone,

@@ -75,11 +75,45 @@ Sin conexión se pueden crear, editar y eliminar eventos, y eliminar clientes y 
 |------|----------|
 | La cuenta se va del teléfono | `UnsentChangesStore` pasa sus cambios a la tabla `unsent_changes`, con el id de la cuenta. Ninguna pantalla lee esa tabla |
 | La cuenta vuelve a entrar | Sus cambios regresan a las tablas normales y se envían |
-| Se perdió la respuesta al crear un evento | Antes de crearlo otra vez se busca en el servidor uno igual al que se intentó crear (`events.sent_as`). El cliente HTTP no repite por su cuenta esa petición |
+| Se perdió la respuesta al crear un evento | Se envía otra vez con la misma clave y los mismos datos, y el servidor no lo duplica. Ver [[#Creaciones sin duplicados]] |
+| El servidor falla (5xx) al crear un evento | La pantalla muestra el error y el evento queda en la cola con su clave |
 | Se elimina un evento que no se ha enviado | Solo se quita del teléfono. Si su creación sí llegó, reaparece con la siguiente descarga y se puede eliminar |
 | Se edita mientras se envía | La edición nueva queda en la cola |
 
 Las líneas, el equipo, los insumos y el personal de un evento no se encolan: el formulario avisa que no se guardaron.
+
+---
+
+## Creaciones sin duplicados
+
+Cada registro nuevo lleva una clave aleatoria en `X-Idempotency-Key`. La clave y el JSON exacto se guardan en Room **antes** del primer envío, también con conexión, y se repiten en cada reenvío. Las reglas del servidor están en [[Middleware Stack#Creaciones repetidas (`X-Idempotency-Key`)|Middleware Stack]].
+
+| | Eventos | Clientes, productos, inventario, pagos, fechas bloqueadas, personal y equipos |
+|---|---|---|
+| Dónde se guarda | `events.sent_as`, `idempotency_key` e `idempotency_key_at` (y en `unsent_changes` si la cuenta se va) | `creation_attempts`, hasta conocer el resultado |
+| Quién reenvía | `UnsentChangesUploader`, también tras reiniciar la app | La persona, al guardar otra vez. No se crean sin conexión |
+| Código | `EventRepository` | `RecordCreator` |
+
+| Caso | Qué pasa |
+|------|----------|
+| Se edita después de un envío de resultado desconocido | Se reenvían los datos originales con su clave y luego la edición como `PUT`. Si el servidor rechaza los originales, no creó nada: se crea con los datos editados |
+| `201` con `Idempotency-Replayed: true` | Éxito. Se lee el registro actual, porque esa respuesta puede ser antigua. Si ya se borró, se crea de nuevo con otra clave |
+| `5xx`, `401`, `403` o `429` en un reenvío | No dice nada del intento anterior: se conserva la clave |
+| Se cierra sesión | Los eventos se apartan con su clave; `creation_attempts` se vacía |
+
+**Qué cuenta como el mismo registro:** los formularios de pantalla completa usan un id por formulario. Los pagos, el cliente rápido y las fechas bloqueadas se guardan desde diálogos que se cierran antes de la respuesta, así que solo cuenta como reintento uno con datos idénticos. Si se cambia el importe, es otro pago: sobrescribir el anterior podría borrar un pago real.
+
+### Comparación por contenido
+
+`looksLike` (`UnkeyedCreationMatch.kt`) busca en el servidor un evento igual al enviado. Puede confundir dos eventos iguales, así que solo se usa cuando la clave no basta:
+
+- Eventos que una versión anterior dejó en la cola. Se buscan una vez y, si no aparecen, reciben una clave.
+- Claves de más de 30 días, que el servidor ya pudo olvidar.
+
+La primera parte se puede quitar cuando nadie actualice desde la 1.6.2 o anterior.
+
+> [!warning] Publicar primero el backend
+> Un servidor sin soporte ignora la clave. La app funciona igual, pero un evento cuya respuesta se pierde se duplicaría. Por eso el cliente HTTP sigue sin repetir por su cuenta la creación de eventos.
 
 ---
 
@@ -129,6 +163,7 @@ Post-sync, los datos se indexan para búsqueda rápida en el dispositivo:
 | Archivo | Ubicación |
 |---------|-----------|
 | `UnsentChangesUploader.kt`, `UnsentChangesStore.kt` | `core/data/unsent/` |
+| `RecordCreator.kt`, `IdempotencyKey.kt` | `core/data/creation/` |
 | `SyncWorker.kt` | `app/worker/` |
 | `SyncWorkManagerInitializer.kt` | `app/` |
 

@@ -1,6 +1,7 @@
 package com.creapolis.solennix.core.data
 
 import com.creapolis.solennix.core.database.dao.ClientDao
+import com.creapolis.solennix.core.database.dao.CreationAttemptDao
 import com.creapolis.solennix.core.database.dao.EventDao
 import com.creapolis.solennix.core.database.dao.EventItemDao
 import com.creapolis.solennix.core.database.dao.InventoryDao
@@ -18,8 +19,8 @@ import org.junit.jupiter.api.Test
  *
  * `clearAll` is the logout purge: it wipes every cached Room table so the
  * next tenant logging in on the same device cannot read the previous user's
- * data. It must touch all 7 DAOs (events, clients, products, inventory,
- * payments, event items, staff) and call each delete method exactly once.
+ * data. It must touch all 8 DAOs (events, clients, products, inventory,
+ * payments, event items, staff, creation attempts) and call each delete method exactly once.
  * A missed table is a cross-tenant data leak.
  */
 class LocalCacheManagerTest {
@@ -33,6 +34,7 @@ class LocalCacheManagerTest {
     private val paymentDao = mockk<PaymentDao>(relaxed = true)
     private val eventItemDao = mockk<EventItemDao>(relaxed = true)
     private val staffDao = mockk<StaffDao>(relaxed = true)
+    private val creationAttemptDao = mockk<CreationAttemptDao>(relaxed = true)
 
     @BeforeEach
     fun setUp() {
@@ -43,7 +45,8 @@ class LocalCacheManagerTest {
             inventoryDao = inventoryDao,
             paymentDao = paymentDao,
             eventItemDao = eventItemDao,
-            staffDao = staffDao
+            staffDao = staffDao,
+            creationAttemptDao = creationAttemptDao
         )
     }
 
@@ -58,6 +61,7 @@ class LocalCacheManagerTest {
         coVerify(exactly = 1) { clientDao.deleteAll() }
         coVerify(exactly = 1) { productDao.deleteAll() }
         coVerify(exactly = 1) { inventoryDao.deleteAll() }
+        coVerify(exactly = 1) { creationAttemptDao.deleteAll() }
     }
 
     @Test

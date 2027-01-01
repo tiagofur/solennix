@@ -18,5 +18,8 @@ data class UnsentChange(
     /** The event, client or staff member as JSON. */
     val payload: String,
     /** See [CachedEvent.sentAs]. */
-    @ColumnInfo(name = "sent_as") val sentAs: String? = null
+    @ColumnInfo(name = "sent_as") val sentAs: String? = null,
+    /** See [CachedEvent.idempotencyKey]. */
+    @ColumnInfo(name = "idempotency_key") val idempotencyKey: String? = null,
+    @ColumnInfo(name = "idempotency_key_at") val idempotencyKeyAt: Long? = null
 )

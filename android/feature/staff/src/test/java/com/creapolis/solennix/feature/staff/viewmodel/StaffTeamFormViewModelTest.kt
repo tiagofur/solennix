@@ -1,5 +1,6 @@
 package com.creapolis.solennix.feature.staff.viewmodel
 
+import java.io.IOException
 import androidx.lifecycle.SavedStateHandle
 import com.creapolis.solennix.core.data.repository.StaffRepository
 import com.creapolis.solennix.core.data.repository.StaffTeamRepository
@@ -108,5 +109,21 @@ class StaffTeamFormViewModelTest {
             )
         }
         assertTrue(viewModel.saveSuccess)
+    }
+
+    @Test
+    fun `saving again after a failure is the same record`() = runTest {
+        val teamRepository = mockk<StaffTeamRepository>()
+        val sent = mutableListOf<StaffTeam>()
+        coEvery { teamRepository.createTeam(capture(sent)) } throws IOException("lost")
+        val viewModel = StaffTeamFormViewModel(teamRepository, mockk(relaxed = true), SavedStateHandle())
+        viewModel.name = "Meseros"
+        viewModel.addMember(com.creapolis.solennix.core.model.Staff(id = "s1", name = "Ana"))
+
+        repeat(2) { viewModel.saveTeam(); advanceUntilIdle() }
+
+        assertEquals(2, sent.size)
+        assertEquals(1, sent.map { it.id }.toSet().size)
+        assertTrue(sent.first().id.isNotBlank())
     }
 }

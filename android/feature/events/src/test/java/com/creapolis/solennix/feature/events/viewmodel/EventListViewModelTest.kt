@@ -104,7 +104,7 @@ class EventListViewModelTest {
         )
 
         val vm = EventListViewModel(
-            appContext, eventRepository, clientRepository, apiService, logger,
+            appContext, eventRepository, clientRepository, apiService, mockk(relaxed = true), logger,
             widgetSyncTrigger, planLimitsManager, authManager, PendingDeletes()
         )
         advanceUntilIdle()
@@ -122,7 +122,7 @@ class EventListViewModelTest {
         )
 
         val vm = EventListViewModel(
-            appContext, eventRepository, clientRepository, apiService, logger,
+            appContext, eventRepository, clientRepository, apiService, mockk(relaxed = true), logger,
             widgetSyncTrigger, planLimitsManager, authManager, PendingDeletes()
         )
         advanceUntilIdle()
@@ -136,7 +136,7 @@ class EventListViewModelTest {
         coEvery { planLimitsManager.canCreateEvent(Plan.BASIC) } returns LimitCheckResult.Allowed
 
         val vm = EventListViewModel(
-            appContext, eventRepository, clientRepository, apiService, logger,
+            appContext, eventRepository, clientRepository, apiService, mockk(relaxed = true), logger,
             widgetSyncTrigger, planLimitsManager, authManager, PendingDeletes()
         )
         advanceUntilIdle()
@@ -154,7 +154,7 @@ class EventListViewModelTest {
         )
 
         val vm = EventListViewModel(
-            appContext, eventRepository, clientRepository, apiService, logger,
+            appContext, eventRepository, clientRepository, apiService, mockk(relaxed = true), logger,
             widgetSyncTrigger, planLimitsManager, authManager, PendingDeletes()
         )
         advanceUntilIdle()
@@ -211,7 +211,7 @@ class EventListViewModelTest {
             )
         )
         val vm = EventListViewModel(
-            appContext, eventRepository, clientRepository, apiService, logger,
+            appContext, eventRepository, clientRepository, apiService, mockk(relaxed = true), logger,
             widgetSyncTrigger, planLimitsManager, authManager, PendingDeletes()
         )
         backgroundScope.launch { vm.uiState.collect {} }
@@ -242,7 +242,7 @@ class EventListViewModelTest {
         val snackbar = mockk<SnackbarHostState>()
         coEvery { snackbar.showSnackbar(any(), any(), any(), any()) } coAnswers { awaitCancellation() }
         val vm = EventListViewModel(
-            appContext, eventRepository, clientRepository, apiService, logger,
+            appContext, eventRepository, clientRepository, apiService, mockk(relaxed = true), logger,
             widgetSyncTrigger, planLimitsManager, authManager, pendingDeletes
         )
         val collector = backgroundScope.launch { vm.uiState.collect { } }

@@ -7,6 +7,7 @@ import io.ktor.client.plugins.*
 import io.ktor.client.request.*
 import io.ktor.client.request.forms.*
 import io.ktor.http.*
+import io.ktor.http.content.TextContent
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.io.IOException
@@ -71,6 +72,23 @@ sealed class SolennixException(message: String, cause: Throwable? = null) : Exce
     ) : SolennixException(message)
     class Unknown(message: String, cause: Throwable? = null) : SolennixException(message, cause)
 }
+
+/** The server may have done what was asked: the answer was lost, or it failed along the way. */
+val SolennixException.isResultUnknown: Boolean
+    get() = this is SolennixException.Network || this is SolennixException.Unknown ||
+        (this is SolennixException.Server && code >= 500)
+
+/**
+ * The server examined a creation and did not accept its data, so neither this request nor an
+ * earlier one with the same key created anything. Other refusals (session, rate limit, a key
+ * used with other data) come before that and say nothing about earlier ones.
+ */
+val SolennixException.isDataRefused: Boolean
+    get() = this is SolennixException.PlanLimitExceeded || this is SolennixException.CompletionBlocked ||
+        (this is SolennixException.Server && code in 400..499 && code !in setOf(403, 408, 422))
+
+/** [isRepeated]: an earlier request had created the record, and this is what was answered then. */
+data class Created<T>(val record: T, val isRepeated: Boolean)
 
 @Singleton
 class ApiService @Inject constructor(
@@ -154,6 +172,23 @@ class ApiService @Inject constructor(
         client.httpClient.post(endpoint) {
             setBody(body)
         }.body(type)
+    }
+
+    /**
+     * Creates a record. Repeating it with the same [idempotencyKey] and [body] never creates
+     * another one. Store both before calling.
+     */
+    suspend fun <T> create(
+        endpoint: String,
+        body: String,
+        idempotencyKey: String,
+        type: io.ktor.util.reflect.TypeInfo
+    ): Created<T> = wrapError {
+        val response = client.httpClient.post(endpoint) {
+            header("X-Idempotency-Key", idempotencyKey)
+            setBody(TextContent(body, ContentType.Application.Json))
+        }
+        Created(response.body(type), response.headers["Idempotency-Replayed"] == "true")
     }
 
     suspend fun <T> put(
@@ -242,6 +277,12 @@ suspend inline fun <reified T> ApiService.post(
     endpoint: String,
     body: Any
 ): T = post(endpoint, body, io.ktor.util.reflect.typeInfo<T>())
+
+suspend inline fun <reified T> ApiService.create(
+    endpoint: String,
+    body: String,
+    idempotencyKey: String
+): Created<T> = create(endpoint, body, idempotencyKey, io.ktor.util.reflect.typeInfo<T>())
 
 suspend inline fun <reified T> ApiService.put(
     endpoint: String,

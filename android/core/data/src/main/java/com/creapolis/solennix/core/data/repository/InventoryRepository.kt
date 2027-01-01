@@ -1,5 +1,7 @@
 package com.creapolis.solennix.core.data.repository
 
+import com.creapolis.solennix.core.data.creation.RecordCreator
+import com.creapolis.solennix.core.data.creation.create
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -12,7 +14,6 @@ import com.creapolis.solennix.core.model.PaginatedResponse
 import com.creapolis.solennix.core.network.ApiService
 import com.creapolis.solennix.core.network.SolennixException
 import com.creapolis.solennix.core.network.get
-import com.creapolis.solennix.core.network.post
 import com.creapolis.solennix.core.network.put
 import com.creapolis.solennix.core.network.Endpoints
 import io.ktor.util.reflect.typeInfo
@@ -48,7 +49,8 @@ interface InventoryRepository {
 @Singleton
 class OfflineFirstInventoryRepository @Inject constructor(
     private val inventoryDao: InventoryDao,
-    private val apiService: ApiService
+    private val apiService: ApiService,
+    private val recordCreator: RecordCreator
 ) : InventoryRepository {
 
     override fun getInventoryItems(): Flow<List<InventoryItem>> =
@@ -78,7 +80,11 @@ class OfflineFirstInventoryRepository @Inject constructor(
     }
 
     override suspend fun createInventoryItem(item: InventoryItem): InventoryItem {
-        val networkItem: InventoryItem = apiService.post(Endpoints.INVENTORY, item)
+        val networkItem: InventoryItem = recordCreator.create(
+            Endpoints.INVENTORY, item.id.ifBlank { null }, item.copy(id = ""),
+            find = { apiService.getIfPresent(Endpoints.inventoryItem(it.id)) },
+            edit = { updateInventoryItem(item.copy(id = it.id)) }
+        )
         inventoryDao.insertInventoryItems(listOf(networkItem.asEntity()))
         return networkItem
     }

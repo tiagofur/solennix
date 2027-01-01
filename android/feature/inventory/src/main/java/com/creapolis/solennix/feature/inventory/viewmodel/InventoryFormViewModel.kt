@@ -31,6 +31,9 @@ class InventoryFormViewModel @Inject constructor(
 
     private val itemId: String? = savedStateHandle["itemId"]
 
+    /** The same in every attempt to save this form, so a repeated one does not create another record. */
+    private val newItemId = UUID.randomUUID().toString()
+
     private val originalState = mutableStateOf<InventoryItem?>(null)
 
     var ingredientName by mutableStateOf("")
@@ -143,7 +146,7 @@ class InventoryFormViewModel @Inject constructor(
             errorMessage = null
             try {
                 val item = InventoryItem(
-                    id = itemId ?: UUID.randomUUID().toString(),
+                    id = itemId ?: newItemId,
                     userId = "", // Managed by backend
                     ingredientName = ingredientName,
                     currentStock = DecimalInput.parse(currentStock) ?: return@launch,
