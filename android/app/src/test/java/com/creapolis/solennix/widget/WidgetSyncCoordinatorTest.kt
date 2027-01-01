@@ -2,6 +2,7 @@ package com.creapolis.solennix.widget
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.creapolis.solennix.core.model.User
 import com.creapolis.solennix.core.network.AuthManager
 import io.mockk.every
 import io.mockk.mockk
@@ -65,7 +66,7 @@ class WidgetSyncCoordinatorTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val updater = RecordingWidgetUpdater()
         val coordinator = WidgetSyncCoordinator(updater, authManager, mockContext, dispatcher)
-        authManager.storeTokens("access-test", "refresh-test")
+        authManager.startSession("access-test", "refresh-test", User(id = "u1", email = "u1@test.dev", name = "Ana"))
         coordinator.refreshAll()
         advanceUntilIdle()
         assertTrue(updater.updateAllCalled, "updateAll must be called when authenticated")
@@ -88,7 +89,7 @@ class WidgetSyncCoordinatorTest {
             override suspend fun updateAll() { throw RuntimeException("Glance exploded") }
         }
         val coordinator = WidgetSyncCoordinator(failingUpdater, authManager, mockContext, dispatcher)
-        authManager.storeTokens("access-test", "refresh-test")
+        authManager.startSession("access-test", "refresh-test", User(id = "u1", email = "u1@test.dev", name = "Ana"))
         // Must not propagate the exception
         coordinator.refreshAll()
         advanceUntilIdle()
