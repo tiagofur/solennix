@@ -263,6 +263,7 @@ class AuthViewModel @Inject constructor(
             errorMessage = null
             try {
                 runCatchingApi { authManager.acceptTeamInvite(token = token, password = teamInvitePassword) }
+                forgetSignInForms()
                 teamInviteSuccess = true
                 _loginSuccess.tryEmit(Unit)
             } catch (e: ApiError) {
@@ -332,10 +333,17 @@ class AuthViewModel @Inject constructor(
 
     private suspend fun openSession(response: AuthResponse) = runCatchingApi {
         authManager.startSession(response.accessToken, response.refreshToken, response.user)
-        // This ViewModel outlives the session: after signing out, the forms show what it holds.
+        forgetSignInForms()
+    }
+
+    /** This ViewModel outlives the session: after signing out, the forms show what it holds. */
+    private fun forgetSignInForms() {
         loginPassword = ""
         registerPassword = ""
         registerConfirmPassword = ""
+        teamInvitePassword = ""
+        teamInviteConfirmPassword = ""
+        verificationNotice = null
     }
 
     fun loginWithGoogle(idToken: String, fullName: String?) {

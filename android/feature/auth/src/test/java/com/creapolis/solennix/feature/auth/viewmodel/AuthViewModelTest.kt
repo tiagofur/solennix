@@ -159,6 +159,59 @@ class AuthViewModelTest {
     }
 
     @Test
+    fun `google sign-in clears the notice and password of an earlier attempt`() = runTest(dispatcher) {
+        val fixture = createFixture()
+        coEvery {
+            fixture.apiService.post<AuthResponse>(eq(Endpoints.LOGIN), any(), any())
+        } throws SolennixException.Server(403, "Verify your email first")
+        coEvery {
+            fixture.apiService.post<AuthResponse>(eq(Endpoints.GOOGLE_AUTH), any(), any())
+        } returns fakeAuthResponse
+
+        fixture.viewModel.login()
+        advanceUntilIdle()
+        fixture.viewModel.loginWithGoogle("id-token", null)
+        advanceUntilIdle()
+
+        assertNull(fixture.viewModel.verificationNotice)
+        assertEquals("", fixture.viewModel.loginPassword)
+    }
+
+    @Test
+    fun `accepting a team invite forgets its password`() = runTest(dispatcher) {
+        val fixture = createFixture()
+        fixture.viewModel.teamInvitePassword = "Secret123!"
+        fixture.viewModel.teamInviteConfirmPassword = "Secret123!"
+
+        fixture.viewModel.acceptTeamInvite("invite-token")
+        advanceUntilIdle()
+
+        assertTrue(fixture.viewModel.teamInviteSuccess)
+        assertEquals("", fixture.viewModel.teamInvitePassword)
+        assertEquals("", fixture.viewModel.teamInviteConfirmPassword)
+    }
+
+    @Test
+    fun `login keeps the message of each error the api service throws`() = runTest(dispatcher) {
+        listOf(
+            SolennixException.Network("offline", java.io.IOException()) to R.string.auth_error_network,
+            SolennixException.RateLimited(null, "slow down") to R.string.auth_error_rate_limited,
+            SolennixException.AccountBlocked("blocked") to R.string.auth_error_account_blocked
+        ).forEach { (thrown, message) ->
+            val fixture = createFixture()
+            coEvery {
+                fixture.apiService.post<AuthResponse>(eq(Endpoints.LOGIN), any(), any())
+            } throws thrown
+
+            fixture.viewModel.login()
+            advanceUntilIdle()
+
+            assertEquals("res:$message", fixture.viewModel.errorMessage, "$thrown")
+            assertNull(fixture.viewModel.verificationNotice)
+        }
+    }
+
+    @Test
     fun `a failed login keeps the password so it can be corrected`() = runTest(dispatcher) {
         val fixture = createFixture()
         coEvery {
