@@ -29,9 +29,15 @@ import java.util.concurrent.CopyOnWriteArrayList
 /** What happens to an account's local data when its session ends. No request leaves this computer. */
 class SignOutCleanupTest {
 
-    private val saved = ConcurrentHashMap<String, Any>()
+    /** Runs right after a cleanup is recorded as done, before the next session opens. */
+    private var onCleanupRecorded: () -> Unit = {}
+    private val saved = object : ConcurrentHashMap<String, Any>() {
+        override fun remove(key: String): Any? =
+            super.remove(key).also { if (key == "local_data_owner") onCleanupRecorded() }
+    }
     private val log = CopyOnWriteArrayList<String>()
     private var onClear: suspend () -> Unit = {}
+    private var onHide: () -> Unit = {}
     private val data = object : LocalAccountData {
         override suspend fun clear() {
             currentCoroutineContext().ensureActive() // Like Room, which does nothing once cancelled.
@@ -40,6 +46,7 @@ class SignOutCleanupTest {
         }
 
         override suspend fun hide() {
+            onHide()
             log += "hide"
         }
     }
@@ -205,6 +212,38 @@ class SignOutCleanupTest {
         authManager.signIn("b")
 
         assertEquals(listOf("clear"), log)
+    }
+
+    @Test
+    fun `hiding an expired session that failed is retried when the app starts again`() = test {
+        openFirstSession("a")
+        val failed = CompletableDeferred<Unit>()
+        onHide = { failed.complete(Unit); error("launcher") }
+        authManager.clearTokens()
+        failed.await()
+
+        onHide = {}
+        newProcess().restoreSession()
+        waitUntil { log.isNotEmpty() }
+
+        assertEquals(listOf("hide"), log)
+    }
+
+    @Test
+    fun `a sign-out that ends while another account signs in does not mark its data for deletion`() = test {
+        openFirstSession("a")
+        authManager.clearTokens()
+        waitUntil { log.isNotEmpty() }
+        // What a late sign-out of "a" saves when it finds no session open.
+        onCleanupRecorded = { saved["local_data_cleanup_pending"] = true }
+        authManager.signIn("b")
+        onCleanupRecorded = {}
+        log.clear()
+
+        authManager.clearTokens()
+        waitUntil { log.isNotEmpty() }
+
+        assertEquals(listOf("hide"), log)
     }
 
     @Test
