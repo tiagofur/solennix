@@ -120,18 +120,24 @@ func (r *PaymentRepo) Create(ctx context.Context, p *models.Payment) error {
 	query := `INSERT INTO payments (event_id, user_id, amount, payment_date, payment_method, notes)
 		VALUES ($1, $2, $3, $4, $5, $6)
 		RETURNING id, created_at`
-	return r.pool.QueryRow(ctx, query,
-		p.EventID, p.UserID, p.Amount, p.PaymentDate, p.PaymentMethod, p.Notes,
-	).Scan(&p.ID, &p.CreatedAt)
+	return insertRecord(ctx, r.pool, p, func(db rowQuerier) error {
+		return db.QueryRow(ctx, query,
+			p.EventID, p.UserID, p.Amount, p.PaymentDate, p.PaymentMethod, p.Notes,
+		).Scan(&p.ID, &p.CreatedAt)
+	})
 }
 
 func (r *PaymentRepo) CreateTx(ctx context.Context, tx pgx.Tx, p *models.Payment) error {
 	query := `INSERT INTO payments (event_id, user_id, amount, payment_date, payment_method, notes)
 		VALUES ($1, $2, $3, $4, $5, $6)
 		RETURNING id, created_at`
-	return tx.QueryRow(ctx, query,
+	err := tx.QueryRow(ctx, query,
 		p.EventID, p.UserID, p.Amount, p.PaymentDate, p.PaymentMethod, p.Notes,
 	).Scan(&p.ID, &p.CreatedAt)
+	if err != nil {
+		return err
+	}
+	return SaveIdempotentResultTx(ctx, tx, p)
 }
 
 func (r *PaymentRepo) Update(ctx context.Context, userID uuid.UUID, p *models.Payment) error {

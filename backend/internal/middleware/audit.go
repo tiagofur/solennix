@@ -38,6 +38,11 @@ func Audit(logger AuditLogger) func(http.Handler) http.Handler {
 				return
 			}
 
+			// A repeated request did not change anything; the original was logged.
+			if sw.Header().Get(idempotencyReplayedHeader) != "" {
+				return
+			}
+
 			// Extract user ID (may not exist for public routes)
 			userID := GetUserID(r.Context())
 			if userID == uuid.Nil {

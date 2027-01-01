@@ -147,9 +147,11 @@ func (r *ClientRepo) Create(ctx context.Context, c *models.Client) error {
 	query := `INSERT INTO clients (user_id, name, phone, email, address, city, notes, photo_url)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		RETURNING id, total_events, total_spent, created_at, updated_at`
-	return r.pool.QueryRow(ctx, query,
-		c.UserID, c.Name, c.Phone, c.Email, c.Address, c.City, c.Notes, c.PhotoURL,
-	).Scan(&c.ID, &c.TotalEvents, &c.TotalSpent, &c.CreatedAt, &c.UpdatedAt)
+	return insertRecord(ctx, r.pool, c, func(db rowQuerier) error {
+		return db.QueryRow(ctx, query,
+			c.UserID, c.Name, c.Phone, c.Email, c.Address, c.City, c.Notes, c.PhotoURL,
+		).Scan(&c.ID, &c.TotalEvents, &c.TotalSpent, &c.CreatedAt, &c.UpdatedAt)
+	})
 }
 
 func (r *ClientRepo) Update(ctx context.Context, c *models.Client) error {

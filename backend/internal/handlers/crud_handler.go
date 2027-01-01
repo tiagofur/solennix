@@ -207,13 +207,16 @@ func (h *CRUDHandler) CreateClient(w http.ResponseWriter, r *http.Request) {
 		countSQL := planlimit.ClientCountSQL
 		err := withPlanLimit(r.Context(), h.pool, userID, planlimit.ResourceClients, limit, countSQL,
 			func(ctx context.Context, tx pgx.Tx) error {
-				return tx.QueryRow(ctx,
+				if err := tx.QueryRow(ctx,
 					`INSERT INTO clients (user_id, name, phone, email, address, city, notes, photo_url)
 					VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 					RETURNING id, total_events, total_spent, created_at, updated_at`,
 					client.UserID, client.Name, client.Phone, client.Email,
 					client.Address, client.City, client.Notes, client.PhotoURL,
-				).Scan(&client.ID, &client.TotalEvents, &client.TotalSpent, &client.CreatedAt, &client.UpdatedAt)
+				).Scan(&client.ID, &client.TotalEvents, &client.TotalSpent, &client.CreatedAt, &client.UpdatedAt); err != nil {
+					return err
+				}
+				return repository.SaveIdempotentResultTx(ctx, tx, &client)
 			},
 		)
 		if err == errPoolNil {
@@ -916,7 +919,7 @@ func (h *CRUDHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 		countSQL := planlimit.EventCountSQL
 		err := withPlanLimit(r.Context(), h.pool, userID, planlimit.ResourceEvents, limit, countSQL,
 			func(ctx context.Context, tx pgx.Tx) error {
-				return tx.QueryRow(ctx,
+				if err := tx.QueryRow(ctx,
 					`INSERT INTO events (user_id, client_id, event_date, start_time, end_time,
 					service_type, num_people, status, discount, discount_type, requires_invoice,
 					tax_rate, tax_amount, total_amount, location, city,
@@ -927,7 +930,10 @@ func (h *CRUDHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 					event.ServiceType, event.NumPeople, event.Status, event.Discount, event.DiscountType, event.RequiresInvoice,
 					event.TaxRate, event.TaxAmount, event.TotalAmount, event.Location, event.City,
 					event.DepositPercent, event.CancellationDays, event.RefundPercent, event.Notes, event.Photos, event.Currency,
-				).Scan(&event.ID, &event.CreatedAt, &event.UpdatedAt)
+				).Scan(&event.ID, &event.CreatedAt, &event.UpdatedAt); err != nil {
+					return err
+				}
+				return repository.SaveIdempotentResultTx(ctx, tx, &event)
 			},
 		)
 		if err == errPoolNil {
@@ -959,8 +965,11 @@ func (h *CRUDHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Update client stats
-	if err := h.eventRepo.UpdateClientStats(r.Context(), event.ClientID); err != nil {
+	// Update client stats, even if the client disconnected: when it sends the
+	// request again it gets the stored answer and this line does not run.
+	statsCtx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 10*time.Second)
+	defer cancel()
+	if err := h.eventRepo.UpdateClientStats(statsCtx, event.ClientID); err != nil {
 		slog.Warn("Failed to update client stats", "client_id", event.ClientID, "error", err)
 	}
 	writeJSON(w, http.StatusCreated, event)
@@ -2129,13 +2138,16 @@ func (h *CRUDHandler) CreateProduct(w http.ResponseWriter, r *http.Request) {
 				if pCount+invCount >= catalogLimit {
 					return ErrPlanLimitReached
 				}
-				return tx.QueryRow(ctx,
+				if err := tx.QueryRow(ctx,
 					`INSERT INTO products (user_id, name, category, base_price, recipe, image_url, is_active, staff_team_id)
 					VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 					RETURNING id, created_at, updated_at`,
 					product.UserID, product.Name, product.Category, product.BasePrice,
 					product.Recipe, product.ImageURL, product.IsActive, product.StaffTeamID,
-				).Scan(&product.ID, &product.CreatedAt, &product.UpdatedAt)
+				).Scan(&product.ID, &product.CreatedAt, &product.UpdatedAt); err != nil {
+					return err
+				}
+				return repository.SaveIdempotentResultTx(ctx, tx, &product)
 			},
 		)
 		if err == errPoolNil {
@@ -2469,13 +2481,16 @@ func (h *CRUDHandler) CreateInventoryItem(w http.ResponseWriter, r *http.Request
 				if pCount+invCount >= catalogLimit {
 					return ErrPlanLimitReached
 				}
-				return tx.QueryRow(ctx,
+				if err := tx.QueryRow(ctx,
 					`INSERT INTO inventory (user_id, ingredient_name, current_stock, minimum_stock, unit, unit_cost, type)
 					VALUES ($1, $2, $3, $4, $5, $6, $7)
 					RETURNING id, last_updated`,
 					item.UserID, item.IngredientName, item.CurrentStock,
 					item.MinimumStock, item.Unit, item.UnitCost, item.Type,
-				).Scan(&item.ID, &item.LastUpdated)
+				).Scan(&item.ID, &item.LastUpdated); err != nil {
+					return err
+				}
+				return repository.SaveIdempotentResultTx(ctx, tx, &item)
 			},
 		)
 		if err == errPoolNil {

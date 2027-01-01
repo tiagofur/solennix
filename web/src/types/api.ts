@@ -4766,10 +4766,35 @@ export interface components {
             reason: string;
         };
     };
-    responses: never;
-    parameters: never;
+    responses: {
+        /** @description The X-Idempotency-Key could not be checked. Keep the request and send it again with the same key. */
+        IdempotencyUnavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description The X-Idempotency-Key was already used to create a record with a different body or on another endpoint. Nothing was created. */
+        IdempotencyKeyReused: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+    };
+    parameters: {
+        /** @description Identifies one create, so that sending it again does not create a second record. Use a new random value (a UUID) for each record and repeat it, with the same body, every time that create is sent again. Keys belong to the account and are kept for at least 30 days. A repeated request returns the original status and body, even if the record was changed or deleted later. The order of JSON fields does not matter. A failed request does not use up its key. A key that is too long or has spaces or non-ASCII characters is refused with 400. A 503 means the key could not be checked; send the request again with the same key. Without this header every request creates a record. */
+        IdempotencyKey: string;
+    };
     requestBodies: never;
-    headers: never;
+    headers: {
+        /** @description "true" when this is the stored answer of an earlier request with the same key. Absent when the record was created now. */
+        IdempotencyReplayed: "true";
+    };
     pathItems: never;
 }
 export type $defs = Record<string, never>;
@@ -5510,7 +5535,10 @@ export interface operations {
     createEvent: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Identifies one create, so that sending it again does not create a second record. Use a new random value (a UUID) for each record and repeat it, with the same body, every time that create is sent again. Keys belong to the account and are kept for at least 30 days. A repeated request returns the original status and body, even if the record was changed or deleted later. The order of JSON fields does not matter. A failed request does not use up its key. A key that is too long or has spaces or non-ASCII characters is refused with 400. A 503 means the key could not be checked; send the request again with the same key. Without this header every request creates a record. */
+                "X-Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -5523,6 +5551,7 @@ export interface operations {
             /** @description Event created */
             201: {
                 headers: {
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5545,7 +5574,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Unprocessable entity */
+            /** @description Unprocessable entity (the X-Idempotency-Key was already used with different data) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -5554,6 +5583,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            503: components["responses"]["IdempotencyUnavailable"];
         };
     };
     getEvent: {
@@ -6490,7 +6520,10 @@ export interface operations {
     createClient: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Identifies one create, so that sending it again does not create a second record. Use a new random value (a UUID) for each record and repeat it, with the same body, every time that create is sent again. Keys belong to the account and are kept for at least 30 days. A repeated request returns the original status and body, even if the record was changed or deleted later. The order of JSON fields does not matter. A failed request does not use up its key. A key that is too long or has spaces or non-ASCII characters is refused with 400. A 503 means the key could not be checked; send the request again with the same key. Without this header every request creates a record. */
+                "X-Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -6503,6 +6536,7 @@ export interface operations {
             /** @description Client created */
             201: {
                 headers: {
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6523,6 +6557,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            422: components["responses"]["IdempotencyKeyReused"];
+            503: components["responses"]["IdempotencyUnavailable"];
         };
     };
     getClient: {
@@ -6670,7 +6706,10 @@ export interface operations {
     createProduct: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Identifies one create, so that sending it again does not create a second record. Use a new random value (a UUID) for each record and repeat it, with the same body, every time that create is sent again. Keys belong to the account and are kept for at least 30 days. A repeated request returns the original status and body, even if the record was changed or deleted later. The order of JSON fields does not matter. A failed request does not use up its key. A key that is too long or has spaces or non-ASCII characters is refused with 400. A 503 means the key could not be checked; send the request again with the same key. Without this header every request creates a record. */
+                "X-Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -6683,6 +6722,7 @@ export interface operations {
             /** @description Product created */
             201: {
                 headers: {
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -6703,6 +6743,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            422: components["responses"]["IdempotencyKeyReused"];
+            503: components["responses"]["IdempotencyUnavailable"];
         };
     };
     getProduct: {
@@ -6971,7 +7013,10 @@ export interface operations {
     createInventory: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Identifies one create, so that sending it again does not create a second record. Use a new random value (a UUID) for each record and repeat it, with the same body, every time that create is sent again. Keys belong to the account and are kept for at least 30 days. A repeated request returns the original status and body, even if the record was changed or deleted later. The order of JSON fields does not matter. A failed request does not use up its key. A key that is too long or has spaces or non-ASCII characters is refused with 400. A 503 means the key could not be checked; send the request again with the same key. Without this header every request creates a record. */
+                "X-Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -6984,11 +7029,19 @@ export interface operations {
             /** @description Inventory item created */
             201: {
                 headers: {
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["InventoryItem"];
                 };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthorized */
             401: {
@@ -6997,6 +7050,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            422: components["responses"]["IdempotencyKeyReused"];
+            503: components["responses"]["IdempotencyUnavailable"];
         };
     };
     getInventoryItem: {
@@ -7154,7 +7209,10 @@ export interface operations {
     createPayment: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Identifies one create, so that sending it again does not create a second record. Use a new random value (a UUID) for each record and repeat it, with the same body, every time that create is sent again. Keys belong to the account and are kept for at least 30 days. A repeated request returns the original status and body, even if the record was changed or deleted later. The order of JSON fields does not matter. A failed request does not use up its key. A key that is too long or has spaces or non-ASCII characters is refused with 400. A 503 means the key could not be checked; send the request again with the same key. Without this header every request creates a record. */
+                "X-Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -7167,6 +7225,7 @@ export interface operations {
             /** @description Payment created */
             201: {
                 headers: {
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7187,6 +7246,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            422: components["responses"]["IdempotencyKeyReused"];
+            503: components["responses"]["IdempotencyUnavailable"];
         };
     };
     getPayment: {
@@ -7347,7 +7408,10 @@ export interface operations {
     createUnavailableDate: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Identifies one create, so that sending it again does not create a second record. Use a new random value (a UUID) for each record and repeat it, with the same body, every time that create is sent again. Keys belong to the account and are kept for at least 30 days. A repeated request returns the original status and body, even if the record was changed or deleted later. The order of JSON fields does not matter. A failed request does not use up its key. A key that is too long or has spaces or non-ASCII characters is refused with 400. A 503 means the key could not be checked; send the request again with the same key. Without this header every request creates a record. */
+                "X-Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -7360,6 +7424,7 @@ export interface operations {
             /** @description Unavailable date created */
             201: {
                 headers: {
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -7382,6 +7447,8 @@ export interface operations {
                 };
                 content?: never;
             };
+            422: components["responses"]["IdempotencyKeyReused"];
+            503: components["responses"]["IdempotencyUnavailable"];
         };
     };
     deleteUnavailableDate: {
@@ -9085,7 +9152,10 @@ export interface operations {
     createStaffTeam: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Identifies one create, so that sending it again does not create a second record. Use a new random value (a UUID) for each record and repeat it, with the same body, every time that create is sent again. Keys belong to the account and are kept for at least 30 days. A repeated request returns the original status and body, even if the record was changed or deleted later. The order of JSON fields does not matter. A failed request does not use up its key. A key that is too long or has spaces or non-ASCII characters is refused with 400. A 503 means the key could not be checked; send the request again with the same key. Without this header every request creates a record. */
+                "X-Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -9098,6 +9168,7 @@ export interface operations {
             /** @description Staff team created */
             201: {
                 headers: {
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -9120,6 +9191,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            422: components["responses"]["IdempotencyKeyReused"];
             /** @description Failed to create team */
             500: {
                 headers: {
@@ -9129,6 +9201,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            503: components["responses"]["IdempotencyUnavailable"];
         };
     };
     getStaffTeam: {
@@ -10707,7 +10780,10 @@ export interface operations {
     createStaff: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Identifies one create, so that sending it again does not create a second record. Use a new random value (a UUID) for each record and repeat it, with the same body, every time that create is sent again. Keys belong to the account and are kept for at least 30 days. A repeated request returns the original status and body, even if the record was changed or deleted later. The order of JSON fields does not matter. A failed request does not use up its key. A key that is too long or has spaces or non-ASCII characters is refused with 400. A 503 means the key could not be checked; send the request again with the same key. Without this header every request creates a record. */
+                "X-Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -10720,6 +10796,7 @@ export interface operations {
             /** @description Staff member created */
             201: {
                 headers: {
+                    "Idempotency-Replayed": components["headers"]["IdempotencyReplayed"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -10751,6 +10828,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            422: components["responses"]["IdempotencyKeyReused"];
             /** @description Failed to create staff */
             500: {
                 headers: {
@@ -10760,6 +10838,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            503: components["responses"]["IdempotencyUnavailable"];
         };
     };
     getStaff: {

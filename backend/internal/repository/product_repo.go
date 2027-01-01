@@ -129,9 +129,11 @@ func (r *ProductRepo) Create(ctx context.Context, p *models.Product) error {
 	query := `INSERT INTO products (user_id, name, category, base_price, recipe, image_url, is_active, show_on_public_profile, is_featured, staff_team_id)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 		RETURNING id, created_at, updated_at`
-	return r.pool.QueryRow(ctx, query,
-		p.UserID, p.Name, p.Category, p.BasePrice, p.Recipe, p.ImageURL, p.IsActive, p.ShowOnPublicProfile, p.IsFeatured, p.StaffTeamID,
-	).Scan(&p.ID, &p.CreatedAt, &p.UpdatedAt)
+	return insertRecord(ctx, r.pool, p, func(db rowQuerier) error {
+		return db.QueryRow(ctx, query,
+			p.UserID, p.Name, p.Category, p.BasePrice, p.Recipe, p.ImageURL, p.IsActive, p.ShowOnPublicProfile, p.IsFeatured, p.StaffTeamID,
+		).Scan(&p.ID, &p.CreatedAt, &p.UpdatedAt)
+	})
 }
 
 func (r *ProductRepo) Update(ctx context.Context, p *models.Product) error {

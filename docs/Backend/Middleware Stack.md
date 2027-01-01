@@ -48,6 +48,7 @@ graph LR
 | **Auth** | `middleware/auth.go` | JWT validation (cookie/header), blacklist check, context injection |
 | **RateLimit** | `middleware/ratelimit.go` | Fixed window counter por IP, cleanup automático |
 | **AdminOnly** | `middleware/admin.go` | Verifica role `admin` en DB |
+| **Idempotency** | `middleware/idempotency.go` | Responde las creaciones repetidas con el resultado original (`X-Idempotency-Key`) |
 
 > [!important] Orden
 El orden de los middleware es **intencional**. Recovery DEBE ser el primero para capturar panics en cualquier middleware posterior.
@@ -100,6 +101,37 @@ graph TD
 
 > [!note] Algoritmo: Fixed Window Counter
 > Simple pero funcional. No so sofisticado como sliding window o token bucket, pero suficiente para el caso de uso actual. Futuro: migrar a Redis con sliding window.
+
+## Creaciones repetidas (`X-Idempotency-Key`)
+
+Si el servidor guarda un registro pero la respuesta se pierde, la app lo vuelve a enviar. Con esta cabecera, el reenvío recibe la respuesta original y no crea nada.
+
+**Endpoints cubiertos** (solo `POST`): `/clients`, `/events`, `/products`, `/inventory`, `/payments`, `/unavailable-dates`, `/staff` y `/staff/teams`. Los demás ignoran la cabecera, incluidas las fotos de eventos, el perfil público y los enlaces de solicitudes.
+
+| Caso | Respuesta |
+|------|-----------|
+| Misma cuenta, clave y datos | `201` con el cuerpo original y `Idempotency-Replayed: true`, aunque el registro haya cambiado o se haya borrado |
+| Varias copias a la vez | Se crea un registro y todas reciben la misma respuesta |
+| El primer intento falló | La clave queda libre: se puede reintentar, también con los datos corregidos |
+| Misma clave con otros datos u otro endpoint | `422`, no crea nada |
+| Misma clave en otra cuenta | Son independientes |
+| Clave de más de 255 caracteres, con espacios o no ASCII | `400` |
+| No se puede consultar la clave | `503`, se puede reintentar |
+| Sin clave | Cada solicitud crea un registro |
+
+**Cómo funciona:** la clave y la respuesta se guardan en `idempotency_keys` en la misma transacción que el registro (`repository.SaveIdempotentResultTx`), así que nunca queda una sin la otra. La clave primaria `(user_id, key)` hace que una copia simultánea espere a la primera y se deshaga. Un reenvío no genera notificaciones ni actividad.
+
+**Conservación:** 30 días (`repository.IdempotencyKeyRetention`). Una tarea cada hora borra las más antiguas. La respuesta guardada incluye los datos del registro, también si se borra antes de ese plazo. Después del plazo, un reenvío crea el registro otra vez.
+
+**Para cubrir otro endpoint:** debe crear un solo registro y responder `201` con él. Guardar el resultado en la transacción de la creación y añadir el middleware `once` a la ruta en `router.go`.
+
+### Qué debe enviar un cliente
+
+1. Una clave aleatoria nueva (UUID) por cada registro, creada y guardada **antes** del primer envío.
+2. La misma clave y los mismos datos en cada reenvío, también después de reiniciar la app. El orden de los campos JSON no importa.
+3. Si el resultado de un envío no se conoce y la persona edita el registro, reenviar primero los datos originales y mandar la edición después como `PUT`. Con los datos editados, la misma clave da `422`.
+
+iOS crea la clave antes de enviar y la repite, con los mismos datos, en los cambios en cola. Los guarda en la cola cuando el envío falla por la red, no antes: si la app se cierra a mitad del envío, el cambio no queda en cola. Android todavía no envía la clave.
 
 ## Relaciones
 

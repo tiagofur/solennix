@@ -116,6 +116,7 @@ func main() {
 	staffRepo := repository.NewStaffRepo(pool)
 	staffTeamRepo := repository.NewStaffTeamRepo(pool)
 	userCleanupRepo := repository.NewUserCleanupRepo(pool)
+	idempotencyRepo := repository.NewIdempotencyRepo(pool)
 
 	// Set persistent token blacklist (replaces in-memory sync.Map)
 	mw.SetTokenBlacklist(revokedTokenRepo)
@@ -370,7 +371,8 @@ func main() {
 		}
 	}()
 
-	// Background job: clean expired revoked tokens and refresh token families.
+	// Background job: clean expired revoked tokens, refresh token families and
+	// idempotency keys.
 	// Runs once at startup then every hour.
 	go func() {
 		cleanup := func() {
@@ -386,6 +388,13 @@ func main() {
 				slog.Error("Failed to cleanup expired refresh token families", "error", refreshErr)
 			} else if refreshCount > 0 {
 				slog.Info("Cleaned up expired refresh token families", "count", refreshCount)
+			}
+
+			keyCount, keyErr := idempotencyRepo.DeleteExpired(context.Background())
+			if keyErr != nil {
+				slog.Error("Failed to cleanup expired idempotency keys", "error", keyErr)
+			} else if keyCount > 0 {
+				slog.Info("Cleaned up expired idempotency keys", "count", keyCount)
 			}
 		}
 		cleanup()

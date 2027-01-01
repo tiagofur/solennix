@@ -31,6 +31,52 @@ components:
         readable `csrf_token_v2` cookie. Mutating requests must send the
         `X-CSRF-Token` header matching `csrf_token_v2`. Web clients must ignore
         the `tokens` object in response bodies.
+  parameters:
+    IdempotencyKey:
+      name: X-Idempotency-Key
+      in: header
+      required: false
+      description: >-
+        Identifies one create, so that sending it again does not create a second
+        record. Use a new random value (a UUID) for each record and repeat it,
+        with the same body, every time that create is sent again. Keys belong to
+        the account and are kept for at least 30 days. A repeated request returns
+        the original status and body, even if the record was changed or deleted
+        later. The order of JSON fields does not matter. A failed request does not
+        use up its key. A key that is too long or has spaces or non-ASCII
+        characters is refused with 400. A 503 means the key could not be checked;
+        send the request again with the same key. Without this header every request
+        creates a record.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+        pattern: "^[!-~]+$"
+  headers:
+    IdempotencyReplayed:
+      description: >-
+        "true" when this is the stored answer of an earlier request with the same
+        key. Absent when the record was created now.
+      schema:
+        type: string
+        enum: ["true"]
+  responses:
+    IdempotencyUnavailable:
+      description: >-
+        The X-Idempotency-Key could not be checked. Keep the request and send it
+        again with the same key.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    IdempotencyKeyReused:
+      description: >-
+        The X-Idempotency-Key was already used to create a record with a different
+        body or on another endpoint. Nothing was created.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
   schemas:
     StarterVertical:
       type: string
@@ -5248,6 +5294,8 @@ paths:
     post:
       operationId: createEvent
       summary: Create new event
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -5257,6 +5305,9 @@ paths:
       responses:
         "201":
           description: Event created
+          headers:
+            Idempotency-Replayed:
+              $ref: "#/components/headers/IdempotencyReplayed"
           content:
             application/json:
               schema:
@@ -5270,11 +5321,13 @@ paths:
         "401":
           description: Unauthorized
         "422":
-          description: Unprocessable entity
+          description: Unprocessable entity (the X-Idempotency-Key was already used with different data)
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/IdempotencyUnavailable"
   /api/events/{id}:
     get:
       operationId: getEvent
@@ -5993,6 +6046,8 @@ paths:
     post:
       operationId: createClient
       summary: Create new client
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -6002,6 +6057,9 @@ paths:
       responses:
         "201":
           description: Client created
+          headers:
+            Idempotency-Replayed:
+              $ref: "#/components/headers/IdempotencyReplayed"
           content:
             application/json:
               schema:
@@ -6010,6 +6068,10 @@ paths:
           description: Validation error
         "401":
           description: Unauthorized
+        "422":
+          $ref: "#/components/responses/IdempotencyKeyReused"
+        "503":
+          $ref: "#/components/responses/IdempotencyUnavailable"
   /api/clients/{id}:
     get:
       operationId: getClient
@@ -6116,6 +6178,8 @@ paths:
     post:
       operationId: createProduct
       summary: Create new product
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -6125,6 +6189,9 @@ paths:
       responses:
         "201":
           description: Product created
+          headers:
+            Idempotency-Replayed:
+              $ref: "#/components/headers/IdempotencyReplayed"
           content:
             application/json:
               schema:
@@ -6133,6 +6200,10 @@ paths:
           description: Validation error
         "401":
           description: Unauthorized
+        "422":
+          $ref: "#/components/responses/IdempotencyKeyReused"
+        "503":
+          $ref: "#/components/responses/IdempotencyUnavailable"
   /api/products/{id}:
     get:
       operationId: getProduct
@@ -6342,6 +6413,8 @@ paths:
     post:
       operationId: createInventory
       summary: Create new inventory item
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -6351,12 +6424,21 @@ paths:
       responses:
         "201":
           description: Inventory item created
+          headers:
+            Idempotency-Replayed:
+              $ref: "#/components/headers/IdempotencyReplayed"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/InventoryItem"
+        "400":
+          description: Validation error
         "401":
           description: Unauthorized
+        "422":
+          $ref: "#/components/responses/IdempotencyKeyReused"
+        "503":
+          $ref: "#/components/responses/IdempotencyUnavailable"
   /api/inventory/{id}:
     get:
       operationId: getInventoryItem
@@ -6492,6 +6574,8 @@ paths:
     post:
       operationId: createPayment
       summary: Create new payment
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -6501,6 +6585,9 @@ paths:
       responses:
         "201":
           description: Payment created
+          headers:
+            Idempotency-Replayed:
+              $ref: "#/components/headers/IdempotencyReplayed"
           content:
             application/json:
               schema:
@@ -6509,6 +6596,10 @@ paths:
           description: Validation error
         "401":
           description: Unauthorized
+        "422":
+          $ref: "#/components/responses/IdempotencyKeyReused"
+        "503":
+          $ref: "#/components/responses/IdempotencyUnavailable"
   /api/payments/{id}:
     get:
       operationId: getPayment
@@ -6622,6 +6713,8 @@ paths:
     post:
       operationId: createUnavailableDate
       summary: Create an unavailable date range
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -6631,6 +6724,9 @@ paths:
       responses:
         "201":
           description: Unavailable date created
+          headers:
+            Idempotency-Replayed:
+              $ref: "#/components/headers/IdempotencyReplayed"
           content:
             application/json:
               schema:
@@ -6643,6 +6739,10 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "401":
           description: Unauthorized
+        "422":
+          $ref: "#/components/responses/IdempotencyKeyReused"
+        "503":
+          $ref: "#/components/responses/IdempotencyUnavailable"
   /api/unavailable-dates/{id}:
     delete:
       operationId: deleteUnavailableDate
@@ -7861,6 +7961,8 @@ paths:
     post:
       operationId: createStaffTeam
       summary: Create a new staff team with optional initial members
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -7870,6 +7972,9 @@ paths:
       responses:
         "201":
           description: Staff team created
+          headers:
+            Idempotency-Replayed:
+              $ref: "#/components/headers/IdempotencyReplayed"
           content:
             application/json:
               schema:
@@ -7882,12 +7987,16 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "401":
           description: Unauthorized
+        "422":
+          $ref: "#/components/responses/IdempotencyKeyReused"
         "500":
           description: Failed to create team
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/IdempotencyUnavailable"
   /api/staff/teams/{id}:
     get:
       operationId: getStaffTeam
@@ -9117,6 +9226,8 @@ paths:
     post:
       operationId: createStaff
       summary: Create a staff member
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -9126,6 +9237,9 @@ paths:
       responses:
         "201":
           description: Staff member created
+          headers:
+            Idempotency-Replayed:
+              $ref: "#/components/headers/IdempotencyReplayed"
           content:
             application/json:
               schema:
@@ -9138,6 +9252,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "401":
           description: Unauthorized
+        "422":
+          $ref: "#/components/responses/IdempotencyKeyReused"
         "402":
           description: Plan seat limit reached
           content:
@@ -9150,6 +9266,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/IdempotencyUnavailable"
   /api/staff/{id}:
     get:
       operationId: getStaff

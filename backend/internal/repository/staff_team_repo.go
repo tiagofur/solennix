@@ -135,6 +135,9 @@ func (r *StaffTeamRepo) Create(ctx context.Context, t *models.StaffTeam) error {
 	if err := upsertTeamMembers(ctx, tx, t.ID, t.UserID, t.Members); err != nil {
 		return err
 	}
+	if err := SaveIdempotentResultTx(ctx, tx, t); err != nil {
+		return err
+	}
 	return tx.Commit(ctx)
 }
 
