@@ -1,10 +1,11 @@
 package com.creapolis.solennix.core.data.repository
 
+import com.creapolis.solennix.core.data.creation.RecordCreator
+import com.creapolis.solennix.core.data.creation.create
 import com.creapolis.solennix.core.model.StaffTeam
 import com.creapolis.solennix.core.network.ApiService
 import com.creapolis.solennix.core.network.Endpoints
 import com.creapolis.solennix.core.network.get
-import com.creapolis.solennix.core.network.post
 import com.creapolis.solennix.core.network.put
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -24,7 +25,8 @@ interface StaffTeamRepository {
 
 @Singleton
 class DefaultStaffTeamRepository @Inject constructor(
-    private val apiService: ApiService
+    private val apiService: ApiService,
+    private val recordCreator: RecordCreator
 ) : StaffTeamRepository {
 
     override suspend fun listTeams(): List<StaffTeam> =
@@ -34,7 +36,11 @@ class DefaultStaffTeamRepository @Inject constructor(
         apiService.get(Endpoints.staffTeam(id))
 
     override suspend fun createTeam(team: StaffTeam): StaffTeam =
-        apiService.post(Endpoints.STAFF_TEAMS, team)
+        recordCreator.create(
+            Endpoints.STAFF_TEAMS, team.id.ifBlank { null }, team.copy(id = ""),
+            find = { old -> apiService.findCreated(Endpoints.staffTeam(old.id), Endpoints.STAFF_TEAMS) { it.id == old.id } },
+            edit = { updateTeam(team.copy(id = it.id)) }
+        )
 
     override suspend fun updateTeam(team: StaffTeam): StaffTeam =
         apiService.put(Endpoints.staffTeam(team.id), team)

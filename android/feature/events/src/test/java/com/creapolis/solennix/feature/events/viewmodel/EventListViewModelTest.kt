@@ -1,5 +1,6 @@
 package com.creapolis.solennix.feature.events.viewmodel
 
+import com.creapolis.solennix.core.data.repository.StaffRepository
 import android.content.Context
 import androidx.compose.material3.SnackbarHostState
 import androidx.lifecycle.viewModelScope
@@ -104,7 +105,7 @@ class EventListViewModelTest {
         )
 
         val vm = EventListViewModel(
-            appContext, eventRepository, clientRepository, apiService, logger,
+            appContext, eventRepository, clientRepository, apiService, mockk(relaxed = true), logger,
             widgetSyncTrigger, planLimitsManager, authManager, PendingDeletes()
         )
         advanceUntilIdle()
@@ -122,7 +123,7 @@ class EventListViewModelTest {
         )
 
         val vm = EventListViewModel(
-            appContext, eventRepository, clientRepository, apiService, logger,
+            appContext, eventRepository, clientRepository, apiService, mockk(relaxed = true), logger,
             widgetSyncTrigger, planLimitsManager, authManager, PendingDeletes()
         )
         advanceUntilIdle()
@@ -132,11 +133,28 @@ class EventListViewModelTest {
     }
 
     @Test
+    fun `blocking dates goes through the repository that does not repeat them`() = runTest {
+        val staffRepository = mockk<StaffRepository>(relaxed = true)
+        val vm = EventListViewModel(
+            appContext, eventRepository, clientRepository, apiService, staffRepository, logger,
+            widgetSyncTrigger, planLimitsManager, authManager, PendingDeletes()
+        )
+        val day = LocalDate.of(2027, 3, 10)
+
+        vm.toggleDateBlock(day, null)
+        vm.blockDateRange(day, day.plusDays(1), "Viaje")
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { staffRepository.createMyUnavailableDate("2027-03-10", "2027-03-10", null, null, null) }
+        coVerify(exactly = 1) { staffRepository.createMyUnavailableDate("2027-03-10", "2027-03-11", null, null, "Viaje") }
+    }
+
+    @Test
     fun `no banner when plan limit is Allowed`() = runTest {
         coEvery { planLimitsManager.canCreateEvent(Plan.BASIC) } returns LimitCheckResult.Allowed
 
         val vm = EventListViewModel(
-            appContext, eventRepository, clientRepository, apiService, logger,
+            appContext, eventRepository, clientRepository, apiService, mockk(relaxed = true), logger,
             widgetSyncTrigger, planLimitsManager, authManager, PendingDeletes()
         )
         advanceUntilIdle()
@@ -154,7 +172,7 @@ class EventListViewModelTest {
         )
 
         val vm = EventListViewModel(
-            appContext, eventRepository, clientRepository, apiService, logger,
+            appContext, eventRepository, clientRepository, apiService, mockk(relaxed = true), logger,
             widgetSyncTrigger, planLimitsManager, authManager, PendingDeletes()
         )
         advanceUntilIdle()
@@ -211,7 +229,7 @@ class EventListViewModelTest {
             )
         )
         val vm = EventListViewModel(
-            appContext, eventRepository, clientRepository, apiService, logger,
+            appContext, eventRepository, clientRepository, apiService, mockk(relaxed = true), logger,
             widgetSyncTrigger, planLimitsManager, authManager, PendingDeletes()
         )
         backgroundScope.launch { vm.uiState.collect {} }
@@ -242,7 +260,7 @@ class EventListViewModelTest {
         val snackbar = mockk<SnackbarHostState>()
         coEvery { snackbar.showSnackbar(any(), any(), any(), any()) } coAnswers { awaitCancellation() }
         val vm = EventListViewModel(
-            appContext, eventRepository, clientRepository, apiService, logger,
+            appContext, eventRepository, clientRepository, apiService, mockk(relaxed = true), logger,
             widgetSyncTrigger, planLimitsManager, authManager, pendingDeletes
         )
         val collector = backgroundScope.launch { vm.uiState.collect { } }

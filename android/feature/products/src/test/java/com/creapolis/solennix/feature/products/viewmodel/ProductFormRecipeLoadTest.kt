@@ -124,7 +124,29 @@ class ProductFormRecipeLoadTest {
         coVerify(exactly = 1) { productRepository.updateProductIngredients("p1", emptyList()) }
     }
 
-    private fun editViewModel(): ProductFormViewModel {
+    @Test
+    fun `saving again after the recipe failed updates the product already created`() = runTest {
+        coEvery { productRepository.createProduct(any()) } returns product
+        coEvery { productRepository.updateProductIngredients(any(), any()) } throws IOException("offline") andThen Unit
+        val vm = editViewModel(productId = null)
+        advanceUntilIdle()
+        vm.name = "Taco Bar"
+        vm.category = "Buffet"
+        vm.basePrice = "120"
+        vm.ingredients.add(RecipeItem(inventoryId = "flour", quantityRequired = 1.0))
+
+        vm.saveProduct()
+        advanceUntilIdle()
+        assertFalse(vm.saveSuccess)
+        vm.saveProduct()
+        advanceUntilIdle()
+
+        assertTrue(vm.saveSuccess)
+        coVerify(exactly = 1) { productRepository.createProduct(any()) }
+        coVerify(exactly = 1) { productRepository.updateProduct(match { it.id == "p1" }) }
+    }
+
+    private fun editViewModel(productId: String? = "p1"): ProductFormViewModel {
         val inventoryRepository = mockk<InventoryRepository>()
         coEvery { inventoryRepository.syncInventory() } returns Unit
         every { inventoryRepository.getInventoryItems() } returns flowOf(emptyList())
@@ -138,7 +160,7 @@ class ProductFormRecipeLoadTest {
             apiService = mockk(relaxed = true),
             planLimitsManager = mockk(relaxed = true),
             authManager = mockk(relaxed = true),
-            savedStateHandle = SavedStateHandle(mapOf("productId" to "p1"))
+            savedStateHandle = SavedStateHandle(mapOf("productId" to productId))
         )
     }
 }

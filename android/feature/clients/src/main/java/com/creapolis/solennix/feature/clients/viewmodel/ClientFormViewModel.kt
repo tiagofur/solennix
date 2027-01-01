@@ -42,6 +42,10 @@ class ClientFormViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val clientId: String? = savedStateHandle["clientId"]
+
+    /** The same in every attempt to save this form, so a repeated one does not create another record. */
+    private val newClientId = UUID.randomUUID().toString()
+
     val isEdit: Boolean get() = clientId != null
 
     // Plan limit check
@@ -145,7 +149,7 @@ class ClientFormViewModel @Inject constructor(
             errorMessage = null
             try {
                 val client = Client(
-                    id = clientId ?: UUID.randomUUID().toString(),
+                    id = clientId ?: newClientId,
                     userId = "", // Managed by backend or user session
                     name = name,
                     email = email.takeIf { it.isNotBlank() },

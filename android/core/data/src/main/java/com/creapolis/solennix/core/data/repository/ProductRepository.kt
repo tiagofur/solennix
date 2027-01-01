@@ -1,5 +1,7 @@
 package com.creapolis.solennix.core.data.repository
 
+import com.creapolis.solennix.core.data.creation.RecordCreator
+import com.creapolis.solennix.core.data.creation.create
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -13,7 +15,6 @@ import com.creapolis.solennix.core.model.ProductIngredient
 import com.creapolis.solennix.core.network.ApiService
 import com.creapolis.solennix.core.network.SolennixException
 import com.creapolis.solennix.core.network.get
-import com.creapolis.solennix.core.network.post
 import com.creapolis.solennix.core.network.put
 import com.creapolis.solennix.core.network.Endpoints
 import io.ktor.util.reflect.typeInfo
@@ -53,7 +54,8 @@ interface ProductRepository {
 @Singleton
 class OfflineFirstProductRepository @Inject constructor(
     private val productDao: ProductDao,
-    private val apiService: ApiService
+    private val apiService: ApiService,
+    private val recordCreator: RecordCreator
 ) : ProductRepository {
 
     override fun getProducts(): Flow<List<Product>> =
@@ -70,7 +72,11 @@ class OfflineFirstProductRepository @Inject constructor(
     }
 
     override suspend fun createProduct(product: Product): Product {
-        val networkProduct: Product = apiService.post(Endpoints.PRODUCTS, product)
+        val networkProduct: Product = recordCreator.create(
+            Endpoints.PRODUCTS, product.id.ifBlank { null }, product.copy(id = ""),
+            find = { old -> apiService.findCreated(Endpoints.product(old.id), Endpoints.PRODUCTS) { it.id == old.id } },
+            edit = { updateProduct(product.copy(id = it.id)) }
+        )
         productDao.insertProducts(listOf(networkProduct.asEntity()))
         return networkProduct
     }

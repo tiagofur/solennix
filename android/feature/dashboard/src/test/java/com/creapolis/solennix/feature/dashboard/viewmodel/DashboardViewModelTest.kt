@@ -1,5 +1,8 @@
 package com.creapolis.solennix.feature.dashboard.viewmodel
 
+import io.mockk.unmockkStatic
+import io.mockk.mockkStatic
+import android.util.Log
 import android.content.Context
 import com.creapolis.solennix.core.data.plan.LimitCheckResult
 import com.creapolis.solennix.core.data.plan.PlanLimitsManager
@@ -337,6 +340,81 @@ class DashboardViewModelTest {
         coVerify(exactly = 1) { paymentRepository.createPayment(any()) }
         coVerify(exactly = 0) { eventRepository.updateEvent(any()) }
         collectJob.cancel()
+    }
+
+    @Test
+    fun `saving the payment form again after a failure is the same payment`() = runTest {
+        mockkStatic(Log::class)
+        every { Log.e(any(), any(), any()) } returns 0
+        val pendingEvent = PendingEvent(
+            event = Event(
+                id = "event-future",
+                userId = "user-1",
+                clientId = "client-1",
+                eventDate = LocalDate.now().plusDays(3).toString(),
+                serviceType = "Boda",
+                numPeople = 100,
+                status = EventStatus.CONFIRMED,
+                totalAmount = 1000.0,
+                taxRate = 0.16
+            ),
+            reason = PendingEventReason.PAYMENT_DUE,
+            reasonLabel = "Cobro por cerrar",
+            pendingAmount = 400.0
+        )
+
+        every { eventRepository.getUpcomingEvents(5) } returns flowOf(emptyList())
+        every { inventoryRepository.getLowStockItems() } returns flowOf(emptyList())
+        every { eventRepository.getEvents() } returns flowOf(listOf(pendingEvent.event))
+        every { clientRepository.getClients() } returns flowOf(emptyList())
+        every { paymentRepository.getPayments() } returns flowOf(emptyList())
+        every { productRepository.getProducts() } returns flowOf(emptyList())
+        every { authManager.currentUser } returns MutableStateFlow(
+            User(id = "user-1", email = "a@b.com", name = "Juan", plan = Plan.BASIC)
+        )
+
+        coEvery { eventRepository.syncEvents() } returns Unit
+        coEvery { inventoryRepository.syncInventory() } returns Unit
+        coEvery { clientRepository.syncClients() } returns Unit
+        coEvery { paymentRepository.syncPayments() } returns Unit
+        coEvery { productRepository.syncProducts() } returns Unit
+        val sent = mutableListOf<Payment>()
+        coEvery { paymentRepository.createPayment(capture(sent)) } throws java.io.IOException("lost")
+
+        val viewModel = DashboardViewModel(
+            appContext,
+            eventRepository,
+            inventoryRepository,
+            clientRepository,
+            paymentRepository,
+            productRepository,
+            dashboardRepository,
+            authManager,
+            widgetSyncTrigger,
+            planLimitsManager
+        )
+        val collectJob = backgroundScope.launch { viewModel.uiState.collect {} }
+
+        advanceUntilIdle()
+        fun save(amount: Double) = viewModel.registerPayment(
+            pendingEvent, amount, method = "cash", notes = null, date = LocalDate.now().toString(), autoComplete = false
+        )
+        viewModel.openPaymentModal(pendingEvent)
+        save(400.0)
+        advanceUntilIdle()
+        save(300.0)
+        advanceUntilIdle()
+        viewModel.dismissPaymentModal()
+        viewModel.openPaymentModal(pendingEvent)
+        save(300.0)
+        advanceUntilIdle()
+
+        assertEquals(3, sent.size)
+        assertTrue(sent[0].id.isNotBlank())
+        assertEquals(sent[0].id, sent[1].id)
+        assertTrue(sent[2].id != sent[0].id)
+        collectJob.cancel()
+        unmockkStatic(Log::class)
     }
 
     @Test

@@ -1,5 +1,8 @@
 package com.creapolis.solennix.core.data.repository
 
+import com.creapolis.solennix.core.data.creation.RecordCreator
+import com.creapolis.solennix.core.data.unsent.FakeDatabase
+import com.creapolis.solennix.core.network.Created
 import com.creapolis.solennix.core.database.dao.ClientDao
 import com.creapolis.solennix.core.database.dao.EventDao
 import com.creapolis.solennix.core.database.entity.CachedClient
@@ -26,7 +29,10 @@ class ClientRepositoryTest {
 
     @BeforeEach
     fun setUp() {
-        repository = OfflineFirstClientRepository(mockClientDao, mockEventDao, mockApiService)
+        repository = OfflineFirstClientRepository(
+            mockClientDao, mockEventDao, mockApiService,
+            RecordCreator(FakeDatabase().creationAttemptDao, mockApiService)
+        )
     }
 
     @Test
@@ -67,7 +73,7 @@ class ClientRepositoryTest {
     @Test
     fun `createClient posts to network and inserts to dao`() = runTest {
         val client = createClient(id = "1", name = "New Client")
-        coEvery { mockApiService.post<Client>(any(), any(), any()) } returns client
+        coEvery { mockApiService.create<Client>(any(), any(), any(), any()) } returns Created(client, isRepeated = false)
 
         val result = repository.createClient(client)
 

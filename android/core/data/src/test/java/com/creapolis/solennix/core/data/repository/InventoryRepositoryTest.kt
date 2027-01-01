@@ -20,7 +20,7 @@ class InventoryRepositoryTest {
 
     @BeforeEach
     fun setUp() {
-        repository = OfflineFirstInventoryRepository(mockInventoryDao, mockApiService)
+        repository = OfflineFirstInventoryRepository(mockInventoryDao, mockApiService, mockk())
     }
 
     @Test

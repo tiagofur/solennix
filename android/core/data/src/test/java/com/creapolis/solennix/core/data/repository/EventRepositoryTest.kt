@@ -7,7 +7,7 @@ import com.creapolis.solennix.core.model.EventStatus
 import com.creapolis.solennix.core.database.entity.SyncStatus
 import com.creapolis.solennix.core.database.entity.asEntity
 import com.creapolis.solennix.core.network.ApiService
-import com.creapolis.solennix.core.network.SolennixException
+import com.creapolis.solennix.core.network.Created
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -15,7 +15,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 
 class EventRepositoryTest {
 
@@ -56,7 +55,7 @@ class EventRepositoryTest {
         val local = createEvent(id = "local-uuid")
         val remote = createEvent(id = "server-id")
         val pendingRow = local.asEntity(SyncStatus.PENDING_INSERT)
-        coEvery { mockApiService.post<Event>(any(), any(), any()) } returns remote
+        coEvery { mockApiService.create<Event>(any(), any(), any(), any()) } returns Created(remote, isRepeated = false)
         coEvery { mockApiService.get<List<Event>>(any(), any(), any()) } returns emptyList()
         coEvery { mockEventDao.getEvent("local-uuid") } returns pendingRow
 
@@ -69,32 +68,6 @@ class EventRepositoryTest {
                 remote.asEntity(SyncStatus.SYNCED)
             )
         }
-    }
-
-    @Test
-    fun `createEvent queues PENDING_INSERT only on network errors`() = runTest {
-        val local = createEvent(id = "local-uuid")
-        coEvery { mockApiService.post<Event>(any(), any(), any()) } throws
-            SolennixException.Network("offline", RuntimeException())
-
-        val result = repository.createEvent(local)
-
-        assertEquals("local-uuid", result.id)
-        coVerify {
-            mockEventDao.insertEvents(withArg { rows ->
-                assertEquals(SyncStatus.PENDING_INSERT, rows.single().syncStatus)
-            })
-        }
-    }
-
-    @Test
-    fun `createEvent propagates server errors without queuing`() = runTest {
-        coEvery { mockApiService.post<Event>(any(), any(), any()) } throws
-            SolennixException.Server(400, "bad request")
-
-        assertThrows<SolennixException.Server> { repository.createEvent(createEvent(id = "x")) }
-
-        coVerify(exactly = 0) { mockEventDao.insertEvents(any()) }
     }
 
     private fun createEvent(id: String) = Event(

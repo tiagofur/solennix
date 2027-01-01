@@ -19,7 +19,7 @@ class ProductRepositoryTest {
 
     @BeforeEach
     fun setUp() {
-        repository = OfflineFirstProductRepository(mockProductDao, mockApiService)
+        repository = OfflineFirstProductRepository(mockProductDao, mockApiService, mockk())
     }
 
     @Test

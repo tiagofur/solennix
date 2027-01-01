@@ -41,11 +41,17 @@ data class CachedEvent(
     /** Null in rows saved by earlier versions. */
     val currency: String? = null,
     /**
-     * For an event created offline, the JSON of the creation last tried. The server may have it
-     * even if its answer never arrived, and it is recognised by this content, not by later edits.
+     * While the creation is not confirmed, the exact JSON sent to create the event. The server may
+     * have it even if its answer never arrived, so it is sent again as it was, without later edits.
      */
-    @ColumnInfo(name = "sent_as") val sentAs: String? = null
-)
+    @ColumnInfo(name = "sent_as") val sentAs: String? = null,
+    /** Sent with [sentAs] every time, so the server creates it once. Null if an earlier version queued it. */
+    @ColumnInfo(name = "idempotency_key") val idempotencyKey: String? = null,
+    /** When [idempotencyKey] started to be used, in epoch milliseconds. The server forgets old keys. */
+    @ColumnInfo(name = "idempotency_key_at") val idempotencyKeyAt: Long? = null
+) {
+    fun withoutCreation() = copy(sentAs = null, idempotencyKey = null, idempotencyKeyAt = null)
+}
 
 fun CachedEvent.asExternalModel() = Event(
     id = id,

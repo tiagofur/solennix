@@ -1,5 +1,7 @@
 package com.creapolis.solennix.core.data.repository
 
+import com.creapolis.solennix.core.data.creation.RecordCreator
+import com.creapolis.solennix.core.data.creation.create
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -14,7 +16,6 @@ import com.creapolis.solennix.core.model.PaginatedResponse
 import com.creapolis.solennix.core.network.ApiService
 import com.creapolis.solennix.core.network.SolennixException
 import com.creapolis.solennix.core.network.get
-import com.creapolis.solennix.core.network.post
 import com.creapolis.solennix.core.network.put
 import com.creapolis.solennix.core.network.Endpoints
 import io.ktor.util.reflect.typeInfo
@@ -51,7 +52,8 @@ interface ClientRepository {
 class OfflineFirstClientRepository @Inject constructor(
     private val clientDao: ClientDao,
     private val eventDao: EventDao,
-    private val apiService: ApiService
+    private val apiService: ApiService,
+    private val recordCreator: RecordCreator
 ) : ClientRepository {
 
     override fun getClients(): Flow<List<Client>> =
@@ -68,7 +70,11 @@ class OfflineFirstClientRepository @Inject constructor(
     }
 
     override suspend fun createClient(client: Client): Client {
-        val networkClient: Client = apiService.post(Endpoints.CLIENTS, client)
+        val networkClient: Client = recordCreator.create(
+            Endpoints.CLIENTS, client.id.ifBlank { null }, client.copy(id = ""),
+            find = { old -> apiService.findCreated(Endpoints.client(old.id), Endpoints.CLIENTS) { it.id == old.id } },
+            edit = { updateClient(client.copy(id = it.id)) }
+        )
         clientDao.insertClients(listOf(networkClient.asEntity()))
         return networkClient
     }

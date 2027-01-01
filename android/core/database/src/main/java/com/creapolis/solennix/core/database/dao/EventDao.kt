@@ -82,8 +82,18 @@ interface EventDao {
         }
     }
 
-    @Query("UPDATE events SET sent_as = :sentAs WHERE id = :id")
-    suspend fun updateSentAs(id: String, sentAs: String)
+    /** In one transaction, so that a creation being sent cannot change the row in between. */
+    @Transaction
+    suspend fun replace(id: String, change: (CachedEvent?) -> CachedEvent) {
+        insertEvents(listOf(change(getEvent(id))))
+    }
+
+    /** Only these columns: the event may have been edited since it was read. */
+    @Query(
+        "UPDATE events SET sent_as = :sentAs, idempotency_key = :idempotencyKey, " +
+            "idempotency_key_at = :idempotencyKeyAt WHERE id = :id"
+    )
+    suspend fun updateCreation(id: String, sentAs: String?, idempotencyKey: String?, idempotencyKeyAt: Long?)
 
     /**
      * Replaces [sent] with the [server] copy once it was sent. If it was edited or deleted
@@ -98,8 +108,8 @@ interface EventDao {
         if (current != null && server.id != sent.id) deleteEvent(current)
         val saved = when {
             current == null || current == sent -> server
-            current.syncStatus == SyncStatus.PENDING_DELETE -> current.copy(id = server.id, sentAs = null)
-            else -> current.copy(id = server.id, syncStatus = SyncStatus.PENDING_UPDATE, sentAs = null)
+            current.syncStatus == SyncStatus.PENDING_DELETE -> current.withoutCreation().copy(id = server.id)
+            else -> current.withoutCreation().copy(id = server.id, syncStatus = SyncStatus.PENDING_UPDATE)
         }
         val other = if (server.id != sent.id) getEvent(server.id) else null
         if (saved.syncStatus == SyncStatus.SYNCED && other?.syncStatus == SyncStatus.PENDING_UPDATE) return

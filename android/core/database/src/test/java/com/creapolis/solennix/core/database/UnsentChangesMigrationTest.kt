@@ -1,6 +1,7 @@
 package com.creapolis.solennix.core.database
 
 import android.util.Log
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.mockk.every
 import io.mockk.justRun
@@ -14,6 +15,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
@@ -25,17 +27,11 @@ class UnsentChangesMigrationTest {
 
     @Test
     fun `the migration to 14 leaves the exported schema`() {
-        mockkStatic(Log::class)
-        every { Log.d(any(), any()) } returns 0
-        val statements = mutableListOf<String>()
-        val db = mockk<SupportSQLiteDatabase> { justRun { execSQL(capture(statements)) } }
-
-        SolennixDatabase.MIGRATION_13_14.migrate(db)
+        val statements = statements(SolennixDatabase.MIGRATION_13_14)
 
         val before = tables(13)
         val after = tables(14)
-        val createUnsent = after.getValue("unsent_changes").getValue("createSql").jsonPrimitive.content
-            .replace("\${TABLE_NAME}", "unsent_changes")
+        val createUnsent = createSql(after, "unsent_changes")
         assertEquals(
             listOf(
                 createUnsent,
@@ -47,6 +43,40 @@ class UnsentChangesMigrationTest {
         assertEquals(columns(before, "events") + "currency TEXT null" + "sent_as TEXT null", columns(after, "events"))
         assertEquals(before - "events", after - "events" - "unsent_changes")
     }
+
+    @Test
+    fun `the migration to 15 leaves the exported schema`() {
+        val statements = statements(SolennixDatabase.MIGRATION_14_15)
+
+        val before = tables(14)
+        val after = tables(15)
+        val changed = listOf("events", "unsent_changes")
+        assertEquals(
+            changed.flatMap {
+                listOf("ALTER TABLE $it ADD COLUMN idempotency_key TEXT", "ALTER TABLE $it ADD COLUMN idempotency_key_at INTEGER")
+            } + createSql(after, "creation_attempts"),
+            statements
+        )
+        for (table in changed) {
+            assertEquals(
+                columns(before, table) + "idempotency_key TEXT null" + "idempotency_key_at INTEGER null",
+                columns(after, table)
+            )
+        }
+        assertEquals(before - changed, after - changed - "creation_attempts")
+        assertTrue(SolennixDatabase.MIGRATION_14_15 in SolennixDatabase.ALL_MIGRATIONS)
+    }
+
+    private fun statements(migration: Migration): List<String> {
+        mockkStatic(Log::class)
+        every { Log.d(any(), any()) } returns 0
+        val statements = mutableListOf<String>()
+        migration.migrate(mockk<SupportSQLiteDatabase> { justRun { execSQL(capture(statements)) } })
+        return statements
+    }
+
+    private fun createSql(tables: Map<String, JsonObject>, table: String): String =
+        tables.getValue(table).getValue("createSql").jsonPrimitive.content.replace("\${TABLE_NAME}", table)
 
     private fun tables(version: Int): Map<String, JsonObject> =
         Json.parseToJsonElement(File("schemas/${SolennixDatabase::class.qualifiedName}/$version.json").readText())

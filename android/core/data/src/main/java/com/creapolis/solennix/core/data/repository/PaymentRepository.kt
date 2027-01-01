@@ -1,5 +1,7 @@
 package com.creapolis.solennix.core.data.repository
 
+import com.creapolis.solennix.core.data.creation.RecordCreator
+import com.creapolis.solennix.core.data.creation.create
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -14,7 +16,6 @@ import com.creapolis.solennix.core.model.Payment
 import com.creapolis.solennix.core.network.ApiService
 import com.creapolis.solennix.core.network.SolennixException
 import com.creapolis.solennix.core.network.get
-import com.creapolis.solennix.core.network.post
 import com.creapolis.solennix.core.network.put
 import com.creapolis.solennix.core.network.Endpoints
 import io.ktor.util.reflect.typeInfo
@@ -47,7 +48,8 @@ interface PaymentRepository {
 @Singleton
 class OfflineFirstPaymentRepository @Inject constructor(
     private val paymentDao: PaymentDao,
-    private val apiService: ApiService
+    private val apiService: ApiService,
+    private val recordCreator: RecordCreator
 ) : PaymentRepository {
 
     override fun getPayments(): Flow<List<Payment>> =
@@ -89,7 +91,25 @@ class OfflineFirstPaymentRepository @Inject constructor(
             paymentMethod = payment.paymentMethod,
             notes = payment.notes
         )
-        val networkPayment: Payment = apiService.post(Endpoints.PAYMENTS, request)
+        // Without an id, the dialog closed before the answer and only the content identifies a retry.
+        val networkPayment: Payment = recordCreator.create(
+            Endpoints.PAYMENTS, payment.id.ifBlank { null }, request,
+            find = { old ->
+                apiService.findCreated(
+                    Endpoints.payment(old.id), Endpoints.PAYMENTS, mapOf("event_id" to old.eventId)
+                ) { it.id == old.id }
+            },
+            edit = {
+                updatePayment(
+                    it.copy(
+                        amount = roundedAmount,
+                        paymentDate = payment.paymentDate,
+                        paymentMethod = payment.paymentMethod,
+                        notes = payment.notes
+                    )
+                )
+            }
+        )
         paymentDao.insertPayments(listOf(networkPayment.asEntity()))
         return networkPayment
     }

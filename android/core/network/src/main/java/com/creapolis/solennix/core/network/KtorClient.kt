@@ -95,8 +95,8 @@ class KtorClient internal constructor(
 }
 
 /**
- * The server may have created the event before the failure, and repeating the request would
- * duplicate it. EventRepository looks for it first.
+ * EventRepository keeps the event queued and sends it again later. Repeating it here as well would
+ * duplicate it on a server that does not know X-Idempotency-Key yet.
  */
 private fun isEventCreation(method: HttpMethod, path: String) =
     method == HttpMethod.Post && path.endsWith("/${Endpoints.EVENTS}")

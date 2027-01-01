@@ -32,11 +32,12 @@ class UnsentChangesStore @Inject constructor(
     suspend fun hold(accountId: String?) {
         val account = accountId ?: dao.findCachedAccount()
         // Rows created on the phone have no user yet: they belong to the account that was open.
-        fun change(userId: String, type: UnsentChangeType, id: String, status: SyncStatus, payload: String, sentAs: String? = null) =
-            (userId.ifBlank { null } ?: account)?.let { UnsentChange(it, type, id, status, payload, sentAs) }
+        fun change(userId: String, type: UnsentChangeType, id: String, status: SyncStatus, payload: String) =
+            (userId.ifBlank { null } ?: account)?.let { UnsentChange(it, type, id, status, payload) }
 
         val changes = eventDao.getPendingEvents().mapNotNull {
-            change(it.userId, UnsentChangeType.EVENT, it.id, it.syncStatus, json.encodeToString(it.asExternalModel()), it.sentAs)
+            change(it.userId, UnsentChangeType.EVENT, it.id, it.syncStatus, json.encodeToString(it.asExternalModel()))
+                ?.copy(sentAs = it.sentAs, idempotencyKey = it.idempotencyKey, idempotencyKeyAt = it.idempotencyKeyAt)
         } + clientDao.getPendingClients().mapNotNull {
             change(it.userId, UnsentChangeType.CLIENT, it.id, it.syncStatus, json.encodeToString(it.asExternalModel()))
         } + staffDao.getPendingStaff().mapNotNull {
@@ -59,7 +60,11 @@ class UnsentChangesStore @Inject constructor(
             held = (events + clients + staff).map { it.first },
             // With their account written down, they can be held again even if this sign-in is interrupted.
             events = events.map { (change, event) ->
-                event.copy(userId = event.userId.ifBlank { accountId }).asEntity(change.status).copy(sentAs = change.sentAs)
+                event.copy(userId = event.userId.ifBlank { accountId }).asEntity(change.status).copy(
+                    sentAs = change.sentAs,
+                    idempotencyKey = change.idempotencyKey,
+                    idempotencyKeyAt = change.idempotencyKeyAt
+                )
             },
             clients = clients.map { (change, client) -> client.asEntity(change.status) },
             staff = staff.map { (change, member) -> member.asEntity(change.status) }

@@ -65,6 +65,12 @@ class ProductFormViewModel @Inject constructor(
 
     private val productId: String? = savedStateHandle["productId"]
 
+    /** The same in every attempt to save this form, so a repeated one does not create another record. */
+    private val newProductId = UUID.randomUUID().toString()
+
+    /** Set once the product is created, in case its recipe has to be saved again. */
+    private var createdProductId: String? = null
+
     // Plan limit check
     var limitCheckResult by mutableStateOf<LimitCheckResult?>(null)
         private set
@@ -279,8 +285,9 @@ class ProductFormViewModel @Inject constructor(
             isSaving = true
             errorMessage = null
             try {
+                val savedId = productId ?: createdProductId
                 val product = Product(
-                    id = productId ?: UUID.randomUUID().toString(),
+                    id = savedId ?: newProductId,
                     userId = null,
                     name = name,
                     category = category,
@@ -295,17 +302,17 @@ class ProductFormViewModel @Inject constructor(
                     updatedAt = null
                 )
 
-                val savedProduct = if (productId != null) {
+                val savedProduct = if (savedId != null) {
                     productRepository.updateProduct(product)
                 } else {
-                    productRepository.createProduct(product)
+                    productRepository.createProduct(product).also { createdProductId = it.id }
                 }
 
                 // Save ingredients
                 val allRecipeItems = ingredients + equipment + supplies
                 val validItems = allRecipeItems.filter { it.inventoryId.isNotBlank() }
 
-                if (isRecipeLoaded && (validItems.isNotEmpty() || productId != null)) {
+                if (isRecipeLoaded && (validItems.isNotEmpty() || savedId != null)) {
                     val ingredientBodies = validItems.map { item ->
                         ProductIngredient(
                             id = null,
