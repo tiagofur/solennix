@@ -38,7 +38,7 @@ class DefaultStaffTeamRepository @Inject constructor(
     override suspend fun createTeam(team: StaffTeam): StaffTeam =
         recordCreator.create(
             Endpoints.STAFF_TEAMS, team.id.ifBlank { null }, team.copy(id = ""),
-            find = { apiService.getIfPresent(Endpoints.staffTeam(it.id)) },
+            find = { old -> apiService.findCreated(Endpoints.staffTeam(old.id), Endpoints.STAFF_TEAMS) { it.id == old.id } },
             edit = { updateTeam(team.copy(id = it.id)) }
         )
 

@@ -72,7 +72,7 @@ class OfflineFirstClientRepository @Inject constructor(
     override suspend fun createClient(client: Client): Client {
         val networkClient: Client = recordCreator.create(
             Endpoints.CLIENTS, client.id.ifBlank { null }, client.copy(id = ""),
-            find = { apiService.getIfPresent(Endpoints.client(it.id)) },
+            find = { old -> apiService.findCreated(Endpoints.client(old.id), Endpoints.CLIENTS) { it.id == old.id } },
             edit = { updateClient(client.copy(id = it.id)) }
         )
         clientDao.insertClients(listOf(networkClient.asEntity()))

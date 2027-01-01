@@ -1,5 +1,6 @@
 package com.creapolis.solennix.core.data.repository
 
+import io.mockk.coEvery
 import android.content.Context
 import com.creapolis.solennix.core.database.dao.EventDao
 import com.creapolis.solennix.core.database.dao.EventItemDao
@@ -59,7 +60,9 @@ class EventRepositoryUpdateTotalsTest {
     private var itemsBody: JsonObject? = null
     private var offlineAfterItems = false
     private var paid = Double.MAX_VALUE
-    private val eventDao = mockk<EventDao>(relaxed = true)
+    private val eventDao = mockk<EventDao>(relaxed = true) {
+        coEvery { replace(any(), any()) } answers { callOriginal() }
+    }
 
     private val engine = MockEngine { request ->
         val path = request.url.encodedPath

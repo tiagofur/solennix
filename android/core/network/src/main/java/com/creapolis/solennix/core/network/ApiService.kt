@@ -76,7 +76,7 @@ sealed class SolennixException(message: String, cause: Throwable? = null) : Exce
 /** The server may have done what was asked: the answer was lost, or it failed along the way. */
 val SolennixException.isResultUnknown: Boolean
     get() = this is SolennixException.Network || this is SolennixException.Unknown ||
-        (this is SolennixException.Server && code >= 500)
+        (this is SolennixException.Server && (code >= 500 || code == 408))
 
 /**
  * The server examined a creation and did not accept its data, so neither this request nor an

@@ -7,10 +7,12 @@ import com.creapolis.solennix.core.designsystem.R as DesignSystemR
 import com.creapolis.solennix.core.model.EventStatus
 import com.creapolis.solennix.core.model.Payment
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 private const val TAG = "DashboardViewModelActions"
 
 fun DashboardViewModel.openPaymentModal(pendingEvent: PendingEvent) {
+    paymentFormId = UUID.randomUUID().toString()
     _paymentModalEvent.value = pendingEvent
 }
 
@@ -71,7 +73,7 @@ fun DashboardViewModel.registerPayment(
         _updatingEventId.value = pendingEvent.event.id
         try {
             val newPayment = Payment(
-                id = "",
+                id = paymentFormId,
                 eventId = pendingEvent.event.id,
                 userId = pendingEvent.event.userId,
                 amount = amount,

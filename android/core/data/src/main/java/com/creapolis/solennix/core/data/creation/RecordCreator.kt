@@ -3,6 +3,7 @@ package com.creapolis.solennix.core.data.creation
 import com.creapolis.solennix.core.database.dao.CreationAttemptDao
 import com.creapolis.solennix.core.database.entity.CreationAttempt
 import com.creapolis.solennix.core.network.ApiService
+import com.creapolis.solennix.core.network.Created
 import com.creapolis.solennix.core.network.SolennixException
 import com.creapolis.solennix.core.network.isDataRefused
 import io.ktor.util.reflect.TypeInfo
@@ -39,11 +40,11 @@ class RecordCreator @Inject constructor(
         dao.deleteOlderThan(now - KEY_LIFETIME_MS)
         val id = recordId ?: UUID.randomUUID().toString()
         // Stored first: the app may be closed before the answer arrives.
-        val attempt = dao.start(CreationAttempt(id, endpoint, body, newIdempotencyKey(), now))
+        var attempt = dao.start(CreationAttempt(id, endpoint, body, newIdempotencyKey(), now))
 
         var isEdited = attempt.body != body
-        val created: T = try {
-            send(endpoint, attempt, type, find)
+        val answer: Created<T> = try {
+            send(attempt, type)
         } catch (e: SolennixException) {
             if (!e.isDataRefused) throw e
             if (!isEdited) {
@@ -52,20 +53,24 @@ class RecordCreator @Inject constructor(
             }
             // Nothing was created with the earlier data, so the key is still free.
             isEdited = false
-            send(endpoint, attempt.copy(body = body).also { dao.save(it) }, type, find)
+            attempt = attempt.copy(body = body)
+            dao.save(attempt)
+            send(attempt, type)
+        }
+        val current = if (answer.isRepeated) find(answer.record) else answer.record
+        val created = current ?: run {
+            // Deleted after that attempt, which the user was told had failed.
+            attempt = attempt.copy(idempotencyKey = newIdempotencyKey(), createdAt = now)
+            dao.save(attempt)
+            send<T>(attempt, type).record
         }
         val saved = if (isEdited) edit(created) else created
         dao.delete(id)
         return saved
     }
 
-    private suspend fun <T> send(endpoint: String, attempt: CreationAttempt, type: TypeInfo, find: suspend (T) -> T?): T {
-        val answer = apiService.create<T>(endpoint, attempt.body, attempt.idempotencyKey, type)
-        if (!answer.isRepeated) return answer.record
-        return find(answer.record)
-            // Deleted after that attempt, which the user was told had failed.
-            ?: send(endpoint, attempt.copy(idempotencyKey = newIdempotencyKey()).also { dao.save(it) }, type, find)
-    }
+    private suspend fun <T> send(attempt: CreationAttempt, type: TypeInfo): Created<T> =
+        apiService.create(attempt.endpoint, attempt.body, attempt.idempotencyKey, type)
 }
 
 /** Like the HTTP client, leaves out the properties that have their default value. */

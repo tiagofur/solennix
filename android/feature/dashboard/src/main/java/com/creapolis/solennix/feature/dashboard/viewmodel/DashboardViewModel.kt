@@ -36,6 +36,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Inject
 
 private const val TAG = "DashboardViewModel"
@@ -136,6 +137,8 @@ class DashboardViewModel @Inject constructor(
     internal val _isRefreshing = MutableStateFlow(false)
     internal val _updatingEventId = MutableStateFlow<String?>(null)
     internal val _paymentModalEvent = MutableStateFlow<PendingEvent?>(null)
+    /** One per opened payment form, which stays open after a failure: saving it again is the same payment. */
+    internal var paymentFormId = UUID.randomUUID().toString()
     internal val _transientMessage = MutableStateFlow<String?>(null)
 
     // Debounce gate for resume-triggered refreshes (#847). Null = never refreshed.

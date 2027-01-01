@@ -34,6 +34,8 @@ class FakeServer {
     val updates = mutableListOf<JsonObject>()
     var offline = false
     var loseAnswers = false
+    /** The backend also answers 404 to the detail of a record when its database fails. */
+    var detailFails = false
     /** Status answered to creations without looking at them. */
     var failCreations: HttpStatusCode? = null
     var refuse: (HttpMethod, JsonObject?) -> Boolean = { _, _ -> false }
@@ -90,8 +92,8 @@ class FakeServer {
                 records.remove(id) ?: return@MockEngine missing()
                 "{}"
             }
-            else -> if (path.count { it == '/' } > 1) {
-                records[id]?.toString() ?: return@MockEngine missing()
+            else -> if (path.count { it == '/' } > 1 && path != "/staff/teams") {
+                records[id]?.takeIf { !detailFails }?.toString() ?: return@MockEngine missing()
             } else {
                 records.values.toString()
             }

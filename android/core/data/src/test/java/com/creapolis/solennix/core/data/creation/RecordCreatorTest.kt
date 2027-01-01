@@ -72,8 +72,10 @@ class RecordCreatorTest {
             server.records.clear()
             server.creations.clear()
 
+            server.detailFails = false
             loseAnswer(create)
             val stored = db.attempts.values.single()
+            server.detailFails = true
             create()
 
             assertEquals(listOf(path, path), server.creations.map { it.path })
@@ -174,6 +176,16 @@ class RecordCreatorTest {
     }
 
     @Test
+    fun `correcting a payment in the form that stayed open updates it`() = runTest {
+        loseAnswer { payments.createPayment(payment(500.0).copy(id = "form")) }
+
+        val saved = payments.createPayment(payment(300.0).copy(id = "form", paymentMethod = "transfer"))
+
+        assertEquals(listOf("300.0"), server.records.values.map { it.getValue("amount").jsonPrimitive.content })
+        assertEquals("server-1" to "transfer", saved.id to saved.paymentMethod)
+    }
+
+    @Test
     fun `another payment after a lost answer never changes the first one`() = runTest {
         loseAnswer { payments.createPayment(payment(500.0)) }
 
@@ -183,13 +195,19 @@ class RecordCreatorTest {
     }
 
     @Test
-    fun `a record deleted after the lost answer is created again`() = runTest {
+    fun `a record deleted after the lost answer is created again with a new key`() = runTest {
         loseAnswer { payments.createPayment(payment(500.0)) }
         server.records.clear()
+        db.attempts.replaceAll { _, attempt -> attempt.copy(createdAt = attempt.createdAt - 1000) }
+        val before = db.attempts.values.single()
+        var stored = before
+        server.onAnswer = { stored = db.attempts.values.single() }
 
         payments.createPayment(payment(500.0))
 
         assertEquals(1, server.records.size)
+        assertEquals(2, server.creations.map { it.key }.toSet().size)
+        assertTrue(stored.idempotencyKey != before.idempotencyKey && stored.createdAt > before.createdAt)
     }
 
     @Test

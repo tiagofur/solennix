@@ -91,10 +91,24 @@ class OfflineFirstPaymentRepository @Inject constructor(
             paymentMethod = payment.paymentMethod,
             notes = payment.notes
         )
-        // The payment dialog closes before the answer, so only the content identifies a retry.
+        // Without an id, the dialog closed before the answer and only the content identifies a retry.
         val networkPayment: Payment = recordCreator.create(
-            Endpoints.PAYMENTS, recordId = null, request,
-            find = { apiService.getIfPresent(Endpoints.payment(it.id)) }
+            Endpoints.PAYMENTS, payment.id.ifBlank { null }, request,
+            find = { old ->
+                apiService.findCreated(
+                    Endpoints.payment(old.id), Endpoints.PAYMENTS, mapOf("event_id" to old.eventId)
+                ) { it.id == old.id }
+            },
+            edit = {
+                updatePayment(
+                    it.copy(
+                        amount = roundedAmount,
+                        paymentDate = payment.paymentDate,
+                        paymentMethod = payment.paymentMethod,
+                        notes = payment.notes
+                    )
+                )
+            }
         )
         paymentDao.insertPayments(listOf(networkPayment.asEntity()))
         return networkPayment

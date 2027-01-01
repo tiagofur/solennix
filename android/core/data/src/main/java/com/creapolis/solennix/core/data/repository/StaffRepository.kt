@@ -145,7 +145,7 @@ class OfflineFirstStaffRepository @Inject constructor(
     override suspend fun createStaff(staff: Staff): Staff {
         val networkStaff: Staff = recordCreator.create(
             Endpoints.STAFF, staff.id.ifBlank { null }, staff.copy(id = ""),
-            find = { apiService.getIfPresent(Endpoints.staff(it.id)) },
+            find = { old -> apiService.findCreated(Endpoints.staff(old.id), Endpoints.STAFF) { it.id == old.id } },
             edit = { updateStaff(staff.copy(id = it.id)) }
         )
         staffDao.insertStaff(listOf(networkStaff.asEntity()))

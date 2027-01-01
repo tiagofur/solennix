@@ -124,6 +124,9 @@ class OfflineFirstEventRepository @Inject constructor(
     /** Server ids of events created offline, for screens that still hold the local one. */
     private val sentIds = ConcurrentHashMap<String, String>()
 
+    /** New events still queued only because the server failed: their form showed an error. */
+    private val failedCreations = mutableSetOf<String>()
+
     /** One creation at a time, so the form and the uploader never send the same event twice. */
     private val creating = Mutex()
 
@@ -225,7 +228,12 @@ class OfflineFirstEventRepository @Inject constructor(
         val answer: Created<Event> =
             apiService.create(Endpoints.EVENTS, checkNotNull(row.sentAs), checkNotNull(row.idempotencyKey))
         // What was answered then may be out of date.
-        val server = if (answer.isRepeated) apiService.getIfPresent(Endpoints.event(answer.record.id)) else answer.record
+        val server = if (answer.isRepeated) {
+            val id = answer.record.id
+            apiService.findCreated<Event>(Endpoints.event(id), Endpoints.EVENTS) { it.id == id }
+        } else {
+            answer.record
+        }
         return if (server != null) {
             saveCreated(row, server)
         } else {
@@ -274,20 +282,17 @@ class OfflineFirstEventRepository @Inject constructor(
     /** An event the server may not know yet is still sent as a creation after editing it. */
     private suspend fun queueUpdate(edited: Event) {
         val event = edited.withServerId()
-        val row = eventDao.getEvent(event.id)
-        eventDao.insertEvents(
-            listOf(
-                if (row?.syncStatus == SyncStatus.PENDING_INSERT) {
-                    event.asEntity(SyncStatus.PENDING_INSERT).copy(
-                        sentAs = row.sentAs ?: json.encodeToString(row.asExternalModel()),
-                        idempotencyKey = row.idempotencyKey,
-                        idempotencyKeyAt = row.idempotencyKeyAt
-                    )
-                } else {
-                    event.asEntity(SyncStatus.PENDING_UPDATE)
-                }
-            )
-        )
+        eventDao.replace(event.id) { row ->
+            if (row?.syncStatus == SyncStatus.PENDING_INSERT) {
+                event.asEntity(SyncStatus.PENDING_INSERT).copy(
+                    sentAs = row.sentAs ?: json.encodeToString(row.asExternalModel()),
+                    idempotencyKey = row.idempotencyKey,
+                    idempotencyKeyAt = row.idempotencyKeyAt
+                )
+            } else {
+                event.asEntity(SyncStatus.PENDING_UPDATE)
+            }
+        }
     }
 
     /** The event under its server id, creating it first if it was still queued. */
@@ -331,12 +336,21 @@ class OfflineFirstEventRepository @Inject constructor(
         try {
             sendCreation(row)
         } catch (e: SolennixException.Network) {
+            // The form reports it as saved, so from here on a refusal does not delete it.
+            failedCreations -= row.id
             event.withServerId()
         } catch (e: SolennixException) {
             // A new event the server refused (400, 409, plan limit…) is not kept: sending it again
-            // would fail again. After a 5xx the server may have it, so it stays queued with its key.
-            // The screen shows the error in both cases.
-            if (!isQueued && !e.isResultUnknown && eventDao.getEvent(row.id) == row) eventDao.deleteEvent(row)
+            // would fail again. After a 5xx the server may have it, so it stays queued with its key
+            // until the server accepts or refuses it. The screen shows the error in all cases.
+            val isRefused = if (isQueued) row.id in failedCreations && e.isDataRefused else !e.isResultUnknown
+            if (isRefused) {
+                failedCreations -= row.id
+                eventDao.getEvent(row.id)?.takeIf { it.asExternalModel() == row.asExternalModel() }
+                    ?.let { eventDao.deleteEvent(it) }
+            } else if (!isQueued) {
+                failedCreations += row.id
+            }
             throw e
         }
     }

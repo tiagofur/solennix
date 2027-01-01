@@ -1,5 +1,6 @@
 package com.creapolis.solennix.feature.events.viewmodel
 
+import com.creapolis.solennix.core.data.repository.StaffRepository
 import android.content.Context
 import androidx.compose.material3.SnackbarHostState
 import androidx.lifecycle.viewModelScope
@@ -129,6 +130,23 @@ class EventListViewModelTest {
 
         assertTrue(vm.isLimitReached)
         assertNotNull(vm.limitReachedMessage)
+    }
+
+    @Test
+    fun `blocking dates goes through the repository that does not repeat them`() = runTest {
+        val staffRepository = mockk<StaffRepository>(relaxed = true)
+        val vm = EventListViewModel(
+            appContext, eventRepository, clientRepository, apiService, staffRepository, logger,
+            widgetSyncTrigger, planLimitsManager, authManager, PendingDeletes()
+        )
+        val day = LocalDate.of(2027, 3, 10)
+
+        vm.toggleDateBlock(day, null)
+        vm.blockDateRange(day, day.plusDays(1), "Viaje")
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { staffRepository.createMyUnavailableDate("2027-03-10", "2027-03-10", null, null, null) }
+        coVerify(exactly = 1) { staffRepository.createMyUnavailableDate("2027-03-10", "2027-03-11", null, null, "Viaje") }
     }
 
     @Test

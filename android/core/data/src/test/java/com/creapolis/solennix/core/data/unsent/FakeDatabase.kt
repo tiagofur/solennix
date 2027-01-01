@@ -46,6 +46,7 @@ class FakeDatabase {
         override suspend fun deleteAllSynced() = deleteSyncedOrphans(emptyList())
         override suspend fun deleteEventsByClientId(clientId: String) { events.values.removeIf { it.clientId == clientId } }
         override suspend fun syncEvents(events: List<CachedEvent>) = super<EventDao>.syncEvents(events)
+        override suspend fun replace(id: String, change: (CachedEvent?) -> CachedEvent) = super<EventDao>.replace(id, change)
         override suspend fun saveSent(sent: CachedEvent, server: CachedEvent) = super<EventDao>.saveSent(sent, server)
     }
 

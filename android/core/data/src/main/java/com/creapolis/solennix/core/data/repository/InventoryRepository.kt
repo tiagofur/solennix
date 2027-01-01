@@ -82,7 +82,7 @@ class OfflineFirstInventoryRepository @Inject constructor(
     override suspend fun createInventoryItem(item: InventoryItem): InventoryItem {
         val networkItem: InventoryItem = recordCreator.create(
             Endpoints.INVENTORY, item.id.ifBlank { null }, item.copy(id = ""),
-            find = { apiService.getIfPresent(Endpoints.inventoryItem(it.id)) },
+            find = { old -> apiService.findCreated(Endpoints.inventoryItem(old.id), Endpoints.INVENTORY) { it.id == old.id } },
             edit = { updateInventoryItem(item.copy(id = it.id)) }
         )
         inventoryDao.insertInventoryItems(listOf(networkItem.asEntity()))

@@ -74,7 +74,7 @@ class OfflineFirstProductRepository @Inject constructor(
     override suspend fun createProduct(product: Product): Product {
         val networkProduct: Product = recordCreator.create(
             Endpoints.PRODUCTS, product.id.ifBlank { null }, product.copy(id = ""),
-            find = { apiService.getIfPresent(Endpoints.product(it.id)) },
+            find = { old -> apiService.findCreated(Endpoints.product(old.id), Endpoints.PRODUCTS) { it.id == old.id } },
             edit = { updateProduct(product.copy(id = it.id)) }
         )
         productDao.insertProducts(listOf(networkProduct.asEntity()))

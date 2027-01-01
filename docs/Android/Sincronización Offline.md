@@ -76,7 +76,7 @@ Sin conexión se pueden crear, editar y eliminar eventos, y eliminar clientes y 
 | La cuenta se va del teléfono | `UnsentChangesStore` pasa sus cambios a la tabla `unsent_changes`, con el id de la cuenta. Ninguna pantalla lee esa tabla |
 | La cuenta vuelve a entrar | Sus cambios regresan a las tablas normales y se envían |
 | Se perdió la respuesta al crear un evento | Se envía otra vez con la misma clave y los mismos datos, y el servidor no lo duplica. Ver [[#Creaciones sin duplicados]] |
-| El servidor falla (5xx) al crear un evento | La pantalla muestra el error y el evento queda en la cola con su clave |
+| El servidor falla (5xx) al crear un evento | La pantalla muestra el error y el evento queda en la cola con su clave. Si al guardar otra vez el servidor rechaza los datos, se quita |
 | Se elimina un evento que no se ha enviado | Solo se quita del teléfono. Si su creación sí llegó, reaparece con la siguiente descarga y se puede eliminar |
 | Se edita mientras se envía | La edición nueva queda en la cola |
 
@@ -97,11 +97,14 @@ Cada registro nuevo lleva una clave aleatoria en `X-Idempotency-Key`. La clave y
 | Caso | Qué pasa |
 |------|----------|
 | Se edita después de un envío de resultado desconocido | Se reenvían los datos originales con su clave y luego la edición como `PUT`. Si el servidor rechaza los originales, no creó nada: se crea con los datos editados |
-| `201` con `Idempotency-Replayed: true` | Éxito. Se lee el registro actual, porque esa respuesta puede ser antigua. Si ya se borró, se crea de nuevo con otra clave |
+| `201` con `Idempotency-Replayed: true` | Éxito. Se lee el registro actual, porque esa respuesta puede ser antigua. Si ya se borró, se crea de nuevo con otra clave. Un `404` del detalle no basta para saberlo, porque el backend también lo devuelve si falla su base de datos: se confirma con el listado |
 | `5xx`, `401`, `403` o `429` en un reenvío | No dice nada del intento anterior: se conserva la clave |
 | Se cierra sesión | Los eventos se apartan con su clave; `creation_attempts` se vacía |
 
-**Qué cuenta como el mismo registro:** los formularios de pantalla completa usan un id por formulario. Los pagos, el cliente rápido y las fechas bloqueadas se guardan desde diálogos que se cierran antes de la respuesta, así que solo cuenta como reintento uno con datos idénticos. Si se cambia el importe, es otro pago: sobrescribir el anterior podría borrar un pago real.
+**Qué cuenta como el mismo registro:** los formularios de pantalla completa usan un id por formulario. También el pago desde el inicio, que sigue abierto si falla. Los pagos desde el detalle del evento, el cliente rápido y las fechas bloqueadas se guardan desde diálogos que se cierran antes de la respuesta, así que solo cuenta como reintento uno con datos idénticos. Si se cambia el importe, es otro pago: sobrescribir el anterior podría borrar un pago real.
+
+> [!warning] Límite conocido
+> Si se pierde la respuesta de un pago, la persona lo ve en la lista y no reintenta, un segundo pago real con los mismos evento, importe, fecha, método y notas se toma por el reintento del primero. Solo pasa una vez y durante 30 días como máximo. Basta con escribir una nota distinta.
 
 ### Comparación por contenido
 

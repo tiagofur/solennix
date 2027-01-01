@@ -82,6 +82,12 @@ interface EventDao {
         }
     }
 
+    /** In one transaction, so that a creation being sent cannot change the row in between. */
+    @Transaction
+    suspend fun replace(id: String, change: (CachedEvent?) -> CachedEvent) {
+        insertEvents(listOf(change(getEvent(id))))
+    }
+
     /** Only these columns: the event may have been edited since it was read. */
     @Query(
         "UPDATE events SET sent_as = :sentAs, idempotency_key = :idempotencyKey, " +

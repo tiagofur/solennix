@@ -172,6 +172,55 @@ class EventCreationKeyTest {
     }
 
     @Test
+    fun `a proxy timeout keeps the event with its key`() = runTest {
+        server.failCreations = HttpStatusCode.RequestTimeout
+        assertThrows<SolennixException.Server> { events.createEvent(event()) }
+
+        assertNotNull(db.events.getValue("local").idempotencyKey)
+    }
+
+    @Test
+    fun `an event is not created again because its detail could not be read`() = runTest {
+        server.loseAnswers = true
+        events.createEvent(event())
+        server.loseAnswers = false
+        server.detailFails = true
+
+        sendAll()
+
+        assertEquals(1, server.creations.toSet().size)
+        assertEquals(1, server.records.size)
+        assertOneSyncedEvent()
+    }
+
+    @Test
+    fun `an event refused after a server failure is not kept`() = runTest {
+        server.failCreations = HttpStatusCode.ServiceUnavailable
+        assertThrows<SolennixException.Server> { events.createEvent(event()) }
+        server.failCreations = null
+        server.refuse = { _, _ -> true }
+
+        assertThrows<SolennixException.Server> { events.createEvent(event().copy(numPeople = 90)) }
+
+        assertTrue(db.events.isEmpty())
+    }
+
+    @Test
+    fun `an event saved offline is kept although the server refuses it later`() = runTest {
+        server.failCreations = HttpStatusCode.ServiceUnavailable
+        assertThrows<SolennixException.Server> { events.createEvent(event()) }
+        server.failCreations = null
+        server.offline = true
+        events.createEvent(event())
+        server.offline = false
+        server.refuse = { _, _ -> true }
+
+        assertThrows<SolennixException.Server> { events.createEvent(event()) }
+
+        assertEquals(listOf("local"), db.events.keys.toList())
+    }
+
+    @Test
     fun `a new event the server refuses is not kept`() = runTest {
         for (status in listOf(HttpStatusCode.BadRequest, HttpStatusCode.Forbidden, HttpStatusCode.TooManyRequests)) {
             server.failCreations = status
