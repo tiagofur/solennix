@@ -19,11 +19,17 @@ func writeRecordError(w http.ResponseWriter, r *http.Request, err error, notFoun
 		writeError(w, http.StatusNotFound, notFoundMsg)
 		return
 	}
-	slog.Error(failedMsg, "error", err, "method", r.Method, "path", r.URL.Path, "user_id", middleware.GetUserID(r.Context()))
-	writeError(w, http.StatusInternalServerError, failedMsg)
+	writeServerError(w, r, err, failedMsg)
 }
 
 // writeRecordI18nError is writeRecordError with message keys instead of texts.
 func writeRecordI18nError(w http.ResponseWriter, r *http.Request, err error, notFoundKey, failedKey string) {
 	writeRecordError(w, r, err, i18n.Message(r.Context(), notFoundKey), i18n.Message(r.Context(), failedKey))
+}
+
+// writeServerError logs err and answers 500 with the generic failedMsg, so that
+// the cause stays in the server log.
+func writeServerError(w http.ResponseWriter, r *http.Request, err error, failedMsg string) {
+	slog.Error(failedMsg, "error", err, "method", r.Method, "path", r.URL.Path, "user_id", middleware.GetUserID(r.Context()))
+	writeError(w, http.StatusInternalServerError, failedMsg)
 }

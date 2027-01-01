@@ -827,7 +827,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /** Update an unavailable date range */
+        put: operations["updateUnavailableDate"];
         post?: never;
         /** Delete an unavailable date range */
         delete: operations["deleteUnavailableDate"];
@@ -5583,6 +5584,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Client not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Unprocessable entity (the X-Idempotency-Key was already used with different data) */
             422: {
                 headers: {
@@ -7289,6 +7297,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Event not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             422: components["responses"]["IdempotencyKeyReused"];
             500: components["responses"]["RecordRequestFailed"];
             503: components["responses"]["IdempotencyUnavailable"];
@@ -7496,6 +7511,65 @@ export interface operations {
             };
             422: components["responses"]["IdempotencyKeyReused"];
             503: components["responses"]["IdempotencyUnavailable"];
+        };
+    };
+    updateUnavailableDate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnavailableDateCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Unavailable date updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnavailableDate"];
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unavailable date not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The range overlaps another blocked period */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            500: components["responses"]["RecordRequestFailed"];
         };
     };
     deleteUnavailableDate: {

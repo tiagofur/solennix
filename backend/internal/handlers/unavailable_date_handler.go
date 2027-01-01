@@ -178,7 +178,7 @@ func (h *UnavailableDateHandler) UpdateUnavailableDate(w http.ResponseWriter, r 
 
 	existing, err := h.repo.GetByDateRange(r.Context(), userID, body.StartDate, body.EndDate)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to validate unavailable date overlap")
+		writeServerError(w, r, err, "failed to validate unavailable date overlap")
 		return
 	}
 	if hasOverlap(existing, body.StartDate, body.EndDate, startTime, endTime, id) {

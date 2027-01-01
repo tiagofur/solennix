@@ -5328,6 +5328,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "401":
           description: Unauthorized
+        "404":
+          description: Client not found
         "422":
           description: Unprocessable entity (the X-Idempotency-Key was already used with different data)
           content:
@@ -6660,6 +6662,8 @@ paths:
           description: Validation error
         "401":
           description: Unauthorized
+        "404":
+          description: Event not found
         "422":
           $ref: "#/components/responses/IdempotencyKeyReused"
         "500":
@@ -6816,6 +6820,47 @@ paths:
         "503":
           $ref: "#/components/responses/IdempotencyUnavailable"
   /api/unavailable-dates/{id}:
+    put:
+      operationId: updateUnavailableDate
+      summary: Update an unavailable date range
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UnavailableDateCreateRequest"
+      responses:
+        "200":
+          description: Unavailable date updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnavailableDate"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Unavailable date not found
+        "409":
+          description: The range overlaps another blocked period
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
     delete:
       operationId: deleteUnavailableDate
       summary: Delete an unavailable date range

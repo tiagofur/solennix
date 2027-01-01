@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/mock"
 	"github.com/tiagofur/solennix-backend/internal/models"
 	"github.com/tiagofur/solennix-backend/internal/services"
@@ -117,6 +118,14 @@ func TestRecordEndpoints_OnlyAMissingRecordIsNotFound(t *testing.T) {
 			},
 			missing: http.StatusBadRequest,
 		},
+		"UpdateEvent/update": {body: `{"notes":"x"}`, call: func(err error, w http.ResponseWriter, r *http.Request) {
+			events := new(MockFullEventRepo)
+			events.On("GetByID", mock.Anything, mock.Anything, mock.Anything).Return(&models.Event{ClientID: uuid.New(), EventDate: "2030-01-01", ServiceType: "x", NumPeople: 10, Status: "quoted", TotalAmount: 10}, nil)
+			events.On("UpdateEventWithSideEffects", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(err)
+			newTestHandler(new(MockClientRepo), events, new(MockProductRepo), new(MockInventoryRepo), new(MockFullPaymentRepo), new(MockFullUserRepo)).UpdateEvent(w, r)
+		}},
+		"AddEventPhoto/update":    {body: `{"url":"https://x.test/a.jpg"}`, call: failedPhotoUpdate((*CRUDHandler).AddEventPhoto, "[]")},
+		"DeleteEventPhoto/update": {call: failedPhotoUpdate((*CRUDHandler).DeleteEventPhoto, `[{"id":"`+id+`","url":"x"}]`)},
 		// The event exists when it is read and the deletion itself fails.
 		"DeleteEvent/delete": {call: func(err error, w http.ResponseWriter, r *http.Request) {
 			events := new(MockFullEventRepo)
@@ -145,6 +154,49 @@ func TestRecordEndpoints_OnlyAMissingRecordIsNotFound(t *testing.T) {
 				if strings.Contains(rr.Body.String(), c.err.Error()) {
 					t.Errorf("the answer shows the internal error: %s", rr.Body.String())
 				}
+			}
+		})
+	}
+}
+
+// failedPhotoUpdate finds the event, and saving its photos fails.
+func failedPhotoUpdate(call func(*CRUDHandler, http.ResponseWriter, *http.Request), photos string) func(error, http.ResponseWriter, *http.Request) {
+	return func(err error, w http.ResponseWriter, r *http.Request) {
+		events := new(MockFullEventRepo)
+		events.On("GetByID", mock.Anything, mock.Anything, mock.Anything).Return(&models.Event{Photos: &photos}, nil)
+		events.On("Update", mock.Anything, mock.Anything).Return(err)
+		users := new(MockFullUserRepo)
+		users.On("GetByID", mock.Anything, mock.Anything).Return(&models.User{Plan: "pro"}, nil)
+		call(newTestHandler(new(MockClientRepo), events, new(MockProductRepo), new(MockInventoryRepo), new(MockFullPaymentRepo), users), w, r)
+	}
+}
+
+// The product or event exists, and the database refuses to save its lines.
+func TestSubResourceWrites_DatabaseFailureIsAGeneric500(t *testing.T) {
+	dbErr := &pgconn.PgError{Code: "42P01", Message: "relation secret_table does not exist"}
+	id := uuid.NewString()
+
+	products, items := new(MockProductRepo), new(MockInventoryRepo)
+	products.On("GetByID", mock.Anything, mock.Anything, mock.Anything).Return(&models.Product{}, nil)
+	products.On("UpdateIngredients", mock.Anything, mock.Anything, mock.Anything).Return(dbErr)
+	items.On("VerifyOwnership", mock.Anything, mock.Anything, mock.Anything).Return(nil)
+	events := new(MockFullEventRepo)
+	events.On("GetByID", mock.Anything, mock.Anything, mock.Anything).Return(&models.Event{}, nil)
+	events.On("UpdateEventItems", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(dbErr)
+	h := newTestHandler(new(MockClientRepo), events, products, items, new(MockFullPaymentRepo), new(MockFullUserRepo))
+
+	for name, tc := range map[string]struct {
+		body string
+		call http.HandlerFunc
+	}{
+		"UpdateProductIngredients": {`{"ingredients":[]}`, h.UpdateProductIngredients},
+		"UpdateEventItems":         {`{"products":[],"extras":[]}`, h.UpdateEventItems},
+	} {
+		t.Run(name, func(t *testing.T) {
+			rr := httptest.NewRecorder()
+			tc.call(rr, makeReqWithIDParam(http.MethodPut, "/", tc.body, id, uuid.New()))
+			if rr.Code != http.StatusInternalServerError || strings.Contains(rr.Body.String(), "secret_table") {
+				t.Fatalf("got %d %s, want a generic 500", rr.Code, rr.Body.String())
 			}
 		})
 	}
