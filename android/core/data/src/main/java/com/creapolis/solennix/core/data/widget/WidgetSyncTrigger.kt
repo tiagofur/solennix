@@ -47,8 +47,9 @@ interface WidgetSyncTrigger {
 
     /**
      * Removes the persisted KPI snapshot. Called on logout alongside
-     * [refreshAllUnconditional] so the widget doesn't render stale server KPIs.
+     * [refreshAllUnconditional] so the widget doesn't render stale server KPIs. Returns once
+     * it is removed, so it cannot delete the snapshot of the next session.
      */
-    fun clearKpiSnapshot()
+    suspend fun clearKpiSnapshot()
 }
 

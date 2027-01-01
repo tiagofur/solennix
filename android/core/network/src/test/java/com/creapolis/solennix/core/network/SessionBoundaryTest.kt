@@ -1,6 +1,5 @@
 package com.creapolis.solennix.core.network
 
-import android.content.SharedPreferences
 import android.util.Log
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -10,7 +9,6 @@ import io.ktor.client.request.get
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.URLProtocol
-import io.ktor.http.encodedPath
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -37,14 +35,7 @@ import kotlin.system.measureTimeMillis
 /** What must happen between one session and the next. No request leaves this computer. */
 class SessionBoundaryTest {
 
-    private val saved = ConcurrentHashMap<String, String>()
-    private val prefs = mockk<SharedPreferences> {
-        every { getString(any(), any()) } answers { saved[firstArg()] ?: secondArg() }
-        every { edit() } returns mockk(relaxed = true) {
-            every { putString(any(), any()) } answers { saved[firstArg()] = secondArg(); self as SharedPreferences.Editor }
-            every { remove(any()) } answers { saved.remove(firstArg<String>()); self as SharedPreferences.Editor }
-        }
-    }
+    private val prefs = fakePrefs(ConcurrentHashMap())
     private val authManager = AuthManager(prefs, mockk(relaxed = true))
 
     @BeforeEach
@@ -57,22 +48,16 @@ class SessionBoundaryTest {
     @AfterEach
     fun tearDown() = unmockkAll()
 
-    private fun HttpClient.recordRequests(log: MutableList<String>) =
-        sendPipeline.intercept(HttpSendPipeline.Before) {
-            log += "${context.url.encodedPath} ${context.headers[HttpHeaders.Authorization]}"
-            error("stop before the network")
-        }
-
     @Test
     fun `requests after another sign-in use the new session`() = runTest {
         val log = mutableListOf<String>()
         val client = KtorClient(authManager, MockEngine { respond("{}") }).httpClient
             .also { it.recordRequests(log) }
 
-        authManager.storeTokens("access-a", "refresh-a")
+        authManager.signIn("a")
         runCatching { client.get("devices") }
         authManager.clearTokens()
-        authManager.storeTokens("access-b", "refresh-b")
+        authManager.signIn("b")
         runCatching { client.get("devices") }
 
         assertEquals(listOf("/api/devices Bearer access-a", "/api/devices Bearer access-b"), log)
@@ -81,8 +66,8 @@ class SessionBoundaryTest {
     @Test
     fun `logout runs the sign-out work before ending the session`() = runTest {
         val log = mutableListOf<String>()
-        sessionClient().recordRequests(log)
-        authManager.storeTokens("access-a", "refresh-a")
+        authManager.sessionClient().recordRequests(log)
+        authManager.signIn("a")
         authManager.beforeSignOut = { log += "sign-out work ${authManager.getBearerTokens()?.accessToken}" }
 
         authManager.logout()
@@ -94,8 +79,8 @@ class SessionBoundaryTest {
     @Test
     fun `logout ends the session even if the sign-out work fails`() = runTest {
         val log = mutableListOf<String>()
-        sessionClient().recordRequests(log)
-        authManager.storeTokens("access-a", "refresh-a")
+        authManager.sessionClient().recordRequests(log)
+        authManager.signIn("a")
         authManager.beforeSignOut = { error("offline") }
 
         authManager.logout()
@@ -116,18 +101,18 @@ class SessionBoundaryTest {
         answer: (path: String, authorization: String?) -> Pair<Int, String>,
         block: suspend CoroutineScope.(FakeBackend) -> Unit
     ) = FakeBackend(answer).use { backend ->
-        sessionClient().sendTo(backend)
+        authManager.sessionClient().sendTo(backend)
         runBlocking { withTimeout(20_000) { block(backend) } }
     }
 
     private val renewed = 200 to """{"access_token":"access-a2","refresh_token":"refresh-a2"}"""
 
     /** Starts refreshing A's session, runs [meanwhile], and only then lets the backend answer. */
-    private fun refreshAcross(answer: Pair<Int, String>, meanwhile: () -> Unit) {
+    private fun refreshAcross(answer: Pair<Int, String>, meanwhile: suspend () -> Unit) {
         val started = CompletableDeferred<Unit>()
         val release = CountDownLatch(1)
         withBackend({ _, _ -> started.complete(Unit); release.await(); answer }) {
-            authManager.storeTokens("access-a", "refresh-a")
+            authManager.signIn("a")
             val refresh = async(Dispatchers.IO) { authManager.refreshAndGetTokens() }
             started.await()
             meanwhile()
@@ -136,9 +121,9 @@ class SessionBoundaryTest {
         }
     }
 
-    private fun switchToB() {
+    private suspend fun switchToB() {
         authManager.clearTokens()
-        authManager.storeTokens("access-b", "refresh-b")
+        authManager.signIn("b")
     }
 
     @Test
@@ -165,7 +150,7 @@ class SessionBoundaryTest {
 
     @Test
     fun `a refresh renews the tokens without opening the session`() = withBackend({ _, _ -> renewed }) {
-        authManager.storeTokens("access-a", "refresh-a")
+        authManager.signIn("a")
         authManager.failedBiometric()
 
         authManager.refreshAndGetTokens()
@@ -188,7 +173,7 @@ class SessionBoundaryTest {
             }
         }
         withBackend({ _, _ -> renewed.also { refreshes.incrementAndGet() } }) {
-            authManager.storeTokens("access-a", "refresh-a")
+            authManager.signIn("a")
             val client = KtorClient(authManager, engine).httpClient
 
             val statuses = List(2) { async(Dispatchers.IO) { client.get("devices").status.value } }.awaitAll()
@@ -202,7 +187,7 @@ class SessionBoundaryTest {
     fun `a server that does not answer cannot keep the session open`() {
         val release = CountDownLatch(1)
         withBackend({ _, _ -> release.await(); 200 to "{}" }) {
-            authManager.storeTokens("access-a", "refresh-a")
+            authManager.signIn("a")
 
             val elapsed = measureTimeMillis { authManager.logout() }
             release.countDown()
@@ -212,9 +197,4 @@ class SessionBoundaryTest {
             assertEquals(AuthManager.AuthState.Unauthenticated, authManager.authState.value)
         }
     }
-
-    private fun sessionClient(): HttpClient =
-        AuthManager::class.java.getDeclaredField("refreshHttpClient")
-            .apply { isAccessible = true }
-            .get(authManager) as HttpClient
 }
