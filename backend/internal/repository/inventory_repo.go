@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tiagofur/solennix-backend/internal/models"
 )
@@ -151,13 +152,15 @@ func (r *InventoryRepo) VerifyOwnership(ctx context.Context, inventoryIDs []uuid
 	if len(inventoryIDs) == 0 {
 		return nil
 	}
-	query := `SELECT COUNT(*) FROM inventory WHERE id = ANY($1) AND user_id = $2`
-	var count int
-	if err := r.pool.QueryRow(ctx, query, inventoryIDs, userID).Scan(&count); err != nil {
+	// Count the ids that are not there, so that a repeated id is not taken for a missing one.
+	query := `SELECT COUNT(*) FROM unnest($1::uuid[]) AS wanted(id)
+		WHERE NOT EXISTS (SELECT 1 FROM inventory t WHERE t.id = wanted.id AND t.user_id = $2)`
+	var missing int
+	if err := r.pool.QueryRow(ctx, query, inventoryIDs, userID).Scan(&missing); err != nil {
 		return fmt.Errorf("failed to verify inventory ownership: %w", err)
 	}
-	if count != len(inventoryIDs) {
-		return fmt.Errorf("one or more inventory items not found")
+	if missing > 0 {
+		return fmt.Errorf("one or more inventory items not found: %w", pgx.ErrNoRows)
 	}
 	return nil
 }
@@ -168,7 +171,7 @@ func (r *InventoryRepo) Delete(ctx context.Context, id, userID uuid.UUID) error 
 		return err
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("inventory item not found")
+		return fmt.Errorf("inventory item not found: %w", pgx.ErrNoRows)
 	}
 	return nil
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tiagofur/solennix-backend/internal/models"
 )
@@ -69,7 +70,7 @@ func (r *UnavailableDateRepo) Update(ctx context.Context, u *models.UnavailableD
 		return err
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("unavailable date not found")
+		return fmt.Errorf("unavailable date not found: %w", pgx.ErrNoRows)
 	}
 	return nil
 }
@@ -80,7 +81,7 @@ func (r *UnavailableDateRepo) Delete(ctx context.Context, id, userID uuid.UUID) 
 		return err
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("unavailable date not found")
+		return fmt.Errorf("unavailable date not found: %w", pgx.ErrNoRows)
 	}
 	return nil
 }

@@ -194,7 +194,7 @@ func (r *StaffRepo) Delete(ctx context.Context, id, userID uuid.UUID) error {
 		return err
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("staff not found")
+		return fmt.Errorf("staff not found: %w", pgx.ErrNoRows)
 	}
 	return nil
 }

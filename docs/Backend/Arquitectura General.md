@@ -237,6 +237,19 @@ backend/
 6. **Type safety** — Models centralizados en `models.go`, JSON tags consistentes
 7. **Separación de concerns** — Handler (HTTP) → Service (lógica) → Repository (datos)
 
+## Registro inexistente o fallo del servidor (`404` / `500`)
+
+Las apps interpretan un `404` como "este registro se borró": pueden crearlo otra vez o dar por hecha una eliminación. Por eso, al leer, editar o borrar un registro:
+
+| Caso | Respuesta |
+|------|-----------|
+| El registro no existe o es de otra cuenta | `404` |
+| Falló la base de datos u otra cosa | `500` con un mensaje genérico; el detalle queda en el log |
+
+**Cómo se hace:** el repositorio devuelve un error que envuelve `pgx.ErrNoRows` cuando no hay fila, también en `Delete`. El handler responde con `writeRecordError` o `writeRecordI18nError` (`handlers/record_errors.go`), nunca con un `404` directo ante cualquier error.
+
+**Cubre:** clientes, eventos (con productos, extras, finanzas, personal, equipo, insumos y fotos), productos, inventario, pagos, personal y fechas no disponibles. Los equipos de personal hacen lo mismo con `ErrStaffTeamNotFound`.
+
 ## Relaciones
 
 - [[Backend MOC]] — Hub principal

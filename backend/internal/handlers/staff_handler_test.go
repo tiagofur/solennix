@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/tiagofur/solennix-backend/internal/models"
@@ -107,7 +108,7 @@ func TestGetStaff_NotFound_Returns404(t *testing.T) {
 	userID := uuid.New()
 	staffID := uuid.New()
 	staffRepo := new(MockStaffRepo)
-	staffRepo.On("GetByID", mock.Anything, staffID, userID).Return(nil, errTest)
+	staffRepo.On("GetByID", mock.Anything, staffID, userID).Return(nil, pgx.ErrNoRows)
 
 	h := NewStaffHandler(staffRepo, nil)
 	req := makeReqWithIDParam(http.MethodGet, "/api/staff/"+staffID.String(), "", staffID.String(), userID)
@@ -352,7 +353,7 @@ func TestDeleteStaff_NotFound_Returns404(t *testing.T) {
 	userID := uuid.New()
 	staffID := uuid.New()
 	staffRepo := new(MockStaffRepo)
-	staffRepo.On("Delete", mock.Anything, staffID, userID).Return(errTest)
+	staffRepo.On("Delete", mock.Anything, staffID, userID).Return(pgx.ErrNoRows)
 
 	h := NewStaffHandler(staffRepo, nil)
 	req := makeReqWithIDParam(http.MethodDelete, "/api/staff/"+staffID.String(), "", staffID.String(), userID)

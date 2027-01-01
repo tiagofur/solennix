@@ -252,7 +252,8 @@ flowchart TD
     D -->|Sí| E["❌ 400 Too many IDs (max 100)"]
     D -->|No| F[Parsear UUIDs]
     F --> G[VerifyOwnership — todos pertenecen al user]
-    G -->|Falló| H["❌ 404 One or more not found"]
+    G -->|Falta alguno| H["❌ 404 One or more not found"]
+    G -->|Falló la consulta| K["❌ 500 Failed to verify products"]
     G -->|OK| I[GetIngredientsForProducts — single query ANY]
     I --> J["200 [ProductIngredient, ...]"]
 ```

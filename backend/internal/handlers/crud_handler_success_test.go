@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -354,12 +355,12 @@ func TestUpdateEvent_Success_ClientChanged(t *testing.T) {
 	eventRepo.AssertCalled(t, "UpdateEventWithSideEffects", mock.Anything, mock.AnythingOfType("*models.Event"), oldClientID, true)
 }
 
-func TestUpdateEvent_GetByIDError_Returns404(t *testing.T) {
+func TestUpdateEvent_NotFound_Returns404(t *testing.T) {
 	userID := uuid.New()
 	eventID := uuid.New()
 	eventRepo := new(MockFullEventRepo)
 
-	eventRepo.On("GetByID", mock.Anything, eventID, userID).Return(nil, errTest)
+	eventRepo.On("GetByID", mock.Anything, eventID, userID).Return(nil, pgx.ErrNoRows)
 
 	h := newTestHandler(new(MockClientRepo), eventRepo, new(MockProductRepo), new(MockInventoryRepo), new(MockFullPaymentRepo), new(MockFullUserRepo))
 
@@ -475,12 +476,12 @@ func TestDeleteEvent_Success(t *testing.T) {
 	}
 }
 
-func TestDeleteEvent_GetByIDError_Returns404(t *testing.T) {
+func TestDeleteEvent_NotFound_Returns404(t *testing.T) {
 	userID := uuid.New()
 	eventID := uuid.New()
 	eventRepo := new(MockFullEventRepo)
 
-	eventRepo.On("GetByID", mock.Anything, eventID, userID).Return(nil, errTest)
+	eventRepo.On("GetByID", mock.Anything, eventID, userID).Return(nil, pgx.ErrNoRows)
 
 	h := newTestHandler(new(MockClientRepo), eventRepo, new(MockProductRepo), new(MockInventoryRepo), new(MockFullPaymentRepo), new(MockFullUserRepo))
 
@@ -493,7 +494,7 @@ func TestDeleteEvent_GetByIDError_Returns404(t *testing.T) {
 	}
 }
 
-func TestDeleteEvent_DeleteRepoError_Returns404(t *testing.T) {
+func TestDeleteEvent_AlreadyDeleted_Returns404(t *testing.T) {
 	userID := uuid.New()
 	eventID := uuid.New()
 	clientID := uuid.New()
@@ -501,7 +502,7 @@ func TestDeleteEvent_DeleteRepoError_Returns404(t *testing.T) {
 
 	existing := &models.Event{ID: eventID, UserID: userID, ClientID: clientID}
 	eventRepo.On("GetByID", mock.Anything, eventID, userID).Return(existing, nil)
-	eventRepo.On("Delete", mock.Anything, eventID, userID).Return(errTest)
+	eventRepo.On("Delete", mock.Anything, eventID, userID).Return(pgx.ErrNoRows)
 
 	h := newTestHandler(new(MockClientRepo), eventRepo, new(MockProductRepo), new(MockInventoryRepo), new(MockFullPaymentRepo), new(MockFullUserRepo))
 
@@ -1055,7 +1056,7 @@ func TestUpdateEventItems_EventNotFound_Returns404(t *testing.T) {
 	eventID := uuid.New()
 	eventRepo := new(MockFullEventRepo)
 
-	eventRepo.On("GetByID", mock.Anything, eventID, userID).Return(nil, errTest)
+	eventRepo.On("GetByID", mock.Anything, eventID, userID).Return(nil, pgx.ErrNoRows)
 
 	h := newTestHandler(new(MockClientRepo), eventRepo, new(MockProductRepo), new(MockInventoryRepo), new(MockFullPaymentRepo), new(MockFullUserRepo))
 
@@ -1318,7 +1319,7 @@ func TestUpdateProductIngredients_ProductNotFound_Returns404(t *testing.T) {
 	productID := uuid.New()
 	productRepo := new(MockProductRepo)
 
-	productRepo.On("GetByID", mock.Anything, productID, userID).Return(nil, errTest)
+	productRepo.On("GetByID", mock.Anything, productID, userID).Return(nil, pgx.ErrNoRows)
 
 	h := newTestHandler(new(MockClientRepo), new(MockFullEventRepo), productRepo, new(MockInventoryRepo), new(MockFullPaymentRepo), new(MockFullUserRepo))
 
@@ -2000,7 +2001,7 @@ func TestCreatePayment_EventNotOwned_Returns404(t *testing.T) {
 	eventID := uuid.New()
 	eventRepo := new(MockFullEventRepo)
 
-	eventRepo.On("GetByID", mock.Anything, eventID, userID).Return((*models.Event)(nil), errTest)
+	eventRepo.On("GetByID", mock.Anything, eventID, userID).Return((*models.Event)(nil), pgx.ErrNoRows)
 
 	h := newTestHandler(new(MockClientRepo), eventRepo, new(MockProductRepo), new(MockInventoryRepo), new(MockFullPaymentRepo), new(MockFullUserRepo))
 
@@ -2021,7 +2022,7 @@ func TestCreateEvent_ClientNotOwned_Returns404(t *testing.T) {
 	userRepo := new(MockFullUserRepo)
 
 	userRepo.On("GetByID", mock.Anything, userID).Return(&models.User{ID: userID, Plan: "pro"}, nil)
-	clientRepo.On("GetByID", mock.Anything, clientID, userID).Return((*models.Client)(nil), errTest)
+	clientRepo.On("GetByID", mock.Anything, clientID, userID).Return((*models.Client)(nil), pgx.ErrNoRows)
 
 	h := newTestHandler(clientRepo, new(MockFullEventRepo), new(MockProductRepo), new(MockInventoryRepo), new(MockFullPaymentRepo), userRepo)
 

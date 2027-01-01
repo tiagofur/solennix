@@ -178,7 +178,7 @@ func (h *UnavailableDateHandler) UpdateUnavailableDate(w http.ResponseWriter, r 
 
 	existing, err := h.repo.GetByDateRange(r.Context(), userID, body.StartDate, body.EndDate)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to validate unavailable date overlap")
+		writeServerError(w, r, err, "failed to validate unavailable date overlap")
 		return
 	}
 	if hasOverlap(existing, body.StartDate, body.EndDate, startTime, endTime, id) {
@@ -202,7 +202,7 @@ func (h *UnavailableDateHandler) UpdateUnavailableDate(w http.ResponseWriter, r 
 	}
 
 	if err := h.repo.Update(r.Context(), ud); err != nil {
-		writeError(w, http.StatusNotFound, "unavailable date not found")
+		writeRecordError(w, r, err, "unavailable date not found", "Failed to update unavailable date")
 		return
 	}
 
@@ -220,7 +220,7 @@ func (h *UnavailableDateHandler) DeleteUnavailableDate(w http.ResponseWriter, r 
 	}
 
 	if err := h.repo.Delete(r.Context(), id, userID); err != nil {
-		writeError(w, http.StatusNotFound, "unavailable date not found")
+		writeRecordError(w, r, err, "unavailable date not found", "Failed to delete unavailable date")
 		return
 	}
 

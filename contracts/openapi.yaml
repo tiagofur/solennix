@@ -61,6 +61,14 @@ components:
         type: string
         enum: ["true"]
   responses:
+    RecordRequestFailed:
+      description: >-
+        The server could not complete the request. It does not mean that the record
+        is missing: only a 404 does.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
     IdempotencyUnavailable:
       description: >-
         The X-Idempotency-Key could not be checked. Keep the request and send it
@@ -5320,12 +5328,16 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "401":
           description: Unauthorized
+        "404":
+          description: Client not found
         "422":
           description: Unprocessable entity (the X-Idempotency-Key was already used with different data)
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
         "503":
           $ref: "#/components/responses/IdempotencyUnavailable"
   /api/events/{id}:
@@ -5350,6 +5362,8 @@ paths:
           description: Unauthorized
         "404":
           description: Event not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
     put:
       operationId: updateEvent
       summary: Update event
@@ -5384,6 +5398,8 @@ paths:
           description: Unauthorized
         "404":
           description: Event not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
     delete:
       operationId: deleteEvent
       summary: Delete event
@@ -5401,6 +5417,8 @@ paths:
           description: Unauthorized
         "404":
           description: Event not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
   /api/events/search:
     get:
       operationId: searchEvents
@@ -5508,6 +5526,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Event not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
   /api/events/{id}/extras:
     get:
       operationId: getEventExtras
@@ -5536,6 +5556,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Event not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
   /api/events/{id}/financials:
     get:
       operationId: getEventFinancials
@@ -5558,6 +5580,8 @@ paths:
           description: Invalid event ID
         "404":
           description: Event not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
   /api/events/{id}/photos:
     get:
       operationId: getEventPhotos
@@ -5590,6 +5614,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
     post:
       operationId: addEventPhoto
       summary: Attach a photo to an event
@@ -5701,6 +5727,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Event not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
   /api/events/{id}/equipment:
     get:
       operationId: getEventEquipment
@@ -5729,6 +5757,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Event not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
   /api/events/{id}/supplies:
     get:
       operationId: getEventSupplies
@@ -5757,6 +5787,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Event not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
   /api/events/{id}/staff:
     get:
       operationId: getEventStaff
@@ -5781,6 +5813,8 @@ paths:
           description: Invalid event ID
         "404":
           description: Event not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
   /api/events/{id}/staff/summary:
     get:
       operationId: getEventStaffSummary
@@ -5803,6 +5837,8 @@ paths:
           description: Invalid event ID
         "404":
           description: Event not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
   /api/events/equipment/conflicts:
     get:
       operationId: checkEquipmentConflictsGET
@@ -6094,6 +6130,8 @@ paths:
           description: Unauthorized
         "404":
           description: Client not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
     put:
       operationId: updateClient
       summary: Update client
@@ -6121,6 +6159,8 @@ paths:
           description: Unauthorized
         "404":
           description: Client not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
     delete:
       operationId: deleteClient
       summary: Delete client
@@ -6138,6 +6178,8 @@ paths:
           description: Unauthorized
         "404":
           description: Client not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
   /api/products:
     get:
       operationId: listProducts
@@ -6230,6 +6272,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Product not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
     put:
       operationId: updateProduct
       summary: Update product
@@ -6261,6 +6305,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Product not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
     delete:
       operationId: deleteProduct
       summary: Delete product
@@ -6282,6 +6328,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Product not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
   /api/products/{id}/ingredients:
     get:
       operationId: getProductIngredients
@@ -6310,6 +6358,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Product not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
     put:
       operationId: updateProductIngredients
       summary: Replace ingredients assigned to a product
@@ -6341,6 +6391,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Product not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
   /api/products/ingredients/batch:
     post:
       operationId: getBatchProductIngredients
@@ -6366,6 +6418,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: One or more products not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
   /api/inventory:
     get:
       operationId: listInventory
@@ -6465,6 +6525,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Inventory item not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
     put:
       operationId: updateInventoryItem
       summary: Update inventory item
@@ -6496,6 +6558,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Inventory item not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
     delete:
       operationId: deleteInventoryItem
       summary: Delete inventory item
@@ -6517,6 +6581,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Inventory item not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
   /api/payments:
     get:
       operationId: listPayments
@@ -6596,8 +6662,12 @@ paths:
           description: Validation error
         "401":
           description: Unauthorized
+        "404":
+          description: Event not found
         "422":
           $ref: "#/components/responses/IdempotencyKeyReused"
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
         "503":
           $ref: "#/components/responses/IdempotencyUnavailable"
   /api/payments/{id}:
@@ -6626,6 +6696,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Payment not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
     put:
       operationId: updatePayment
       summary: Update payment
@@ -6657,6 +6729,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Payment not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
     delete:
       operationId: deletePayment
       summary: Delete payment
@@ -6678,6 +6752,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Payment not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
   /api/unavailable-dates:
     get:
       operationId: getUnavailableDates
@@ -6744,6 +6820,47 @@ paths:
         "503":
           $ref: "#/components/responses/IdempotencyUnavailable"
   /api/unavailable-dates/{id}:
+    put:
+      operationId: updateUnavailableDate
+      summary: Update an unavailable date range
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UnavailableDateCreateRequest"
+      responses:
+        "200":
+          description: Unavailable date updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnavailableDate"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Unavailable date not found
+        "409":
+          description: The range overlaps another blocked period
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
     delete:
       operationId: deleteUnavailableDate
       summary: Delete an unavailable date range
@@ -6765,6 +6882,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Unavailable date not found
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
   /api/devices/register:
     post:
       operationId: registerDevice
@@ -9296,6 +9415,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/RecordRequestFailed"
     put:
       operationId: updateStaff
       summary: Update a staff member

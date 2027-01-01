@@ -170,7 +170,7 @@ func (h *CRUDHandler) GetClient(w http.ResponseWriter, r *http.Request) {
 	}
 	client, err := h.clientRepo.GetByID(r.Context(), id, userID)
 	if err != nil {
-		writeCRUDI18nError(w, r, http.StatusNotFound, "crud.client_not_found")
+		writeRecordI18nError(w, r, err, "crud.client_not_found", "crud.fetch_client_failed")
 		return
 	}
 	writeJSON(w, http.StatusOK, client)
@@ -276,7 +276,7 @@ func (h *CRUDHandler) UpdateClient(w http.ResponseWriter, r *http.Request) {
 	client.ID = id
 	client.UserID = userID
 	if err := h.clientRepo.Update(r.Context(), &client); err != nil {
-		writeCRUDI18nError(w, r, http.StatusInternalServerError, "crud.update_client_failed")
+		writeRecordI18nError(w, r, err, "crud.client_not_found", "crud.update_client_failed")
 		return
 	}
 	writeJSON(w, http.StatusOK, client)
@@ -290,7 +290,7 @@ func (h *CRUDHandler) DeleteClient(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.clientRepo.Delete(r.Context(), id, userID); err != nil {
-		writeCRUDI18nError(w, r, http.StatusNotFound, "crud.client_not_found")
+		writeRecordI18nError(w, r, err, "crud.client_not_found", "crud.delete_client_failed")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -519,7 +519,7 @@ func (h *CRUDHandler) GetEvent(w http.ResponseWriter, r *http.Request) {
 	}
 	event, err := h.eventRepo.GetByID(r.Context(), id, userID)
 	if err != nil {
-		writeCRUDI18nError(w, r, http.StatusNotFound, "crud.event_not_found")
+		writeRecordI18nError(w, r, err, "crud.event_not_found", "crud.fetch_event_failed")
 		return
 	}
 	writeJSON(w, http.StatusOK, event)
@@ -883,7 +883,7 @@ func (h *CRUDHandler) CreateEvent(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if _, err := h.clientRepo.GetByID(r.Context(), event.ClientID, userID); err != nil {
-		writeCRUDI18nError(w, r, http.StatusNotFound, "crud.client_not_found")
+		writeRecordI18nError(w, r, err, "crud.client_not_found", "crud.fetch_client_failed")
 		return
 	}
 
@@ -986,7 +986,7 @@ func (h *CRUDHandler) UpdateEvent(w http.ResponseWriter, r *http.Request) {
 	// Get existing to know old client_id
 	existing, err := h.eventRepo.GetByID(r.Context(), id, userID)
 	if err != nil {
-		writeError(w, http.StatusNotFound, "Event not found")
+		writeRecordError(w, r, err, "Event not found", "Failed to fetch event")
 		return
 	}
 
@@ -1086,8 +1086,7 @@ func (h *CRUDHandler) UpdateEvent(w http.ResponseWriter, r *http.Request) {
 	// silently overstating inventory (S6).
 	stockTransition := existing.Status == "confirmed" && oldStatus != "confirmed"
 	if err := h.eventRepo.UpdateEventWithSideEffects(r.Context(), existing, oldClientID, stockTransition); err != nil {
-		slog.Error("Failed to update event", "event_id", id, "error", err)
-		writeError(w, http.StatusInternalServerError, "Failed to update event")
+		writeRecordError(w, r, err, "Event not found", "Failed to update event")
 		return
 	}
 
@@ -1147,11 +1146,11 @@ func (h *CRUDHandler) DeleteEvent(w http.ResponseWriter, r *http.Request) {
 	// Get event to know client_id for stats update
 	event, err := h.eventRepo.GetByID(r.Context(), id, userID)
 	if err != nil {
-		writeError(w, http.StatusNotFound, "Event not found")
+		writeRecordError(w, r, err, "Event not found", "Failed to fetch event")
 		return
 	}
 	if err := h.eventRepo.Delete(r.Context(), id, userID); err != nil {
-		writeError(w, http.StatusNotFound, "Event not found")
+		writeRecordError(w, r, err, "Event not found", "Failed to delete event")
 		return
 	}
 	if err := h.eventRepo.UpdateClientStats(r.Context(), event.ClientID); err != nil {
@@ -1169,12 +1168,12 @@ func (h *CRUDHandler) GetEventProducts(w http.ResponseWriter, r *http.Request) {
 	}
 	// Verify event belongs to user
 	if _, err := h.eventRepo.GetByID(r.Context(), eventID, userID); err != nil {
-		writeError(w, http.StatusNotFound, "Event not found")
+		writeRecordError(w, r, err, "Event not found", "Failed to fetch event")
 		return
 	}
 	products, err := h.eventRepo.GetProducts(r.Context(), eventID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "Failed to fetch event products")
+		writeServerError(w, r, err, "Failed to fetch event products")
 		return
 	}
 	writeJSON(w, http.StatusOK, products)
@@ -1189,12 +1188,12 @@ func (h *CRUDHandler) GetEventExtras(w http.ResponseWriter, r *http.Request) {
 	}
 	// Verify event belongs to user
 	if _, err := h.eventRepo.GetByID(r.Context(), eventID, userID); err != nil {
-		writeError(w, http.StatusNotFound, "Event not found")
+		writeRecordError(w, r, err, "Event not found", "Failed to fetch event")
 		return
 	}
 	extras, err := h.eventRepo.GetExtras(r.Context(), eventID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "Failed to fetch event extras")
+		writeServerError(w, r, err, "Failed to fetch event extras")
 		return
 	}
 	writeJSON(w, http.StatusOK, extras)
@@ -1212,28 +1211,28 @@ func (h *CRUDHandler) GetEventFinancials(w http.ResponseWriter, r *http.Request)
 
 	event, err := h.eventRepo.GetByID(r.Context(), eventID, userID)
 	if err != nil {
-		writeError(w, http.StatusNotFound, "Event not found")
+		writeRecordError(w, r, err, "Event not found", "Failed to fetch event")
 		return
 	}
 
 	products, err := h.eventRepo.GetProducts(r.Context(), eventID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "Failed to fetch event products")
+		writeServerError(w, r, err, "Failed to fetch event products")
 		return
 	}
 	extras, err := h.eventRepo.GetExtras(r.Context(), eventID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "Failed to fetch event extras")
+		writeServerError(w, r, err, "Failed to fetch event extras")
 		return
 	}
 	supplies, err := h.eventRepo.GetSupplies(r.Context(), eventID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "Failed to fetch event supplies")
+		writeServerError(w, r, err, "Failed to fetch event supplies")
 		return
 	}
 	staff, err := h.eventRepo.GetStaff(r.Context(), eventID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "Failed to fetch event staff")
+		writeServerError(w, r, err, "Failed to fetch event staff")
 		return
 	}
 
@@ -1251,7 +1250,7 @@ func (h *CRUDHandler) GetEventFinancials(w http.ResponseWriter, r *http.Request)
 	if len(productIDs) > 0 {
 		ingredients, err := h.productRepo.GetIngredientsForProducts(r.Context(), productIDs)
 		if err != nil {
-			writeError(w, http.StatusInternalServerError, "Failed to fetch product ingredients")
+			writeServerError(w, r, err, "Failed to fetch product ingredients")
 			return
 		}
 		byProduct := make(map[uuid.UUID][]models.ProductIngredient, len(productIDs))
@@ -1276,7 +1275,7 @@ func (h *CRUDHandler) UpdateEventItems(w http.ResponseWriter, r *http.Request) {
 	}
 	// Verify event belongs to user
 	if _, err := h.eventRepo.GetByID(r.Context(), eventID, userID); err != nil {
-		writeError(w, http.StatusNotFound, "Event not found")
+		writeRecordError(w, r, err, "Event not found", "Failed to fetch event")
 		return
 	}
 
@@ -1349,16 +1348,13 @@ func (h *CRUDHandler) UpdateEventItems(w http.ResponseWriter, r *http.Request) {
 			case "22P02", "23503", "23514":
 				writeError(w, http.StatusBadRequest, fmt.Sprintf("Invalid event items: %s", pgErr.Message))
 				return
-			case "42703", "42P10", "42P01":
-				writeError(w, http.StatusBadRequest, "Event staff schema is outdated. Run latest database migrations")
-				return
 			}
-			if strings.HasPrefix(pgErr.Code, "22") || strings.HasPrefix(pgErr.Code, "23") || strings.HasPrefix(pgErr.Code, "42") {
+			if strings.HasPrefix(pgErr.Code, "22") || strings.HasPrefix(pgErr.Code, "23") {
 				writeError(w, http.StatusBadRequest, fmt.Sprintf("Invalid event items: %s", pgErr.Message))
 				return
 			}
 		}
-		writeError(w, http.StatusInternalServerError, "Failed to update event items")
+		writeServerError(w, r, err, "Failed to update event items")
 		return
 	}
 
@@ -1448,12 +1444,12 @@ func (h *CRUDHandler) GetEventStaff(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, err := h.eventRepo.GetByID(r.Context(), eventID, userID); err != nil {
-		writeError(w, http.StatusNotFound, "Event not found")
+		writeRecordError(w, r, err, "Event not found", "Failed to fetch event")
 		return
 	}
 	staff, err := h.eventRepo.GetStaff(r.Context(), eventID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "Failed to fetch event staff")
+		writeServerError(w, r, err, "Failed to fetch event staff")
 		return
 	}
 	writeJSON(w, http.StatusOK, staff)
@@ -1467,12 +1463,12 @@ func (h *CRUDHandler) GetEventStaffSummary(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if _, err := h.eventRepo.GetByID(r.Context(), eventID, userID); err != nil {
-		writeError(w, http.StatusNotFound, "Event not found")
+		writeRecordError(w, r, err, "Event not found", "Failed to fetch event")
 		return
 	}
 	staff, err := h.eventRepo.GetStaff(r.Context(), eventID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "Failed to fetch event staff")
+		writeServerError(w, r, err, "Failed to fetch event staff")
 		return
 	}
 	summary := models.ComputeAttendanceSummary(staff)
@@ -1487,12 +1483,12 @@ func (h *CRUDHandler) GetEventEquipment(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if _, err := h.eventRepo.GetByID(r.Context(), eventID, userID); err != nil {
-		writeError(w, http.StatusNotFound, "Event not found")
+		writeRecordError(w, r, err, "Event not found", "Failed to fetch event")
 		return
 	}
 	equipment, err := h.eventRepo.GetEquipment(r.Context(), eventID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "Failed to fetch event equipment")
+		writeServerError(w, r, err, "Failed to fetch event equipment")
 		return
 	}
 	writeJSON(w, http.StatusOK, equipment)
@@ -1733,12 +1729,12 @@ func (h *CRUDHandler) GetEventSupplies(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, err := h.eventRepo.GetByID(r.Context(), eventID, userID); err != nil {
-		writeError(w, http.StatusNotFound, "Event not found")
+		writeRecordError(w, r, err, "Event not found", "Failed to fetch event")
 		return
 	}
 	supplies, err := h.eventRepo.GetSupplies(r.Context(), eventID)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "Failed to fetch event supplies")
+		writeServerError(w, r, err, "Failed to fetch event supplies")
 		return
 	}
 	if supplies == nil {
@@ -1834,7 +1830,7 @@ func (h *CRUDHandler) GetEventPhotos(w http.ResponseWriter, r *http.Request) {
 
 	event, err := h.eventRepo.GetByID(r.Context(), eventID, userID)
 	if err != nil {
-		writeError(w, http.StatusNotFound, "Event not found")
+		writeRecordError(w, r, err, "Event not found", "Failed to fetch event")
 		return
 	}
 
@@ -1853,7 +1849,7 @@ func (h *CRUDHandler) AddEventPhoto(w http.ResponseWriter, r *http.Request) {
 
 	event, err := h.eventRepo.GetByID(r.Context(), eventID, userID)
 	if err != nil {
-		writeError(w, http.StatusNotFound, "Event not found")
+		writeRecordError(w, r, err, "Event not found", "Failed to fetch event")
 		return
 	}
 
@@ -1914,14 +1910,14 @@ func (h *CRUDHandler) AddEventPhoto(w http.ResponseWriter, r *http.Request) {
 
 	photosJSON, err := json.Marshal(photos)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "Failed to serialize photos")
+		writeServerError(w, r, err, "Failed to serialize photos")
 		return
 	}
 	photosStr := string(photosJSON)
 	event.Photos = &photosStr
 
 	if err := h.eventRepo.Update(r.Context(), event); err != nil {
-		writeError(w, http.StatusInternalServerError, "Failed to add photo")
+		writeRecordError(w, r, err, "Event not found", "Failed to add photo")
 		return
 	}
 
@@ -1944,7 +1940,7 @@ func (h *CRUDHandler) DeleteEventPhoto(w http.ResponseWriter, r *http.Request) {
 
 	event, err := h.eventRepo.GetByID(r.Context(), eventID, userID)
 	if err != nil {
-		writeError(w, http.StatusNotFound, "Event not found")
+		writeRecordError(w, r, err, "Event not found", "Failed to fetch event")
 		return
 	}
 
@@ -1968,14 +1964,14 @@ func (h *CRUDHandler) DeleteEventPhoto(w http.ResponseWriter, r *http.Request) {
 
 	photosJSON, err := json.Marshal(newPhotos)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "Failed to serialize photos")
+		writeServerError(w, r, err, "Failed to serialize photos")
 		return
 	}
 	photosStr := string(photosJSON)
 	event.Photos = &photosStr
 
 	if err := h.eventRepo.Update(r.Context(), event); err != nil {
-		writeError(w, http.StatusInternalServerError, "Failed to delete photo")
+		writeRecordError(w, r, err, "Event not found", "Failed to delete photo")
 		return
 	}
 
@@ -2063,7 +2059,7 @@ func (h *CRUDHandler) GetProduct(w http.ResponseWriter, r *http.Request) {
 	}
 	product, err := h.productRepo.GetByID(r.Context(), id, userID)
 	if err != nil {
-		writeError(w, http.StatusNotFound, "Product not found")
+		writeRecordError(w, r, err, "Product not found", "Failed to fetch product")
 		return
 	}
 	writeJSON(w, http.StatusOK, product)
@@ -2229,7 +2225,7 @@ func (h *CRUDHandler) UpdateProduct(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.productRepo.Update(r.Context(), &product); err != nil {
-		writeError(w, http.StatusInternalServerError, "Failed to update product")
+		writeRecordError(w, r, err, "Product not found", "Failed to update product")
 		return
 	}
 	writeJSON(w, http.StatusOK, product)
@@ -2243,7 +2239,7 @@ func (h *CRUDHandler) DeleteProduct(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.productRepo.Delete(r.Context(), id, userID); err != nil {
-		writeError(w, http.StatusNotFound, "Product not found")
+		writeRecordError(w, r, err, "Product not found", "Failed to delete product")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -2258,12 +2254,12 @@ func (h *CRUDHandler) GetProductIngredients(w http.ResponseWriter, r *http.Reque
 	}
 	// Verify product belongs to user
 	if _, err := h.productRepo.GetByID(r.Context(), id, userID); err != nil {
-		writeError(w, http.StatusNotFound, "Product not found")
+		writeRecordError(w, r, err, "Product not found", "Failed to fetch product")
 		return
 	}
 	ingredients, err := h.productRepo.GetIngredients(r.Context(), id)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "Failed to fetch ingredients")
+		writeServerError(w, r, err, "Failed to fetch ingredients")
 		return
 	}
 	writeJSON(w, http.StatusOK, ingredients)
@@ -2278,7 +2274,7 @@ func (h *CRUDHandler) UpdateProductIngredients(w http.ResponseWriter, r *http.Re
 	}
 	// Verify product belongs to user
 	if _, err := h.productRepo.GetByID(r.Context(), id, userID); err != nil {
-		writeError(w, http.StatusNotFound, "Product not found")
+		writeRecordError(w, r, err, "Product not found", "Failed to fetch product")
 		return
 	}
 	var req struct {
@@ -2311,12 +2307,16 @@ func (h *CRUDHandler) UpdateProductIngredients(w http.ResponseWriter, r *http.Re
 		inventoryIDs = append(inventoryIDs, ingredient.InventoryID)
 	}
 	if err := h.inventoryRepo.VerifyOwnership(r.Context(), inventoryIDs, userID); err != nil {
-		writeError(w, http.StatusBadRequest, "one or more inventory items not found")
+		if errors.Is(err, pgx.ErrNoRows) {
+			writeError(w, http.StatusBadRequest, "one or more inventory items not found")
+			return
+		}
+		writeServerError(w, r, err, "Failed to verify inventory items")
 		return
 	}
 
 	if err := h.productRepo.UpdateIngredients(r.Context(), id, req.Ingredients); err != nil {
-		writeError(w, http.StatusInternalServerError, "Failed to update ingredients: "+err.Error())
+		writeServerError(w, r, err, "Failed to update ingredients")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
@@ -2356,13 +2356,13 @@ func (h *CRUDHandler) GetBatchProductIngredients(w http.ResponseWriter, r *http.
 
 	// Verify ownership of all products in a single query
 	if err := h.productRepo.VerifyOwnership(r.Context(), productUUIDs, userID); err != nil {
-		writeError(w, http.StatusNotFound, "One or more products not found")
+		writeRecordError(w, r, err, "One or more products not found", "Failed to verify products")
 		return
 	}
 
 	ingredients, err := h.productRepo.GetIngredientsForProducts(r.Context(), productUUIDs)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "Failed to fetch ingredients")
+		writeServerError(w, r, err, "Failed to fetch ingredients")
 		return
 	}
 	writeJSON(w, http.StatusOK, ingredients)
@@ -2427,7 +2427,7 @@ func (h *CRUDHandler) GetInventoryItem(w http.ResponseWriter, r *http.Request) {
 	}
 	item, err := h.inventoryRepo.GetByID(r.Context(), id, userID)
 	if err != nil {
-		writeError(w, http.StatusNotFound, "Inventory item not found")
+		writeRecordError(w, r, err, "Inventory item not found", "Failed to fetch inventory item")
 		return
 	}
 	writeJSON(w, http.StatusOK, item)
@@ -2559,7 +2559,7 @@ func (h *CRUDHandler) UpdateInventoryItem(w http.ResponseWriter, r *http.Request
 	item.ID = id
 	item.UserID = userID
 	if err := h.inventoryRepo.Update(r.Context(), &item); err != nil {
-		writeError(w, http.StatusInternalServerError, "Failed to update inventory item")
+		writeRecordError(w, r, err, "Inventory item not found", "Failed to update inventory item")
 		return
 	}
 	writeJSON(w, http.StatusOK, item)
@@ -2573,7 +2573,7 @@ func (h *CRUDHandler) DeleteInventoryItem(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if err := h.inventoryRepo.Delete(r.Context(), id, userID); err != nil {
-		writeError(w, http.StatusNotFound, "Inventory item not found")
+		writeRecordError(w, r, err, "Inventory item not found", "Failed to delete inventory item")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -2600,7 +2600,7 @@ func (h *CRUDHandler) GetPayment(w http.ResponseWriter, r *http.Request) {
 
 	payment, err := h.paymentRepo.GetByID(r.Context(), id, userID)
 	if err != nil {
-		writeError(w, http.StatusNotFound, "Payment not found")
+		writeRecordError(w, r, err, "Payment not found", "Failed to fetch payment")
 		return
 	}
 
@@ -2708,7 +2708,7 @@ func (h *CRUDHandler) CreatePayment(w http.ResponseWriter, r *http.Request) {
 
 	if h.eventRepo != nil {
 		if _, err := h.eventRepo.GetByID(ctx, payment.EventID, userID); err != nil {
-			writeCRUDI18nError(w, r, http.StatusNotFound, "crud.event_not_found")
+			writeRecordI18nError(w, r, err, "crud.event_not_found", "crud.fetch_event_failed")
 			return
 		}
 	}
@@ -2818,14 +2818,14 @@ func (h *CRUDHandler) UpdatePayment(w http.ResponseWriter, r *http.Request) {
 	if h.pool != nil && h.eventRepo != nil {
 		tx, err := h.pool.Begin(ctx)
 		if err != nil {
-			writeError(w, http.StatusInternalServerError, "Failed to start transaction")
+			writeServerError(w, r, err, "Failed to start transaction")
 			return
 		}
 		defer func() { _ = tx.Rollback(ctx) }()
 
 		paymentRepoImpl := repository.NewPaymentRepo(h.pool)
 		if err := paymentRepoImpl.UpdateTx(ctx, tx, userID, &payment); err != nil {
-			writeError(w, http.StatusInternalServerError, "Failed to update payment")
+			writeRecordError(w, r, err, "Payment not found", "Failed to update payment")
 			return
 		}
 
@@ -2838,12 +2838,12 @@ func (h *CRUDHandler) UpdatePayment(w http.ResponseWriter, r *http.Request) {
 		}
 
 		if err := tx.Commit(ctx); err != nil {
-			writeError(w, http.StatusInternalServerError, "Failed to commit payment update")
+			writeServerError(w, r, err, "Failed to commit payment update")
 			return
 		}
 	} else {
 		if err := h.paymentRepo.Update(ctx, userID, &payment); err != nil {
-			writeError(w, http.StatusInternalServerError, "Failed to update payment")
+			writeRecordError(w, r, err, "Payment not found", "Failed to update payment")
 			return
 		}
 	}
@@ -2864,7 +2864,7 @@ func (h *CRUDHandler) DeletePayment(w http.ResponseWriter, r *http.Request) {
 	if h.pool != nil && h.eventRepo != nil {
 		tx, err := h.pool.Begin(ctx)
 		if err != nil {
-			writeError(w, http.StatusInternalServerError, "Failed to start transaction")
+			writeServerError(w, r, err, "Failed to start transaction")
 			return
 		}
 		defer func() { _ = tx.Rollback(ctx) }()
@@ -2872,7 +2872,7 @@ func (h *CRUDHandler) DeletePayment(w http.ResponseWriter, r *http.Request) {
 		paymentRepoImpl := repository.NewPaymentRepo(h.pool)
 		eventID, err := paymentRepoImpl.DeleteAndReturnEventIDTx(ctx, tx, id, userID)
 		if err != nil {
-			writeError(w, http.StatusNotFound, "Payment not found")
+			writeRecordError(w, r, err, "Payment not found", "Failed to delete payment")
 			return
 		}
 
@@ -2885,12 +2885,12 @@ func (h *CRUDHandler) DeletePayment(w http.ResponseWriter, r *http.Request) {
 		}
 
 		if err := tx.Commit(ctx); err != nil {
-			writeError(w, http.StatusInternalServerError, "Failed to commit payment deletion")
+			writeServerError(w, r, err, "Failed to commit payment deletion")
 			return
 		}
 	} else {
 		if err := h.paymentRepo.Delete(ctx, id, userID); err != nil {
-			writeError(w, http.StatusNotFound, "Payment not found")
+			writeRecordError(w, r, err, "Payment not found", "Failed to delete payment")
 			return
 		}
 	}

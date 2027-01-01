@@ -73,7 +73,7 @@ POST /api/clients
 GET /api/clients/{id}
 ```
 
-Valida que el `user_id` del recurso coincida con el del token. Si no coincide: `404 Not Found` (no `403`, para no filtrar existencia).
+Valida que el `user_id` del recurso coincida con el del token. Si no coincide: `404 Not Found` (no `403`, para no filtrar existencia). Un fallo de la base de datos responde `500`, no `404`. Ver [[Arquitectura General]].
 
 ### Actualizar cliente
 
