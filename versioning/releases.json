@@ -43,6 +43,7 @@
           "Registro: la pantalla explica qué debe llevar la contraseña y avisa si las dos no coinciden.",
           "Idioma: el catálogo de ejemplo y los avisos de la cuenta llegan en el idioma de la app, y ya no siempre en inglés.",
           "Inicio: los botones de un evento vencido con saldo pendiente se leen completos.",
+          "Entrada: si falta verificar el correo, la app lo explica y permite pedir otro enlace; al cerrar sesión ya no queda escrita la contraseña.",
           "Versionado: 1.6.2 (versionCode 15)."
         ],
         "backend": []

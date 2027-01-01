@@ -91,12 +91,11 @@ class AuthViewModel @Inject constructor(
             resetUnlockRequest()
             try {
                 val normalizedEmail = loginEmail.trim().lowercase()
-                val response: AuthResponse = runCatchingApi {
-                    apiService.post<AuthResponse>(
-                        Endpoints.LOGIN,
-                        mapOf("email" to normalizedEmail, "password" to loginPassword)
-                    )
-                }
+                // No runCatchingApi: it would turn the 403 below into a generic "no permission".
+                val response: AuthResponse = apiService.post<AuthResponse>(
+                    Endpoints.LOGIN,
+                    mapOf("email" to normalizedEmail, "password" to loginPassword)
+                )
                 openSession(response)
                 _loginSuccess.tryEmit(Unit)
             } catch (e: SolennixException.Server) {
@@ -264,6 +263,7 @@ class AuthViewModel @Inject constructor(
             errorMessage = null
             try {
                 runCatchingApi { authManager.acceptTeamInvite(token = token, password = teamInvitePassword) }
+                forgetSignInForms()
                 teamInviteSuccess = true
                 _loginSuccess.tryEmit(Unit)
             } catch (e: ApiError) {
@@ -333,6 +333,17 @@ class AuthViewModel @Inject constructor(
 
     private suspend fun openSession(response: AuthResponse) = runCatchingApi {
         authManager.startSession(response.accessToken, response.refreshToken, response.user)
+        forgetSignInForms()
+    }
+
+    /** This ViewModel outlives the session: after signing out, the forms show what it holds. */
+    private fun forgetSignInForms() {
+        loginPassword = ""
+        registerPassword = ""
+        registerConfirmPassword = ""
+        teamInvitePassword = ""
+        teamInviteConfirmPassword = ""
+        verificationNotice = null
     }
 
     fun loginWithGoogle(idToken: String, fullName: String?) {
