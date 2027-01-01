@@ -10,6 +10,7 @@ import com.creapolis.solennix.core.model.extensions.isValidEmail
 import com.creapolis.solennix.core.network.ApiService
 import com.creapolis.solennix.core.network.AuthManager
 import com.creapolis.solennix.core.network.Endpoints
+import com.creapolis.solennix.core.network.SolennixException
 import com.creapolis.solennix.feature.auth.R
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -122,6 +123,53 @@ class AuthViewModelTest {
         coVerify { fixture.authManager.startSession("access-abc", "refresh-xyz", fakeUser) }
         assertFalse(fixture.viewModel.isLoading)
         assertNull(fixture.viewModel.errorMessage)
+    }
+
+    @Test
+    fun `login with an unverified email explains it and offers a new link`() = runTest(dispatcher) {
+        val fixture = createFixture()
+        coEvery {
+            fixture.apiService.post<AuthResponse>(eq(Endpoints.LOGIN), any(), any())
+        } throws SolennixException.Server(403, "Verify your email first")
+
+        fixture.viewModel.login()
+        advanceUntilIdle()
+
+        assertEquals("Verify your email first", fixture.viewModel.verificationNotice)
+        assertEquals("tiago@example.com", fixture.viewModel.verificationEmail)
+        assertNull(fixture.viewModel.errorMessage)
+        assertFalse(fixture.viewModel.isLoading)
+    }
+
+    @Test
+    fun `passwords are forgotten once the session opens`() = runTest(dispatcher) {
+        val fixture = createFixture()
+        fixture.viewModel.registerPassword = "Secret123!"
+        fixture.viewModel.registerConfirmPassword = "Secret123!"
+        coEvery {
+            fixture.apiService.post<AuthResponse>(eq(Endpoints.LOGIN), any(), any())
+        } returns fakeAuthResponse
+
+        fixture.viewModel.login()
+        advanceUntilIdle()
+
+        assertEquals("", fixture.viewModel.loginPassword)
+        assertEquals("", fixture.viewModel.registerPassword)
+        assertEquals("", fixture.viewModel.registerConfirmPassword)
+    }
+
+    @Test
+    fun `a failed login keeps the password so it can be corrected`() = runTest(dispatcher) {
+        val fixture = createFixture()
+        coEvery {
+            fixture.apiService.post<AuthResponse>(eq(Endpoints.LOGIN), any(), any())
+        } throws SolennixException.Auth("no")
+
+        fixture.viewModel.login()
+        advanceUntilIdle()
+
+        assertEquals("Secret123!", fixture.viewModel.loginPassword)
+        assertEquals("res:${R.string.auth_error_invalid_credentials}", fixture.viewModel.errorMessage)
     }
 
     @Test
