@@ -483,6 +483,8 @@ fun DashboardScreen(
                 initialAmount = pe.pendingAmount.takeIf { it > 0 },
                 title = modalTitle,
                 confirmLabel = confirmLabel,
+                isSaving = viewModel.paymentForm.isSaving,
+                errorMessage = viewModel.paymentForm.error,
                 onDismiss = { viewModel.dismissPaymentModal() },
                 onConfirm = { amount, method, notes, date ->
                     viewModel.registerPayment(

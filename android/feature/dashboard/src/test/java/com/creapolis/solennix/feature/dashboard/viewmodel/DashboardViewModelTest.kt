@@ -257,6 +257,7 @@ class DashboardViewModelTest {
         val collectJob = backgroundScope.launch { viewModel.uiState.collect {} }
 
         advanceUntilIdle()
+        viewModel.openPaymentModal(pendingEvent)
         viewModel.registerPayment(
             pendingEvent = pendingEvent,
             amount = 600.0,
@@ -327,6 +328,7 @@ class DashboardViewModelTest {
         val collectJob = backgroundScope.launch { viewModel.uiState.collect {} }
 
         advanceUntilIdle()
+        viewModel.openPaymentModal(pendingEvent)
         viewModel.registerPayment(
             pendingEvent = pendingEvent,
             amount = 400.0,

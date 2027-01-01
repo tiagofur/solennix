@@ -93,8 +93,7 @@ fun EventDetailScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scrollState = rememberScrollState()
     val context = LocalContext.current
-    var showPaymentModal by remember { mutableStateOf(false) }
-    var paymentInitialAmount by remember { mutableStateOf<Double?>(null) }
+    val paymentForm = viewModel.paymentForm
     var showPhotoGallery by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showClientPortalSheet by remember { mutableStateOf(false) }
@@ -297,8 +296,7 @@ fun EventDetailScreen(
                                         PremiumButton(
                                             text = stringResource(R.string.events_detail_payments_record),
                                             onClick = {
-                                                paymentInitialAmount = null
-                                                showPaymentModal = true
+                                                paymentForm.open()
                                             },
                                             modifier = Modifier.weight(1f),
                                             icon = Icons.Default.Add
@@ -307,8 +305,7 @@ fun EventDetailScreen(
                                         PremiumButton(
                                             text = stringResource(R.string.events_detail_payments_settle, remaining.asCurrency(event.currencyCode)),
                                             onClick = {
-                                                paymentInitialAmount = remaining
-                                                showPaymentModal = true
+                                                paymentForm.open(remaining)
                                             },
                                             modifier = Modifier.weight(1f),
                                             icon = Icons.Default.Check
@@ -322,8 +319,7 @@ fun EventDetailScreen(
                                         if (depositRemaining > 0) {
                                             OutlinedButton(
                                                 onClick = {
-                                                    paymentInitialAmount = depositRemaining
-                                                    showPaymentModal = true
+                                                    paymentForm.open(depositRemaining)
                                                 },
                                                 modifier = Modifier.fillMaxWidth(),
                                                 shape = MaterialTheme.shapes.medium
@@ -374,15 +370,16 @@ fun EventDetailScreen(
                 }
             }
 
-            if (showPaymentModal) {
+            if (paymentForm.isOpen) {
                 PaymentModal(
                     remaining = remaining,
                     formatAmount = { it.asCurrency(event.currencyCode) },
-                    initialAmount = paymentInitialAmount,
-                    onDismiss = { showPaymentModal = false },
+                    initialAmount = paymentForm.initialAmount,
+                    isSaving = paymentForm.isSaving,
+                    errorMessage = paymentForm.error,
+                    onDismiss = { paymentForm.dismiss() },
                     onConfirm = { amount, method, notes, date ->
                         viewModel.addPayment(amount, method, notes, date)
-                        showPaymentModal = false
                         // Success feedback is driven by viewModel.addPaymentSuccess (LaunchedEffect above)
                         // so it only fires after the repository call confirms — not optimistically.
                     }

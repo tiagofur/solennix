@@ -101,10 +101,10 @@ Cada registro nuevo lleva una clave aleatoria en `X-Idempotency-Key`. La clave y
 | `5xx`, `401`, `403` o `429` en un reenvío | No dice nada del intento anterior: se conserva la clave |
 | Se cierra sesión | Los eventos se apartan con su clave; `creation_attempts` se vacía |
 
-**Qué cuenta como el mismo registro:** los formularios de pantalla completa usan un id por formulario. También el pago desde el inicio, que sigue abierto si falla. Los pagos desde el detalle del evento, el cliente rápido y las fechas bloqueadas se guardan desde diálogos que se cierran antes de la respuesta, así que solo cuenta como reintento uno con datos idénticos. Si se cambia el importe, es otro pago: sobrescribir el anterior podría borrar un pago real.
+**Qué cuenta como el mismo registro:** los formularios de pantalla completa usan un id por formulario. También los pagos, cuyo formulario sigue abierto si falla (ver [[Módulo Pagos]]). El cliente rápido y las fechas bloqueadas se guardan desde diálogos que se cierran antes de la respuesta, así que solo cuenta como reintento uno con datos idénticos. Lo mismo pasa con un pago si se cierra su formulario y se abre otro: con otro importe es otro pago, porque sobrescribir el anterior podría borrar un pago real.
 
 > [!warning] Límite conocido
-> Si se pierde la respuesta de un pago, la persona lo ve en la lista y no reintenta, un segundo pago real con los mismos evento, importe, fecha, método y notas se toma por el reintento del primero. Solo pasa una vez y durante 30 días como máximo. Basta con escribir una nota distinta.
+> Si se pierde la respuesta de un pago, la persona cierra el formulario, lo ve en la lista y no reintenta, un segundo pago real con los mismos evento, importe, fecha, método y notas se toma por el reintento del primero. Solo pasa una vez y durante 30 días como máximo. Basta con escribir una nota distinta.
 
 ### Comparación por contenido
 
