@@ -57,6 +57,7 @@ final class OfflineChangesPerAccountTests: XCTestCase {
         }
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [MockURLProtocol.self]
+        config.timeoutIntervalForRequest = 2
         session = URLSession(configuration: config)
         client = APIClient(
             baseURL: URL(string: "https://backend.test/api")!,
@@ -176,6 +177,86 @@ final class OfflineChangesPerAccountTests: XCTestCase {
         XCTAssertEqual(pending, ["/events/1"])
     }
 
+    func testSignOutDoesNotWaitForASlowServer() async {
+        signIn("ana")
+        await changeOffline("/events/1")
+        authManager.signOutFlushLimit = .milliseconds(200)
+        MockURLProtocol.handler = { request in
+            request.url?.path.hasSuffix("/events/1") == true ? .noAnswer : .success(Data("{}".utf8))
+        }
+
+        let start = ContinuousClock.now
+        await authManager.signOut()
+
+        XCTAssertLessThan(ContinuousClock.now - start, .seconds(1))
+        XCTAssertNil(keychain.readString(for: KeychainHelper.Keys.accessToken))
+        await client.flushQueuedMutations()
+        let owners = await queue().peekAll().map(\.ownerId)
+        XCTAssertEqual(owners, ["ana"])
+    }
+
+    func testFlushRenewsAnExpiredTokenAndSendsTheChange() async {
+        signIn("ana")
+        await changeOffline("/events/1")
+        let expired = "Bearer \(token("ana"))", renewed = token("ana", version: 2), server = server
+        MockURLProtocol.handler = { request in
+            if request.url?.path.hasSuffix(Endpoint.refresh) == true {
+                return .success(Data(#"{"access_token":"\#(renewed)","refresh_token":"r2"}"#.utf8))
+            }
+            if request.value(forHTTPHeaderField: "Authorization") == expired {
+                return .httpError(statusCode: 401)
+            }
+            server.record(request)
+            return .success(Data("{}".utf8))
+        }
+
+        await client.flushQueuedMutations()
+
+        XCTAssertEqual(server.sent, [Sent(method: "PUT", path: "/events/1", accountId: "ana")])
+        let pending = await queue().peekAll()
+        XCTAssertTrue(pending.isEmpty)
+    }
+
+    func testFlushStopsWhenTheRenewedTokenIsRefusedToo() async {
+        signIn("ana")
+        await changeOffline("/events/1")
+        let renewed = token("ana", version: 2), server = server
+        MockURLProtocol.handler = { request in
+            if request.url?.path.hasSuffix(Endpoint.refresh) == true {
+                return .success(Data(#"{"access_token":"\#(renewed)","refresh_token":"r2"}"#.utf8))
+            }
+            server.record(request)
+            return .httpError(statusCode: 401)
+        }
+
+        await client.flushQueuedMutations()
+
+        XCTAssertEqual(server.sent.count, 2)
+        let owners = await queue().peekAll().map(\.ownerId)
+        XCTAssertEqual(owners, ["ana"])
+    }
+
+    /// Saving an event takes several requests, and the session can close between them.
+    func testChangeBuiltAfterTheSessionClosedStaysWithTheAccountThatHadIt() async {
+        signIn("ana")
+        await changeOffline("/events/1")
+        endSession()
+        await changeOffline("/events/1/items")
+
+        signIn("beto")
+        await client.flushQueuedMutations()
+
+        XCTAssertEqual(server.sent, [])
+        let owners = await queue().peekAll().map(\.ownerId)
+        XCTAssertEqual(owners, ["ana", "ana"])
+    }
+
+    func testChangeWithoutAnyAccountIsNotQueued() async {
+        await changeOffline("/events/1")
+        let pending = await queue().peekAll()
+        XCTAssertTrue(pending.isEmpty)
+    }
+
     func testWaitingForTheFlushIsBounded() async {
         signIn("ana")
         await changeOffline("/events/1")
@@ -274,8 +355,8 @@ final class OfflineChangesPerAccountTests: XCTestCase {
 
     private func queue() -> OfflineMutationQueue { OfflineMutationQueue(userDefaults: defaults) }
 
-    private func token(_ accountId: String) -> String {
-        let payload = Data(#"{"user_id":"\#(accountId)","email":"ñ?>@example.com"}"#.utf8)
+    private func token(_ accountId: String, version: Int = 1) -> String {
+        let payload = Data(#"{"user_id":"\#(accountId)","v":\#(version),"email":"ñ?>@example.com"}"#.utf8)
             .base64EncodedString()
             .replacingOccurrences(of: "+", with: "-")
             .replacingOccurrences(of: "/", with: "_")

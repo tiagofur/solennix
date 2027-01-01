@@ -34,6 +34,8 @@ final class MockURLProtocol: URLProtocol, @unchecked Sendable {
         case success(Data, statusCode: Int = 200)
         case httpError(statusCode: Int, body: Data? = nil)
         case networkError
+        /// The request stays open until it times out.
+        case noAnswer
     }
 
     /// Set per-test. Receives the outgoing request, returns the canned response.
@@ -71,6 +73,9 @@ final class MockURLProtocol: URLProtocol, @unchecked Sendable {
             client?.urlProtocol(self, didReceive: http, cacheStoragePolicy: .notAllowed)
             if let body { client?.urlProtocol(self, didLoad: body) }
             client?.urlProtocolDidFinishLoading(self)
+
+        case .noAnswer:
+            break
 
         case .networkError:
             // `.notConnectedToInternet` is classified as a network error by

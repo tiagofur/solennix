@@ -54,6 +54,10 @@ public actor APIClient {
     /// Latest flush. Each one waits for the previous, so no change is sent twice at once.
     private var flushTask: Task<Void, Never>?
 
+    /// Account of the last request sent with a session. A save that is still running when the
+    /// session closes builds its next requests without a token, and they belong to this account.
+    private var lastAccountId: String?
+
     /// Maximum number of automatic retries for transient errors (5xx, timeouts).
     private let maxRetries = 2
     /// Base delay between retries in seconds (exponential: 1s, 2s).
@@ -426,6 +430,7 @@ public actor APIClient {
             let _: EmptyResponse = try await execute(request, suppressNetworkToast: true)
             if endpoint == Endpoint.deleteAccount, let accountId = Self.accountId(of: request) {
                 await offlineMutationQueue.removeAll(ownerId: accountId)
+                lastAccountId = nil
             }
             await offlineMutationQueue.removeMatching(
                 method: "DELETE",
@@ -498,6 +503,7 @@ public actor APIClient {
         // Attach Bearer token from Keychain
         if let token = keychainHelper.readString(for: KeychainHelper.Keys.accessToken) {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            lastAccountId = Self.accountId(of: request) ?? lastAccountId
         }
 
         return request
@@ -601,6 +607,7 @@ public actor APIClient {
     ) async -> Bool {
         guard Self.shouldQueueMutation(endpoint: endpoint, method: method) else { return false }
         guard case .networkError = apiError else { return false }
+        guard let ownerId = Self.accountId(of: request) ?? lastAccountId else { return false }
 
         let mutation = QueuedMutation(
             id: UUID().uuidString,
@@ -609,7 +616,7 @@ public actor APIClient {
             bodyBase64: bodyData?.base64EncodedString(),
             idempotencyKey: request.value(forHTTPHeaderField: "X-Idempotency-Key") ?? UUID().uuidString,
             createdAt: Date(),
-            ownerId: Self.accountId(of: request)
+            ownerId: ownerId
         )
         await offlineMutationQueue.enqueue(mutation)
         return true
@@ -654,6 +661,10 @@ public actor APIClient {
         }
     }
 
+    private func isSignedIn(_ accountId: String) -> Bool {
+        (try? buildRequest("", method: "GET")).flatMap(Self.accountId(of:)) == accountId
+    }
+
     private func flushOfflineQueue() async {
         // Honour any active Retry-After backoff from a previous 429 during flush.
         if let notBefore = nextFlushAllowedAt, Date() < notBefore {
@@ -665,6 +676,7 @@ public actor APIClient {
             return
         }
         await offlineMutationQueue.claimUnowned(ownerId: accountId)
+        var didRefresh = false
 
         // Process one mutation at a time from *current* storage. On success/drop
         // remove that id only — never `replace` with a frozen snapshot remainder
@@ -722,6 +734,11 @@ public actor APIClient {
                         endpoint: mutation.endpoint,
                         statusCode: statusCode
                     )
+                    continue
+                case .unauthorized where !didRefresh && isSignedIn(accountId):
+                    // The access token expired. Renew it once and try the same change again.
+                    didRefresh = true
+                    guard await attemptRefresh() else { return }
                     continue
                 default:
                     // Transient error — leave queue untouched and stop.

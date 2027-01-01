@@ -122,6 +122,9 @@ public final class AuthManager {
     /// (e.g., unregistering the push device token). Set by the app layer after initialization.
     public weak var signOutDelegate: SignOutDelegate?
 
+    /// How long sign-out waits for the changes made offline to be sent.
+    @ObservationIgnored var signOutFlushLimit: Duration = .seconds(3)
+
     /// Called after an explicit sign-in establishes a session (email, Apple, Google,
     /// team invite). The app wires this to RevenueCat identity sync: without it, a
     /// user who signs in and purchases within the same session stays anonymous
@@ -515,7 +518,7 @@ public final class AuthManager {
         defer { isLoading = false }
 
         // Last chance to send what was changed offline. The rest waits on the phone for this account.
-        await apiClient?.flushQueuedMutations(waitingAtMost: .seconds(3))
+        await apiClient?.flushQueuedMutations(waitingAtMost: signOutFlushLimit)
 
         // Best-effort server logout — ignore errors
         if let client = apiClient {
