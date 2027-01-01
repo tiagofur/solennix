@@ -251,6 +251,29 @@ final class OfflineChangesPerAccountTests: XCTestCase {
         XCTAssertEqual(owners, ["ana", "ana"])
     }
 
+    func testAnotherAccountSigningInMeanwhileDoesNotTakeThatChange() async {
+        signIn("ana")
+        await changeOffline("/events/1")
+        endSession()
+        let started = expectation(description: "Ana's request is in flight")
+        MockURLProtocol.handler = { request in
+            guard request.url?.path.hasSuffix("/events/1/items") == true else { return .success(Data("{}".utf8)) }
+            started.fulfill()
+            return .noAnswer
+        }
+        let client = client!
+        let late = Task { let _: EmptyResponse? = try? await client.put("/events/1/items", body: Body(name: "x")) }
+        await fulfillment(of: [started], timeout: 1)
+
+        signIn("beto")
+        let _: EmptyResponse? = try? await client.put("/events/2", body: Body(name: "online"))
+        await late.value
+
+        let pending = await queue().peekAll()
+        XCTAssertEqual(pending.map(\.endpoint), ["/events/1", "/events/1/items"])
+        XCTAssertEqual(pending.map(\.ownerId), ["ana", "ana"])
+    }
+
     func testChangeWithoutAnyAccountIsNotQueued() async {
         await changeOffline("/events/1")
         let pending = await queue().peekAll()
@@ -261,14 +284,14 @@ final class OfflineChangesPerAccountTests: XCTestCase {
         signIn("ana")
         await changeOffline("/events/1")
         MockURLProtocol.handler = { _ in
-            Thread.sleep(forTimeInterval: 2)
+            Thread.sleep(forTimeInterval: 1)
             return .success(Data("{}".utf8))
         }
 
         let start = ContinuousClock.now
         await client.flushQueuedMutations(waitingAtMost: .milliseconds(200))
 
-        XCTAssertLessThan(ContinuousClock.now - start, .seconds(1))
+        XCTAssertLessThan(ContinuousClock.now - start, .milliseconds(800))
         // The request in flight still finishes, and only then the change leaves the phone.
         await client.flushQueuedMutations()
         let pending = await queue().peekAll()

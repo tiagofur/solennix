@@ -315,6 +315,7 @@ public actor APIClient {
         body: some Encodable
     ) async throws -> T {
         var request = try buildRequest(endpoint, method: "POST")
+        let ownerId = ownerOfChange(in: request)
         let bodyData = try encoder.encode(body)
         request.httpBody = bodyData
 
@@ -326,7 +327,8 @@ public actor APIClient {
                 endpoint: endpoint,
                 method: "POST",
                 bodyData: bodyData,
-                request: request
+                request: request,
+                ownerId: ownerId
             ) {
                 let queuedError = APIError.queuedOffline
                 showErrorToast(for: queuedError)
@@ -353,6 +355,7 @@ public actor APIClient {
         body: some Encodable & Sendable
     ) async throws -> T {
         var request = try buildRequest(endpoint, method: "PUT")
+        let ownerId = ownerOfChange(in: request)
         let bodyData = try encoder.encode(body)
         request.httpBody = bodyData
 
@@ -372,7 +375,8 @@ public actor APIClient {
                 endpoint: endpoint,
                 method: "PUT",
                 bodyData: bodyData,
-                request: request
+                request: request,
+                ownerId: ownerId
             ) {
                 let queuedError = APIError.queuedOffline
                 showErrorToast(for: queuedError)
@@ -391,6 +395,7 @@ public actor APIClient {
         body: some Encodable
     ) async throws -> T {
         var request = try buildRequest(endpoint, method: "PATCH")
+        let ownerId = ownerOfChange(in: request)
         let bodyData = try encoder.encode(body)
         request.httpBody = bodyData
 
@@ -408,7 +413,8 @@ public actor APIClient {
                 endpoint: endpoint,
                 method: "PATCH",
                 bodyData: bodyData,
-                request: request
+                request: request,
+                ownerId: ownerId
             ) {
                 let queuedError = APIError.queuedOffline
                 showErrorToast(for: queuedError)
@@ -426,11 +432,11 @@ public actor APIClient {
     /// - Parameter endpoint: The API endpoint path.
     public func delete(_ endpoint: String) async throws {
         let request = try buildRequest(endpoint, method: "DELETE")
+        let ownerId = ownerOfChange(in: request)
         do {
             let _: EmptyResponse = try await execute(request, suppressNetworkToast: true)
             if endpoint == Endpoint.deleteAccount, let accountId = Self.accountId(of: request) {
                 await offlineMutationQueue.removeAll(ownerId: accountId)
-                lastAccountId = nil
             }
             await offlineMutationQueue.removeMatching(
                 method: "DELETE",
@@ -443,7 +449,8 @@ public actor APIClient {
                 endpoint: endpoint,
                 method: "DELETE",
                 bodyData: nil,
-                request: request
+                request: request,
+                ownerId: ownerId
             ) {
                 showErrorToast(for: .queuedOffline)
                 return
@@ -603,11 +610,12 @@ public actor APIClient {
         endpoint: String,
         method: String,
         bodyData: Data?,
-        request: URLRequest
+        request: URLRequest,
+        ownerId: String?
     ) async -> Bool {
         guard Self.shouldQueueMutation(endpoint: endpoint, method: method) else { return false }
         guard case .networkError = apiError else { return false }
-        guard let ownerId = Self.accountId(of: request) ?? lastAccountId else { return false }
+        guard let ownerId else { return false }
 
         let mutation = QueuedMutation(
             id: UUID().uuidString,
@@ -659,6 +667,11 @@ public actor APIClient {
         enum CodingKeys: String, CodingKey {
             case userId = "user_id"
         }
+    }
+
+    /// Call it right after building the request: once it is in flight, another account may sign in.
+    private func ownerOfChange(in request: URLRequest) -> String? {
+        Self.accountId(of: request) ?? lastAccountId
     }
 
     private func isSignedIn(_ accountId: String) -> Bool {
