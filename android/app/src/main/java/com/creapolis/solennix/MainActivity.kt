@@ -16,13 +16,12 @@ import androidx.lifecycle.lifecycleScope
 import com.creapolis.solennix.core.data.delete.PendingDeletes
 import com.creapolis.solennix.core.data.locale.AppLocaleManager
 import com.creapolis.solennix.core.data.locale.LanguageReporter
+import com.creapolis.solennix.core.data.push.PushDeviceRegistrar
 import com.creapolis.solennix.core.data.repository.SettingsRepository
 import com.creapolis.solennix.core.network.AuthManager
 import com.creapolis.solennix.core.designsystem.theme.SolennixTheme
 import com.creapolis.solennix.core.model.ThemeConfig
-import com.google.firebase.messaging.FirebaseMessaging
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -40,6 +39,9 @@ class MainActivity : AppCompatActivity() {
 
     @Inject
     lateinit var pendingDeletes: PendingDeletes
+
+    @Inject
+    lateinit var pushDeviceRegistrar: PushDeviceRegistrar
 
     private var deepLinkIntent by mutableStateOf<Intent?>(null)
 
@@ -67,19 +69,6 @@ class MainActivity : AppCompatActivity() {
 
         deepLinkIntent = intent
 
-        // Initial FCM Token registration
-        FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
-            if (task.isSuccessful) {
-                val token = task.result
-                authManager.storeFcmToken(token)
-                lifecycleScope.launch(Dispatchers.IO) {
-                    if (authManager.authState.value == AuthManager.AuthState.Authenticated) {
-                        settingsRepository.registerFcmToken(token)
-                    }
-                }
-            }
-        }
-
         lifecycleScope.launch {
             // Revert per-app language overrides, returning app to system locale
             AppLocaleManager.applyLanguage(this@MainActivity, "")
@@ -103,7 +92,8 @@ class MainActivity : AppCompatActivity() {
             }
 
             SolennixTheme(darkTheme = darkTheme) {
-                MainNavHost(deepLinkIntent = deepLinkIntent)
+                val isPushRegistered by pushDeviceRegistrar.isRegistered.collectAsStateWithLifecycle()
+                MainNavHost(deepLinkIntent = deepLinkIntent, isPushRegistered = isPushRegistered)
             }
         }
     }

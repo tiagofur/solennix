@@ -9,19 +9,13 @@ import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.creapolis.solennix.MainActivity
-import com.creapolis.solennix.core.data.repository.SettingsRepository
-import com.creapolis.solennix.core.network.AuthManager
+import com.creapolis.solennix.core.data.push.PushDeviceRegistrar
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicInteger
 
 class SolennixMessagingService : FirebaseMessagingService() {
@@ -29,11 +23,9 @@ class SolennixMessagingService : FirebaseMessagingService() {
     @EntryPoint
     @InstallIn(SingletonComponent::class)
     interface ServiceEntryPoint {
-        fun settingsRepository(): SettingsRepository
-        fun authManager(): AuthManager
+        fun pushDeviceRegistrar(): PushDeviceRegistrar
     }
 
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val notificationIdCounter = AtomicInteger(0)
 
     override fun onMessageReceived(message: RemoteMessage) {
@@ -71,21 +63,9 @@ class SolennixMessagingService : FirebaseMessagingService() {
 
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        
-        val entryPoint = EntryPointAccessors.fromApplication(
-            applicationContext,
-            ServiceEntryPoint::class.java
-        )
-        val authManager = entryPoint.authManager()
-        val settingsRepository = entryPoint.settingsRepository()
-
-        authManager.storeFcmToken(token)
-        
-        serviceScope.launch {
-            if (authManager.authState.value == AuthManager.AuthState.Authenticated) {
-                settingsRepository.registerFcmToken(token)
-            }
-        }
+        EntryPointAccessors.fromApplication(applicationContext, ServiceEntryPoint::class.java)
+            .pushDeviceRegistrar()
+            .onTokenRotated()
     }
 
     private fun showNotification(
@@ -184,10 +164,5 @@ class SolennixMessagingService : FirebaseMessagingService() {
             }
             else -> null
         }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        serviceScope.cancel()
     }
 }

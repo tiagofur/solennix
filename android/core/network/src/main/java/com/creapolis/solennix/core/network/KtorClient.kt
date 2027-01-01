@@ -87,6 +87,14 @@ class KtorClient @Inject constructor(
             }
         }
     }
+
+    init {
+        // The bearer provider keeps the loaded tokens in memory. Without this, requests after
+        // signing in as someone else still go out as the previous account while its token lives.
+        authManager.onSessionStarted = {
+            httpClient.authProvider<BearerAuthProvider>()?.clearToken()
+        }
+    }
 }
 
 private const val TAG = "KtorClient"

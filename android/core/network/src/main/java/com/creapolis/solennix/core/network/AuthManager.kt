@@ -51,6 +51,14 @@ class AuthManager @Inject constructor(
 
     private val refreshMutex = Mutex()
 
+    /** Work that needs the session still open, such as unregistering the device. Mirrors iOS `signOutDelegate`. */
+    @Volatile
+    var beforeSignOut: (suspend () -> Unit)? = null
+
+    /** A sign-in replaced the session; not called when the same session is refreshed. */
+    @Volatile
+    internal var onSessionStarted: (() -> Unit)? = null
+
     private val json = Json { ignoreUnknownKeys = true }
 
     // Dedicated refresh client to avoid circular dependency.
@@ -78,7 +86,6 @@ class AuthManager @Inject constructor(
         const val KEY_REFRESH_TOKEN = "refresh_token"
         const val KEY_USER_JSON = "current_user"
         const val KEY_BIOMETRIC_ENABLED = "biometric_enabled"
-        const val KEY_FCM_TOKEN = "fcm_token"
     }
 
     sealed class AuthState {
@@ -138,12 +145,18 @@ class AuthManager @Inject constructor(
         }
     }
 
+    /** Starts a session: call it after signing in, not to renew the current one. */
     fun storeTokens(accessToken: String, refreshToken: String) {
+        saveTokens(accessToken, refreshToken)
+        onSessionStarted?.invoke()
+        _authState.value = AuthState.Authenticated
+    }
+
+    private fun saveTokens(accessToken: String, refreshToken: String) {
         encryptedPrefs.edit()
             .putString(KEY_ACCESS_TOKEN, accessToken)
             .putString(KEY_REFRESH_TOKEN, refreshToken)
             .commit()
-        _authState.value = AuthState.Authenticated
     }
 
     fun storeUser(user: User) {
@@ -186,7 +199,7 @@ class AuthManager @Inject constructor(
                     setBody(mapOf("refresh_token" to currentRefresh))
                 }.body()
 
-                storeTokens(response.accessToken, response.refreshToken)
+                saveTokens(response.accessToken, response.refreshToken)
                 BearerTokens(response.accessToken, response.refreshToken)
             } catch (e: ClientRequestException) {
                 when (e.response.status) {
@@ -228,6 +241,11 @@ class AuthManager @Inject constructor(
     }
 
     suspend fun logout() {
+        try {
+            beforeSignOut?.invoke()
+        } catch (e: Exception) {
+            Log.w("AuthManager", "Sign-out work failed: ${e.message}")
+        }
         try {
             refreshHttpClient.post(BuildConfig.API_BASE_URL + Endpoints.LOGOUT) {
                 val tokens = getBearerTokens()
@@ -285,10 +303,4 @@ class AuthManager @Inject constructor(
     fun setBiometricEnabled(enabled: Boolean) {
         encryptedPrefs.edit().putBoolean(KEY_BIOMETRIC_ENABLED, enabled).commit()
     }
-
-    fun storeFcmToken(token: String) {
-        encryptedPrefs.edit().putString(KEY_FCM_TOKEN, token).apply()
-    }
-
-    fun getFcmToken(): String? = encryptedPrefs.getString(KEY_FCM_TOKEN, null)
 }

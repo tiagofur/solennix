@@ -3,6 +3,8 @@ package com.creapolis.solennix.core.data.di
 import com.creapolis.solennix.core.data.repository.*
 import com.creapolis.solennix.core.data.locale.LanguageReportStoring
 import com.creapolis.solennix.core.data.locale.SharedPreferencesLanguageStore
+import com.creapolis.solennix.core.data.push.PushRegistrationStore
+import com.creapolis.solennix.core.data.push.SharedPreferencesPushRegistrationStore
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -70,4 +72,9 @@ interface DataModule {
     fun bindsLanguageReportStoring(
         store: SharedPreferencesLanguageStore
     ): LanguageReportStoring
+
+    @Binds
+    fun bindsPushRegistrationStore(
+        store: SharedPreferencesPushRegistrationStore
+    ): PushRegistrationStore
 }
