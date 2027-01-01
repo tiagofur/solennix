@@ -37,7 +37,14 @@ data class CachedEvent(
     val photos: String?,
     @ColumnInfo(name = "created_at") val createdAt: String,
     @ColumnInfo(name = "updated_at") val updatedAt: String,
-    @ColumnInfo(name = "sync_status") val syncStatus: SyncStatus = SyncStatus.SYNCED
+    @ColumnInfo(name = "sync_status") val syncStatus: SyncStatus = SyncStatus.SYNCED,
+    /** Null in rows saved by earlier versions. */
+    val currency: String? = null,
+    /**
+     * For an event created offline, the JSON of the creation last tried. The server may have it
+     * even if its answer never arrived, and it is recognised by this content, not by later edits.
+     */
+    @ColumnInfo(name = "sent_as") val sentAs: String? = null
 )
 
 fun CachedEvent.asExternalModel() = Event(
@@ -64,7 +71,8 @@ fun CachedEvent.asExternalModel() = Event(
     notes = notes,
     photos = photos,
     createdAt = createdAt,
-    updatedAt = updatedAt
+    updatedAt = updatedAt,
+    currency = currency
 )
 
 fun Event.asEntity(syncStatus: SyncStatus = SyncStatus.SYNCED) = CachedEvent(
@@ -92,5 +100,6 @@ fun Event.asEntity(syncStatus: SyncStatus = SyncStatus.SYNCED) = CachedEvent(
     photos = photos,
     createdAt = createdAt,
     updatedAt = updatedAt,
-    syncStatus = syncStatus
+    syncStatus = syncStatus,
+    currency = currency
 )

@@ -11,6 +11,7 @@ import com.creapolis.solennix.core.database.dao.InventoryDao
 import com.creapolis.solennix.core.database.dao.PaymentDao
 import com.creapolis.solennix.core.database.dao.ProductDao
 import com.creapolis.solennix.core.database.dao.StaffDao
+import com.creapolis.solennix.core.database.dao.UnsentChangeDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -55,4 +56,7 @@ object DatabaseModule {
 
     @Provides
     fun provideStaffDao(database: SolennixDatabase): StaffDao = database.staffDao()
+
+    @Provides
+    fun provideUnsentChangeDao(database: SolennixDatabase): UnsentChangeDao = database.unsentChangeDao()
 }

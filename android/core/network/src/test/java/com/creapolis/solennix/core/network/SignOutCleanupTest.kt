@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -38,10 +39,28 @@ class SignOutCleanupTest {
     private val log = CopyOnWriteArrayList<String>()
     private var onClear: suspend () -> Unit = {}
     private var onHide: () -> Unit = {}
+    private var onSendUnsent: suspend () -> Unit = {}
+    private var onRestore: () -> Unit = {}
+    /** Access token open when the unsent changes were sent. */
+    private var sentWith: String? = null
+    private val restored = CopyOnWriteArrayList<String>()
+    private val cleared = CopyOnWriteArrayList<Pair<String?, Boolean>>()
+    private fun openToken(): String? = authManager.getBearerTokens()?.accessToken
     private val data = object : LocalAccountData {
-        override suspend fun clear() {
+        override suspend fun sendUnsent() {
+            onSendUnsent()
+            sentWith = openToken()
+        }
+
+        override suspend fun restoreUnsent(accountId: String) {
+            onRestore()
+            restored += accountId
+        }
+
+        override suspend fun clear(accountId: String?, keepUnsent: Boolean) {
             currentCoroutineContext().ensureActive() // Like Room, which does nothing once cancelled.
             onClear()
+            cleared += accountId to keepUnsent
             log += "clear"
         }
 
@@ -50,7 +69,7 @@ class SignOutCleanupTest {
             log += "hide"
         }
     }
-    private val authManager = newProcess()
+    private val authManager: AuthManager = newProcess()
 
     /** Same phone, app started again. */
     private fun newProcess() = AuthManager(fakePrefs(saved), mockk(relaxed = true)).also {
@@ -285,5 +304,64 @@ class SignOutCleanupTest {
         signOut.join()
 
         assertTrue("clear" in log)
+    }
+
+    @Test
+    fun `signing out sends the unsent changes with the session open and keeps the rest for its account`() = test {
+        openFirstSession("a")
+        cleared.clear()
+
+        authManager.logout()
+
+        assertEquals("access-a", sentWith)
+        assertEquals(listOf<Pair<String?, Boolean>>("a" to true), cleared)
+    }
+
+    @Test
+    fun `signing out does not wait forever for the unsent changes`() = test {
+        openFirstSession("a")
+        onSendUnsent = { awaitCancellation() }
+
+        authManager.logout()
+
+        assertEquals(listOf("clear"), log)
+    }
+
+    @Test
+    fun `signing in brings back the unsent changes of that account after the cleanup`() = test {
+        openFirstSession("a")
+        restored.clear()
+        onRestore = { assertTrue("clear" in log) }
+
+        authManager.signIn("b")
+
+        assertEquals(listOf("b"), restored)
+    }
+
+    @Test
+    fun `changes that cannot be brought back do not prevent signing in`() = test {
+        onRestore = { error("disk") }
+
+        authManager.signIn("a")
+
+        assertEquals("access-a", openToken())
+    }
+
+    @Test
+    fun `deleting the account discards its unsent changes even if the cleanup is retried`() = test {
+        openFirstSession("a")
+        cleared.clear()
+        onClear = { error("disk") }
+        authManager.logout(accountDeleted = true)
+        assertNull(sentWith)
+
+        onClear = {}
+        newProcess().restoreSession()
+        waitUntil { log.isNotEmpty() }
+        authManager.signIn("b")
+        authManager.logout()
+
+        assertEquals(listOf<Pair<String?, Boolean>>("a" to false), cleared.take(1))
+        assertEquals("b" to true, cleared.last())
     }
 }

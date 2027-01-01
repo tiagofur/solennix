@@ -88,10 +88,10 @@ class SettingsViewModelTest {
 
         viewModel.deleteOwnAccount()
         runCurrent()
-        coVerify(exactly = 0) { authManager.logout() }
+        coVerify(exactly = 0) { authManager.logout(any()) }
         screen.clear()
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { authManager.logout() }
+        coVerify(exactly = 1) { authManager.logout(accountDeleted = true) }
     }
 }

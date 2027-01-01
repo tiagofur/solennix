@@ -2,6 +2,7 @@ package com.creapolis.solennix.core.database.dao
 
 import androidx.room.*
 import com.creapolis.solennix.core.database.entity.CachedEvent
+import com.creapolis.solennix.core.database.entity.SyncStatus
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -67,16 +68,42 @@ interface EventDao {
      *
      * Wrapped in `@Transaction` so Flow collectors don't briefly emit a stale/partial list
      * between the upsert and the orphan cleanup. PENDING_* rows are preserved by
-     * [deleteSyncedOrphans] / [deleteAllSynced] (offline mutations not yet uploaded).
+     * [deleteSyncedOrphans] / [deleteAllSynced] (offline mutations not yet uploaded), and
+     * the server copy does not replace them.
      */
     @Transaction
     suspend fun syncEvents(events: List<CachedEvent>) {
-        insertEvents(events)
+        val pending = getPendingEvents().map { it.id }.toSet()
+        insertEvents(events.filter { it.id !in pending })
         if (events.isEmpty()) {
             deleteAllSynced()
         } else {
             deleteSyncedOrphans(events.map { it.id })
         }
+    }
+
+    @Query("UPDATE events SET sent_as = :sentAs WHERE id = :id")
+    suspend fun updateSentAs(id: String, sentAs: String)
+
+    /**
+     * Replaces [sent] with the [server] copy once it was sent. If it was edited or deleted
+     * while it was being sent, that newer change stays queued under the server id.
+     * An edit queued on a downloaded copy of the same event is kept too. A deletion is not: the user
+     * saw the event twice and deleted one, so the other has to remain.
+     */
+    @Transaction
+    suspend fun saveSent(sent: CachedEvent, server: CachedEvent) {
+        val current = getEvent(sent.id)
+        // The backend assigns its own id to an event created here.
+        if (current != null && server.id != sent.id) deleteEvent(current)
+        val saved = when {
+            current == null || current == sent -> server
+            current.syncStatus == SyncStatus.PENDING_DELETE -> current.copy(id = server.id, sentAs = null)
+            else -> current.copy(id = server.id, syncStatus = SyncStatus.PENDING_UPDATE, sentAs = null)
+        }
+        val other = if (server.id != sent.id) getEvent(server.id) else null
+        if (saved.syncStatus == SyncStatus.SYNCED && other?.syncStatus == SyncStatus.PENDING_UPDATE) return
+        insertEvents(listOf(saved))
     }
 
     @Query("SELECT COUNT(*) FROM events WHERE user_id = :userId AND event_date >= :monthStart AND event_date < :monthEnd")

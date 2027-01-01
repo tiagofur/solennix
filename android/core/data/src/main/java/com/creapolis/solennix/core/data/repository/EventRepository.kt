@@ -2,18 +2,29 @@ package com.creapolis.solennix.core.data.repository
 
 import com.creapolis.solennix.core.database.dao.EventDao
 import com.creapolis.solennix.core.database.dao.EventItemDao
+import com.creapolis.solennix.core.database.entity.CachedEvent
 import com.creapolis.solennix.core.database.entity.asEntity
 import com.creapolis.solennix.core.database.entity.asExternalModel
 import com.creapolis.solennix.core.database.entity.SyncStatus
 import com.creapolis.solennix.core.model.*
 import com.creapolis.solennix.core.network.*
+import io.ktor.http.ContentType
+import io.ktor.http.content.TextContent
 import io.ktor.util.reflect.typeInfo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.abs
 
 interface EventRepository {
     fun getEvents(): Flow<List<Event>>
@@ -26,6 +37,9 @@ interface EventRepository {
     suspend fun fetchEvent(id: String): Event
     fun observeEvent(id: String): Flow<Event?>
     suspend fun getPendingEvents(): List<PendingEvent>
+
+    /** Sends a change that was queued offline. Throws if it has to stay queued. */
+    suspend fun sendPending(pending: PendingEvent)
     suspend fun syncEvents()
     suspend fun createEvent(event: Event): Event
     suspend fun updateEvent(event: Event): Event
@@ -106,6 +120,16 @@ class OfflineFirstEventRepository @Inject constructor(
     private val apiService: ApiService
 ) : EventRepository {
 
+    /** Server ids of events created offline, for screens that still hold the local one. */
+    private val sentIds = ConcurrentHashMap<String, String>()
+
+    /** One creation at a time, so the form and the uploader never send the same event twice. */
+    private val creating = Mutex()
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    private fun Event.withServerId() = sentIds[id]?.let { copy(id = it) } ?: this
+
     override fun getEvents(): Flow<List<Event>> =
         eventDao.getEvents().map { it.map { entity -> entity.asExternalModel() } }
 
@@ -119,16 +143,16 @@ class OfflineFirstEventRepository @Inject constructor(
         apiService.get(Endpoints.EVENTS, mapOf("start" to start, "end" to end))
 
     override suspend fun getEvent(id: String): Event? =
-        eventDao.getEvent(id)?.asExternalModel()
+        eventDao.getEvent(sentIds[id] ?: id)?.asExternalModel()
 
     override suspend fun fetchEvent(id: String): Event {
-        val remoteEvent: Event = apiService.get(Endpoints.event(id))
+        val remoteEvent: Event = apiService.get(Endpoints.event(sentIds[id] ?: id))
         eventDao.insertEvents(listOf(remoteEvent.asEntity(SyncStatus.SYNCED)))
         return remoteEvent
     }
 
     override fun observeEvent(id: String): Flow<Event?> =
-        eventDao.observeEvent(id).map { it?.asExternalModel() }
+        eventDao.observeEvent(sentIds[id] ?: id).map { it?.asExternalModel() }
 
     override suspend fun getPendingEvents(): List<PendingEvent> =
         eventDao.getPendingEvents().map { cached ->
@@ -143,35 +167,159 @@ class OfflineFirstEventRepository @Inject constructor(
             )
         }
 
+    override suspend fun sendPending(pending: PendingEvent) {
+        // It may have been edited again since the list was read.
+        val row = eventDao.getEvent(pending.event.id) ?: return
+        when (row.syncStatus) {
+            SyncStatus.PENDING_INSERT -> sendQueuedCreation(row.id)
+            SyncStatus.PENDING_UPDATE -> sendUpdate(row)
+            SyncStatus.PENDING_DELETE -> sendDeletion(row.id)
+            SyncStatus.SYNCED -> Unit
+        }
+    }
+
+    /** Creates on the server an event that was queued offline, unless it was already sent. */
+    private suspend fun sendQueuedCreation(id: String) = creating.withLock {
+        eventDao.getEvent(id)?.takeIf { it.syncStatus == SyncStatus.PENDING_INSERT }?.let { sendCreation(it) }
+    }
+
+    private suspend fun sendCreation(row: CachedEvent): Event {
+        val event = row.asExternalModel()
+        val tried = row.triedCreation()
+        val found = findOnServer(tried)
+        if (found != null) {
+            val isUnchanged = tried.copy(userId = event.userId) == event
+            val next = if (isUnchanged) {
+                found.asEntity()
+            } else {
+                row.copy(id = found.id, syncStatus = SyncStatus.PENDING_UPDATE, sentAs = null)
+            }
+            saveCreated(row, next)
+            return if (isUnchanged) found else sendUpdate(next)
+        }
+        // Saved first: the app may be closed before the answer arrives.
+        val sending = row.copy(sentAs = json.encodeToString(event))
+        eventDao.updateSentAs(row.id, json.encodeToString(event))
+        val created: Event = apiService.post(Endpoints.EVENTS, event)
+        saveCreated(sending, created.asEntity())
+        return created
+    }
+
+    private suspend fun saveCreated(local: CachedEvent, server: CachedEvent) {
+        sentIds[local.id] = server.id
+        eventDao.saveSent(local, server)
+    }
+
+    /** What the server may have received. Rows of earlier versions only have their content. */
+    private fun CachedEvent.triedCreation(): Event = sentAs?.let { json.decodeFromString<Event>(it) } ?: asExternalModel()
+
+    private suspend fun findOnServer(tried: Event): Event? = getEventsFromApi().firstOrNull {
+        // One already taken by another event created here is not this one.
+        it.id !in sentIds.values &&
+            it.clientId == tried.clientId &&
+            it.eventDate.take(DATE_LENGTH) == tried.eventDate.take(DATE_LENGTH) &&
+            it.startTime.orEmpty().take(TIME_LENGTH) == tried.startTime.orEmpty().take(TIME_LENGTH) &&
+            it.endTime.orEmpty().take(TIME_LENGTH) == tried.endTime.orEmpty().take(TIME_LENGTH) &&
+            it.serviceType == asStored(tried.serviceType) &&
+            it.numPeople == tried.numPeople &&
+            it.status == tried.status &&
+            // The server rounds to cents.
+            abs(it.totalAmount - tried.totalAmount) < CENT &&
+            it.location.orEmpty() == asStored(tried.location) &&
+            it.city.orEmpty() == tried.city.orEmpty() &&
+            it.notes.orEmpty() == asStored(tried.notes)
+    }
+
+    /** The backend escapes and trims these texts before saving them (`sanitizeString` in validation.go). */
+    private fun asStored(text: String?): String = text.orEmpty()
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\"", "&#34;")
+        .replace("'", "&#39;")
+        .trim()
+
+    /**
+     * Sends an edit in one request, so the server accepts all of it or nothing and the row stays
+     * queued until then. The lines are not sent: they were not saved offline, and the server keeps its own.
+     */
+    private suspend fun sendUpdate(row: CachedEvent): Event {
+        val event = row.asExternalModel()
+        val body = JsonObject(
+            json.encodeToJsonElement(EventDetailsPayload(event)).jsonObject +
+                json.encodeToJsonElement(EventTotalsPayload(event)).jsonObject
+        )
+        val saved: Event = apiService.put(
+            Endpoints.event(event.id),
+            TextContent(body.toString(), ContentType.Application.Json)
+        )
+        eventDao.saveSent(row, saved.asEntity())
+        return saved
+    }
+
+    /** An event the server may not know yet is still sent as a creation after editing it. */
+    private suspend fun queueUpdate(edited: Event) {
+        val event = edited.withServerId()
+        val row = eventDao.getEvent(event.id)
+        eventDao.insertEvents(
+            listOf(
+                if (row?.syncStatus == SyncStatus.PENDING_INSERT) {
+                    event.asEntity(SyncStatus.PENDING_INSERT).copy(sentAs = json.encodeToString(row.triedCreation()))
+                } else {
+                    event.asEntity(SyncStatus.PENDING_UPDATE)
+                }
+            )
+        )
+    }
+
+    /** The event under its server id, creating it first if it was still queued. */
+    private suspend fun Event.readyToUpdate(): Event {
+        if (eventDao.getEvent(id)?.syncStatus == SyncStatus.PENDING_INSERT) {
+            // Queued first: what the server has to accept is the edited version.
+            queueUpdate(this)
+            try {
+                sendQueuedCreation(id)
+            } catch (e: SolennixException.Network) {
+                // It stays queued.
+            }
+        }
+        return withServerId()
+    }
+
     override suspend fun syncEvents() {
         val networkEvents: List<Event> = apiService.get(Endpoints.EVENTS)
         eventDao.syncEvents(networkEvents.map { it.asEntity(SyncStatus.SYNCED) })
     }
 
-    override suspend fun createEvent(event: Event): Event {
-        return try {
-            val remoteEvent: Event = apiService.post(Endpoints.EVENTS, event)
-            // The backend assigns its own id. If a local PENDING_INSERT row exists under
-            // the client-generated id (offline create being replayed by SyncWorker), drop
-            // it — otherwise it stays pending and is re-POSTed on every sync, creating a
-            // duplicate event server-side each time.
-            if (remoteEvent.id != event.id) {
-                eventDao.getEvent(event.id)?.let { eventDao.deleteEvent(it) }
+    override suspend fun createEvent(event: Event): Event = creating.withLock {
+        // Queued by an earlier attempt of the same form and already sent since.
+        sentIds[event.id]?.let { return updateEvent(event.copy(id = it)) }
+        val isQueued = eventDao.getEvent(event.id)?.syncStatus == SyncStatus.PENDING_INSERT
+        try {
+            if (isQueued) {
+                queueUpdate(event)
+                sendCreation(checkNotNull(eventDao.getEvent(event.id)))
+            } else {
+                val created: Event = apiService.post(Endpoints.EVENTS, event)
+                sentIds[event.id] = created.id
+                eventDao.insertEvents(listOf(created.asEntity()))
+                created
             }
-            eventDao.insertEvents(listOf(remoteEvent.asEntity(SyncStatus.SYNCED)))
-            remoteEvent
-        } catch (e: Exception) {
+        } catch (e: SolennixException.Network) {
             // Only queue offline for network errors. Server errors (400, 409, plan
             // limit, 5xx…) must reach the UI; queuing them would replay a doomed or
             // already-applied request on every sync.
-            if (e !is SolennixException.Network) throw e
-            val localEvent = event.asEntity(SyncStatus.PENDING_INSERT)
-            eventDao.insertEvents(listOf(localEvent))
-            event
+            if (!isQueued) {
+                eventDao.insertEvents(
+                    listOf(event.asEntity(SyncStatus.PENDING_INSERT).copy(sentAs = json.encodeToString(event)))
+                )
+            }
+            event.withServerId()
         }
     }
 
     override suspend fun updateEvent(event: Event): Event {
+        @Suppress("NAME_SHADOWING") val event = event.readyToUpdate()
         return try {
             val remoteEvent: Event = apiService.put(Endpoints.event(event.id), event)
             eventDao.insertEvents(listOf(remoteEvent.asEntity(SyncStatus.SYNCED)))
@@ -180,8 +328,7 @@ class OfflineFirstEventRepository @Inject constructor(
             // Only cache locally for network errors (offline).
             // Server errors (400, 404, etc.) must be propagated to UI.
             if (e is SolennixException.Network) {
-                val localEvent = event.asEntity(SyncStatus.PENDING_UPDATE)
-                eventDao.insertEvents(listOf(localEvent))
+                queueUpdate(event)
                 event
             } else {
                 throw e
@@ -197,6 +344,7 @@ class OfflineFirstEventRepository @Inject constructor(
         supplies: List<EventSupply>?,
         staff: List<EventStaffAssignmentPayload>?
     ): Event {
+        @Suppress("NAME_SHADOWING") val event = event.readyToUpdate()
         // The server checks total_amount against the lines it has stored, so the
         // totals go after the lines. The status goes last too: completing checks the
         // balance against the new total and confirming deducts the new supplies.
@@ -230,7 +378,7 @@ class OfflineFirstEventRepository @Inject constructor(
         val saved: Event = try {
             apiService.put(Endpoints.event(event.id), body)
         } catch (e: SolennixException.Network) {
-            eventDao.insertEvents(listOf(event.asEntity(SyncStatus.PENDING_UPDATE)))
+            queueUpdate(event)
             throw e
         }
         eventDao.insertEvents(listOf(saved.asEntity(SyncStatus.SYNCED)))
@@ -238,17 +386,33 @@ class OfflineFirstEventRepository @Inject constructor(
     }
 
     override suspend fun deleteEvent(id: String) {
-        try {
-            apiService.delete(Endpoints.event(id))
-            val cached = eventDao.getEvent(id)
-            if (cached != null) {
-                eventDao.deleteEvent(cached)
+        if (eventDao.getEvent(id)?.syncStatus == SyncStatus.PENDING_INSERT) {
+            // Waits for a creation being sent: until it ends, the server id is unknown.
+            creating.withLock {
+                val queued = eventDao.getEvent(id)?.takeIf { it.syncStatus == SyncStatus.PENDING_INSERT }
+                if (queued != null) {
+                    // If the server has it, the next download brings it back to be deleted there.
+                    // An event is never deleted from the server just because it looks the same.
+                    eventDao.deleteEvent(queued)
+                    return
+                }
             }
-        } catch (e: Exception) {
-            if (e is SolennixException.Auth) throw e
-            // Offline support: mark as pending delete
+        }
+        deleteOrQueue(sentIds[id] ?: id)
+    }
+
+    private suspend fun deleteOrQueue(id: String) {
+        try {
+            sendDeletion(id)
+        } catch (e: SolennixException.Network) {
+            // Offline support: UnsentChangesUploader sends it later.
             eventDao.updateSyncStatus(id, SyncStatus.PENDING_DELETE)
         }
+    }
+
+    private suspend fun sendDeletion(id: String) {
+        apiService.deleteIfPresent(Endpoints.event(id))
+        eventDao.getEvent(id)?.let { eventDao.deleteEvent(it) }
     }
 
     override suspend fun updateItems(
@@ -434,10 +598,14 @@ class OfflineFirstEventRepository @Inject constructor(
     }
 }
 
+private const val DATE_LENGTH = 10 // yyyy-MM-dd
+private const val TIME_LENGTH = 5 // HH:mm
+private const val CENT = 0.01
+
 /**
- * Event data without status or totals. No property has a default value: the HTTP
+ * Event data without status or totals. The properties have no default value: the HTTP
  * client skips defaults, so a cleared field (discount 0, no invoice) would never
- * reach the server.
+ * reach the server. An unknown currency is the exception: the server keeps its own.
  */
 @Serializable
 internal data class EventDetailsPayload(
@@ -457,7 +625,7 @@ internal data class EventDetailsPayload(
     @SerialName("cancellation_days") val cancellationDays: Double?,
     @SerialName("refund_percent") val refundPercent: Double?,
     val notes: String?,
-    val currency: String
+    val currency: String? = null
 ) {
     constructor(event: Event) : this(
         clientId = event.clientId,
@@ -476,7 +644,7 @@ internal data class EventDetailsPayload(
         cancellationDays = event.cancellationDays,
         refundPercent = event.refundPercent,
         notes = event.notes,
-        currency = event.currencyCode
+        currency = event.currency
     )
 }
 

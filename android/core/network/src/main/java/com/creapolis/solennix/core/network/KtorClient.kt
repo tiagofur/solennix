@@ -15,6 +15,8 @@ import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
 import kotlinx.serialization.json.Json
 import okhttp3.CertificatePinner
+import okhttp3.RequestBody
+import okio.BufferedSink
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -39,11 +41,11 @@ class KtorClient internal constructor(
         
         install(HttpRequestRetry) {
             maxRetries = 3
-            retryIf { _, response ->
-                !response.status.isSuccess() && response.status.value >= 500
+            retryIf { request, response ->
+                !isEventCreation(request.method, request.url.encodedPath) && !response.status.isSuccess() && response.status.value >= 500
             }
-            retryOnExceptionIf { _, cause ->
-                cause is java.io.IOException
+            retryOnExceptionIf { request, cause ->
+                !isEventCreation(request.method, request.url.encodedPath) && cause is java.io.IOException
             }
             exponentialDelay()
         }
@@ -92,7 +94,31 @@ class KtorClient internal constructor(
     }
 }
 
+/**
+ * The server may have created the event before the failure, and repeating the request would
+ * duplicate it. EventRepository looks for it first.
+ */
+private fun isEventCreation(method: HttpMethod, path: String) =
+    method == HttpMethod.Post && path.endsWith("/${Endpoints.EVENTS}")
+
+/** OkHttp repeats by itself a request whose connection drops, unless its body can be sent only once. */
+private class SingleUseBody(private val body: RequestBody) : RequestBody() {
+    override fun contentType() = body.contentType()
+    override fun contentLength() = body.contentLength()
+    override fun writeTo(sink: BufferedSink) = body.writeTo(sink)
+    override fun isOneShot() = true
+}
+
 private fun createEngine(): HttpClientEngine = OkHttp.create {
+    addInterceptor { chain ->
+        val request = chain.request()
+        val body = request.body
+        if (body != null && isEventCreation(HttpMethod.parse(request.method), request.url.encodedPath)) {
+            chain.proceed(request.newBuilder().method(request.method, SingleUseBody(body)).build())
+        } else {
+            chain.proceed(request)
+        }
+    }
     config {
         connectTimeout(30, TimeUnit.SECONDS)
         readTimeout(30, TimeUnit.SECONDS)
