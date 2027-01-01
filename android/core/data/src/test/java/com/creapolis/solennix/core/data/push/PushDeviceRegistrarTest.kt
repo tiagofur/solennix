@@ -133,6 +133,20 @@ class PushDeviceRegistrarTest {
     }
 
     @Test
+    fun `a failed registration is retried when the app comes back, and only then`() = runTest {
+        val registrar = startRegistrar()
+        onRequest = { throw SolennixException.Network("offline", java.io.IOException()) }
+        signIn("u1")
+        onRequest = {}
+
+        registrar.onAppForegrounded()
+        assertTrue(registrar.isRegistered.value)
+        registrar.onAppForegrounded()
+
+        assertEquals(listOf(registered("token-1"), registered("token-1")), log)
+    }
+
+    @Test
     fun `a token replaced during the session is registered`() = runTest {
         val registrar = startRegistrar()
         signIn("u1")
@@ -179,13 +193,13 @@ class PushDeviceRegistrarTest {
     }
 
     @Test
-    fun `a server that does not answer delays signing out three seconds at most`() = runTest {
+    fun `a server that does not answer delays signing out two seconds at most`() = runTest {
         startRegistrar()
         signIn("u1")
         onRequest = { awaitCancellation() }
 
         beforeSignOut.captured()
-        assertEquals(3_000, currentTime)
+        assertEquals(2_000, currentTime)
         endSession()
 
         assertEquals("discard token-1", log.last())

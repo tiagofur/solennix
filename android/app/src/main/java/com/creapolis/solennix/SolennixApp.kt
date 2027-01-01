@@ -61,18 +61,20 @@ class SolennixApp : Application(), SingletonImageLoader.Factory {
         pushDeviceRegistrar.start(appScope)
 
         observeAuthForWidgetSync()
-        observeProcessForegroundForWidgetSync()
+        observeProcessForeground()
     }
 
     /**
      * Refresh home-screen widgets whenever the process comes to the foreground, so KPIs /
      * upcoming events reflect Room state after the user returns from another app. Mirrors
      * iOS `.solennixSceneActivated` (scenePhase == .active). Auth-gated inside the trigger.
+     * Also retries a push registration that failed earlier.
      */
-    private fun observeProcessForegroundForWidgetSync() {
+    private fun observeProcessForeground() {
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
                 widgetSyncTrigger.refreshAll()
+                pushDeviceRegistrar.onAppForegrounded()
             }
         })
     }

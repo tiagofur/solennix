@@ -58,8 +58,9 @@ verified: 2026-12-31
 |---------|----------|
 | Inicia una sesión (correo, Google, Apple, invitación, sesión restaurada o biometría) | `POST /devices/register` con `token` y `platform: "android"` |
 | Firebase cambia el token | Registra el token nuevo si hay una sesión abierta |
-| Cerrar sesión | `POST /devices/unregister` antes de cerrar la sesión en el servidor; espera 3 segundos como máximo |
-| Sesión vencida o cierre sin conexión | Descarta el token de Firebase, para que lo enviado a la cuenta anterior ya no llegue. Si falla, lo reintenta en el siguiente arranque |
+| Cerrar sesión | `POST /devices/unregister` antes de cerrar la sesión en el servidor; espera 2 segundos como máximo, y otros 3 por el cierre en el servidor |
+| Sesión vencida o cierre sin conexión | Descarta el token de Firebase, para que lo enviado a la cuenta anterior ya no llegue. Si falla, lo reintenta al volver a abrir la app |
+| La app vuelve al frente sin estar registrada | Reintenta el registro |
 | Entra otra cuenta sin haber cerrado la anterior | Descarta el token y registra uno nuevo |
 
 **Permiso (Android 13+):** se pide una sola vez, cuando un organizador llega al inicio y el servidor ya aceptó el registro. El registro no depende de la respuesta.

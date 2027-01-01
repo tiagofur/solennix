@@ -2,6 +2,7 @@ package com.creapolis.solennix.core.network
 
 import android.util.Log
 import io.ktor.client.*
+import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.*
 import io.ktor.client.plugins.*
 import io.ktor.client.plugins.auth.*
@@ -9,6 +10,7 @@ import io.ktor.client.plugins.auth.providers.*
 import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.client.plugins.logging.*
 import io.ktor.client.request.*
+import io.ktor.client.statement.request
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
 import kotlinx.serialization.json.Json
@@ -18,10 +20,14 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class KtorClient @Inject constructor(
-    private val authManager: AuthManager
+class KtorClient internal constructor(
+    private val authManager: AuthManager,
+    engine: HttpClientEngine
 ) {
-    val httpClient = HttpClient(OkHttp) {
+    @Inject
+    constructor(authManager: AuthManager) : this(authManager, createEngine())
+
+    val httpClient = HttpClient(engine) {
         install(ContentNegotiation) {
             json(Json {
                 ignoreUnknownKeys = true
@@ -44,12 +50,17 @@ class KtorClient @Inject constructor(
 
         install(Auth) {
             bearer {
+                // AuthManager owns the session. A copy kept here would outlive it, and requests
+                // after signing in as someone else would still go out as the previous account.
+                cacheTokens = false
                 loadTokens {
                     authManager.getBearerTokens()
                 }
                 refreshTokens {
+                    // Another request may have refreshed already: compare with the token this one sent.
+                    val sent = response.request.headers[HttpHeaders.Authorization]
                     val freshTokens = authManager.getBearerTokens()
-                    if (freshTokens != null && freshTokens.accessToken != oldTokens?.accessToken) {
+                    if (freshTokens != null && sent != "Bearer ${freshTokens.accessToken}") {
                         freshTokens
                     } else {
                         authManager.refreshAndGetTokens()
@@ -76,24 +87,16 @@ class KtorClient @Inject constructor(
         }
 
         expectSuccess = true
-
-        engine {
-            config {
-                connectTimeout(30, TimeUnit.SECONDS)
-                readTimeout(30, TimeUnit.SECONDS)
-                writeTimeout(30, TimeUnit.SECONDS)
-
-                buildCertificatePinner()?.let { certificatePinner(it) }
-            }
-        }
     }
+}
 
-    init {
-        // The bearer provider keeps the loaded tokens in memory. Without this, requests after
-        // signing in as someone else still go out as the previous account while its token lives.
-        authManager.onSessionStarted = {
-            httpClient.authProvider<BearerAuthProvider>()?.clearToken()
-        }
+private fun createEngine(): HttpClientEngine = OkHttp.create {
+    config {
+        connectTimeout(30, TimeUnit.SECONDS)
+        readTimeout(30, TimeUnit.SECONDS)
+        writeTimeout(30, TimeUnit.SECONDS)
+
+        buildCertificatePinner()?.let { certificatePinner(it) }
     }
 }
 

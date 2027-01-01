@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.Serializable
 import javax.inject.Inject
@@ -55,9 +56,8 @@ class AuthManager @Inject constructor(
     @Volatile
     var beforeSignOut: (suspend () -> Unit)? = null
 
-    /** A sign-in replaced the session; not called when the same session is refreshed. */
-    @Volatile
-    internal var onSessionStarted: (() -> Unit)? = null
+    /** Guards the stored tokens, so a refresh that ends late cannot touch the next session. */
+    private val sessionLock = Any()
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -86,6 +86,7 @@ class AuthManager @Inject constructor(
         const val KEY_REFRESH_TOKEN = "refresh_token"
         const val KEY_USER_JSON = "current_user"
         const val KEY_BIOMETRIC_ENABLED = "biometric_enabled"
+        const val LOGOUT_TIMEOUT_MS = 3_000L
     }
 
     sealed class AuthState {
@@ -146,10 +147,14 @@ class AuthManager @Inject constructor(
     }
 
     /** Starts a session: call it after signing in, not to renew the current one. */
-    fun storeTokens(accessToken: String, refreshToken: String) {
+    fun storeTokens(accessToken: String, refreshToken: String) = synchronized(sessionLock) {
         saveTokens(accessToken, refreshToken)
-        onSessionStarted?.invoke()
         _authState.value = AuthState.Authenticated
+    }
+
+    /** Runs [change] only if the session that started the refresh is still the stored one. */
+    private fun <T> ifSessionIs(refreshToken: String, change: () -> T): T? = synchronized(sessionLock) {
+        if (encryptedPrefs.getString(KEY_REFRESH_TOKEN, null) == refreshToken) change() else null
     }
 
     private fun saveTokens(accessToken: String, refreshToken: String) {
@@ -199,8 +204,10 @@ class AuthManager @Inject constructor(
                     setBody(mapOf("refresh_token" to currentRefresh))
                 }.body()
 
-                saveTokens(response.accessToken, response.refreshToken)
-                BearerTokens(response.accessToken, response.refreshToken)
+                ifSessionIs(currentRefresh) {
+                    saveTokens(response.accessToken, response.refreshToken)
+                    BearerTokens(response.accessToken, response.refreshToken)
+                }
             } catch (e: ClientRequestException) {
                 when (e.response.status) {
                     HttpStatusCode.TooManyRequests -> {
@@ -217,7 +224,7 @@ class AuthManager @Inject constructor(
                     else -> {
                         // 401/403 (and any other 4xx) = refresh token definitively rejected → clear session.
                         Log.w("AuthManager", "Token refresh rejected by server: ${e.response.status}", e)
-                        clearTokens()
+                        ifSessionIs(currentRefresh) { clearTokens() }
                         null
                     }
                 }
@@ -247,10 +254,12 @@ class AuthManager @Inject constructor(
             Log.w("AuthManager", "Sign-out work failed: ${e.message}")
         }
         try {
-            refreshHttpClient.post(BuildConfig.API_BASE_URL + Endpoints.LOGOUT) {
-                val tokens = getBearerTokens()
-                if (tokens != null) {
-                    bearerAuth(tokens.accessToken)
+            withTimeoutOrNull(LOGOUT_TIMEOUT_MS) {
+                refreshHttpClient.post(BuildConfig.API_BASE_URL + Endpoints.LOGOUT) {
+                    val tokens = getBearerTokens()
+                    if (tokens != null) {
+                        bearerAuth(tokens.accessToken)
+                    }
                 }
             }
         } catch (e: Exception) {
@@ -260,7 +269,7 @@ class AuthManager @Inject constructor(
         }
     }
 
-    fun clearTokens() {
+    fun clearTokens() = synchronized(sessionLock) {
         encryptedPrefs.edit()
             .remove(KEY_ACCESS_TOKEN)
             .remove(KEY_REFRESH_TOKEN)

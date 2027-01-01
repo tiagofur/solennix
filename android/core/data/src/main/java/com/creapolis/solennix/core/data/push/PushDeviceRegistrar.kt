@@ -41,7 +41,8 @@ class PushDeviceRegistrar @Inject constructor(
     private val store: PushRegistrationStore
 ) {
     private val mutex = Mutex()
-    private val tokenRotations = MutableStateFlow(0)
+    /** Increased to run again what the current session needs. */
+    private val runs = MutableStateFlow(0)
 
     private val _isRegistered = MutableStateFlow(false)
 
@@ -52,7 +53,7 @@ class PushDeviceRegistrar @Inject constructor(
         authManager.beforeSignOut = ::unregister
         val userIds = authManager.currentUser.map { it?.id }.distinctUntilChanged()
         return scope.launch {
-            combine(authManager.authState, userIds, tokenRotations, ::Triple)
+            combine(authManager.authState, userIds, runs, ::Triple)
                 .distinctUntilChanged()
                 .collect { (state, userId, _) ->
                     when (state) {
@@ -69,7 +70,12 @@ class PushDeviceRegistrar @Inject constructor(
     }
 
     /** Firebase replaced the token: register the new one if a session is open. */
-    fun onTokenRotated() = tokenRotations.update { it + 1 }
+    fun onTokenRotated() = runs.update { it + 1 }
+
+    /** Retries what failed earlier, such as registering without a connection. */
+    fun onAppForegrounded() {
+        if (!_isRegistered.value) runs.update { it + 1 }
+    }
 
     private suspend fun register(userId: String): Unit = mutex.withLock {
         attempt("register device") {
@@ -104,7 +110,7 @@ class PushDeviceRegistrar @Inject constructor(
         }
     }
 
-    /** The session ended without unregistering. What is left is retried on the next launch. */
+    /** The session ended without unregistering. What is left is retried when the app is opened again. */
     private suspend fun discardAbandonedToken(): Unit = mutex.withLock {
         // Cancelling the biometric prompt also shows the sign-in screen, but keeps the session.
         if (store.load() == null || authManager.getBearerTokens() != null) return@withLock
@@ -128,6 +134,6 @@ class PushDeviceRegistrar @Inject constructor(
     private companion object {
         const val TAG = "PushDeviceRegistrar"
         const val PLATFORM = "android"
-        const val SIGN_OUT_TIMEOUT_MS = 3_000L
+        const val SIGN_OUT_TIMEOUT_MS = 2_000L
     }
 }
