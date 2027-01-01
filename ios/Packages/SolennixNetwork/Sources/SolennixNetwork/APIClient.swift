@@ -51,6 +51,13 @@ public actor APIClient {
     /// Set when a queued replay receives a 429; enforces the `Retry-After` delay.
     private var nextFlushAllowedAt: Date?
 
+    /// Latest flush. Each one waits for the previous, so no change is sent twice at once.
+    private var flushTask: Task<Void, Never>?
+
+    /// Account of the last request sent with a session. A save that is still running when the
+    /// session closes builds its next requests without a token, and they belong to this account.
+    private var lastAccountId: String?
+
     /// Maximum number of automatic retries for transient errors (5xx, timeouts).
     private let maxRetries = 2
     /// Base delay between retries in seconds (exponential: 1s, 2s).
@@ -94,7 +101,8 @@ public actor APIClient {
     public init(
         baseURL: URL = URL(string: "https://api.solennix.com/api")!,
         keychainHelper: any KeychainStoring = KeychainHelper.standard,
-        session: URLSession
+        session: URLSession,
+        offlineQueueDefaults: UserDefaults = .standard
     ) {
         self.baseURL = baseURL
         self.keychainHelper = keychainHelper
@@ -105,7 +113,7 @@ public actor APIClient {
 
         self.encoder = JSONEncoder()
         self.encoder.keyEncodingStrategy = .convertToSnakeCase
-        self.offlineMutationQueue = OfflineMutationQueue()
+        self.offlineMutationQueue = OfflineMutationQueue(userDefaults: offlineQueueDefaults)
     }
     #endif
 
@@ -147,9 +155,31 @@ public actor APIClient {
         self.onError = handler
     }
 
-    /// Attempts to replay pending offline mutations in FIFO order.
+    /// Attempts to replay the signed-in account's pending offline mutations in FIFO order.
     public func flushQueuedMutations() async {
-        await flushOfflineQueue()
+        let previous = flushTask
+        let task = Task {
+            await previous?.value
+            await flushOfflineQueue()
+        }
+        flushTask = task
+        await task.value
+    }
+
+    /// Same, but stops waiting after `limit`. The request in flight is left to finish, because
+    /// cancelling it would not tell whether the server already applied the change.
+    func flushQueuedMutations(waitingAtMost limit: Duration) async {
+        let (finished, finish) = AsyncStream<Void>.makeStream()
+        Task {
+            await flushQueuedMutations()
+            finish.finish()
+        }
+        let timer = Task {
+            try? await Task.sleep(for: limit)
+            finish.finish()
+        }
+        for await _ in finished {}
+        timer.cancel()
     }
 
     /// Public entry point for a coalesced token refresh, used by `AuthManager.refreshToken()`.
@@ -285,6 +315,7 @@ public actor APIClient {
         body: some Encodable
     ) async throws -> T {
         var request = try buildRequest(endpoint, method: "POST")
+        let ownerId = ownerOfChange(in: request)
         let bodyData = try encoder.encode(body)
         request.httpBody = bodyData
 
@@ -296,7 +327,8 @@ public actor APIClient {
                 endpoint: endpoint,
                 method: "POST",
                 bodyData: bodyData,
-                idempotencyKey: request.value(forHTTPHeaderField: "X-Idempotency-Key")
+                request: request,
+                ownerId: ownerId
             ) {
                 let queuedError = APIError.queuedOffline
                 showErrorToast(for: queuedError)
@@ -323,6 +355,7 @@ public actor APIClient {
         body: some Encodable & Sendable
     ) async throws -> T {
         var request = try buildRequest(endpoint, method: "PUT")
+        let ownerId = ownerOfChange(in: request)
         let bodyData = try encoder.encode(body)
         request.httpBody = bodyData
 
@@ -330,7 +363,11 @@ public actor APIClient {
             let result: T = try await execute(request, suppressNetworkToast: true)
             // Drop any stale offline body for this path so flush cannot clobber
             // a fresher live success (offline A → online B → flush A).
-            await offlineMutationQueue.removeMatching(method: "PUT", endpoint: endpoint)
+            await offlineMutationQueue.removeMatching(
+                method: "PUT",
+                endpoint: endpoint,
+                ownerId: Self.accountId(of: request)
+            )
             return result
         } catch let apiError as APIError {
             if await queueMutationIfNeeded(
@@ -338,7 +375,8 @@ public actor APIClient {
                 endpoint: endpoint,
                 method: "PUT",
                 bodyData: bodyData,
-                idempotencyKey: request.value(forHTTPHeaderField: "X-Idempotency-Key")
+                request: request,
+                ownerId: ownerId
             ) {
                 let queuedError = APIError.queuedOffline
                 showErrorToast(for: queuedError)
@@ -357,12 +395,17 @@ public actor APIClient {
         body: some Encodable
     ) async throws -> T {
         var request = try buildRequest(endpoint, method: "PATCH")
+        let ownerId = ownerOfChange(in: request)
         let bodyData = try encoder.encode(body)
         request.httpBody = bodyData
 
         do {
             let result: T = try await execute(request, suppressNetworkToast: true)
-            await offlineMutationQueue.removeMatching(method: "PATCH", endpoint: endpoint)
+            await offlineMutationQueue.removeMatching(
+                method: "PATCH",
+                endpoint: endpoint,
+                ownerId: Self.accountId(of: request)
+            )
             return result
         } catch let apiError as APIError {
             if await queueMutationIfNeeded(
@@ -370,7 +413,8 @@ public actor APIClient {
                 endpoint: endpoint,
                 method: "PATCH",
                 bodyData: bodyData,
-                idempotencyKey: request.value(forHTTPHeaderField: "X-Idempotency-Key")
+                request: request,
+                ownerId: ownerId
             ) {
                 let queuedError = APIError.queuedOffline
                 showErrorToast(for: queuedError)
@@ -388,16 +432,25 @@ public actor APIClient {
     /// - Parameter endpoint: The API endpoint path.
     public func delete(_ endpoint: String) async throws {
         let request = try buildRequest(endpoint, method: "DELETE")
+        let ownerId = ownerOfChange(in: request)
         do {
             let _: EmptyResponse = try await execute(request, suppressNetworkToast: true)
-            await offlineMutationQueue.removeMatching(method: "DELETE", endpoint: endpoint)
+            if endpoint == Endpoint.deleteAccount, let accountId = Self.accountId(of: request) {
+                await offlineMutationQueue.removeAll(ownerId: accountId)
+            }
+            await offlineMutationQueue.removeMatching(
+                method: "DELETE",
+                endpoint: endpoint,
+                ownerId: Self.accountId(of: request)
+            )
         } catch let apiError as APIError {
             if await queueMutationIfNeeded(
                 apiError: apiError,
                 endpoint: endpoint,
                 method: "DELETE",
                 bodyData: nil,
-                idempotencyKey: request.value(forHTTPHeaderField: "X-Idempotency-Key")
+                request: request,
+                ownerId: ownerId
             ) {
                 showErrorToast(for: .queuedOffline)
                 return
@@ -457,6 +510,7 @@ public actor APIClient {
         // Attach Bearer token from Keychain
         if let token = keychainHelper.readString(for: KeychainHelper.Keys.accessToken) {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            lastAccountId = Self.accountId(of: request) ?? lastAccountId
         }
 
         return request
@@ -556,18 +610,21 @@ public actor APIClient {
         endpoint: String,
         method: String,
         bodyData: Data?,
-        idempotencyKey: String?
+        request: URLRequest,
+        ownerId: String?
     ) async -> Bool {
         guard Self.shouldQueueMutation(endpoint: endpoint, method: method) else { return false }
         guard case .networkError = apiError else { return false }
+        guard let ownerId else { return false }
 
         let mutation = QueuedMutation(
             id: UUID().uuidString,
             endpoint: endpoint,
             method: method,
             bodyBase64: bodyData?.base64EncodedString(),
-            idempotencyKey: idempotencyKey ?? UUID().uuidString,
-            createdAt: Date()
+            idempotencyKey: request.value(forHTTPHeaderField: "X-Idempotency-Key") ?? UUID().uuidString,
+            createdAt: Date(),
+            ownerId: ownerId
         )
         await offlineMutationQueue.enqueue(mutation)
         return true
@@ -581,7 +638,44 @@ public actor APIClient {
             return false
         }
 
+        // Replayed later, these would undo a newer registration or delete an account
+        // that the person is using again.
+        if endpoint == Endpoint.unregisterDevice || (method == "DELETE" && endpoint == Endpoint.deleteAccount) {
+            return false
+        }
+
         return true
+    }
+
+    /// Account of the access token sent with `request`. Read from the request, not from the
+    /// current session, because another account may have signed in while it was in flight.
+    static func accountId(of request: URLRequest) -> String? {
+        guard let header = request.value(forHTTPHeaderField: "Authorization") else { return nil }
+        let parts = header.split(separator: ".")
+        guard parts.count == 3 else { return nil }
+        var payload = parts[1]
+            .replacingOccurrences(of: "-", with: "+")
+            .replacingOccurrences(of: "_", with: "/")
+        payload += String(repeating: "=", count: (4 - payload.count % 4) % 4)
+        guard let data = Data(base64Encoded: payload) else { return nil }
+        return try? JSONDecoder().decode(AccessTokenClaims.self, from: data).userId
+    }
+
+    private struct AccessTokenClaims: Decodable {
+        let userId: String
+
+        enum CodingKeys: String, CodingKey {
+            case userId = "user_id"
+        }
+    }
+
+    /// Call it right after building the request: once it is in flight, another account may sign in.
+    private func ownerOfChange(in request: URLRequest) -> String? {
+        Self.accountId(of: request) ?? lastAccountId
+    }
+
+    private func isSignedIn(_ accountId: String) -> Bool {
+        (try? buildRequest("", method: "GET")).flatMap(Self.accountId(of:)) == accountId
     }
 
     private func flushOfflineQueue() async {
@@ -590,18 +684,33 @@ public actor APIClient {
             return
         }
 
+        guard let signedIn = try? buildRequest("", method: "GET"),
+              let accountId = Self.accountId(of: signedIn) else {
+            return
+        }
+        await offlineMutationQueue.claimUnowned(ownerId: accountId)
+        var didRefresh = false
+
         // Process one mutation at a time from *current* storage. On success/drop
         // remove that id only — never `replace` with a frozen snapshot remainder
         // (that races concurrent enqueue / removeMatching and can reintroduce
         // stale bodies or wipe fresher work).
-        while let mutation = await offlineMutationQueue.peekFirst() {
+        while let mutation = await offlineMutationQueue.peekFirst(ownerId: accountId) {
             // Skip if a concurrent live write already dropped this id.
             guard await offlineMutationQueue.contains(id: mutation.id) else {
                 continue
             }
 
+            // Saved by a version that still queued it.
+            guard Self.shouldQueueMutation(endpoint: mutation.endpoint, method: mutation.method) else {
+                await offlineMutationQueue.remove(id: mutation.id)
+                continue
+            }
+
             do {
                 var request = try buildRequest(mutation.endpoint, method: mutation.method)
+                // The session may have ended or changed while the previous one was being sent.
+                guard Self.accountId(of: request) == accountId else { return }
                 request.setValue(mutation.idempotencyKey, forHTTPHeaderField: "X-Idempotency-Key")
                 if let bodyBase64 = mutation.bodyBase64 {
                     request.httpBody = Data(base64Encoded: bodyBase64)
@@ -638,6 +747,11 @@ public actor APIClient {
                         endpoint: mutation.endpoint,
                         statusCode: statusCode
                     )
+                    continue
+                case .unauthorized where !didRefresh && isSignedIn(accountId):
+                    // The access token expired. Renew it once and try the same change again.
+                    didRefresh = true
+                    guard await attemptRefresh() else { return }
                     continue
                 default:
                     // Transient error — leave queue untouched and stop.

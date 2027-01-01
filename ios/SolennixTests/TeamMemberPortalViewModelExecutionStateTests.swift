@@ -4,6 +4,16 @@ import SolennixCore
 import SolennixNetwork
 @testable import SolennixFeatures
 
+/// Keychain of a signed-in team member. Changes are kept offline only for an account.
+private struct TeamMemberSession: KeychainStoring {
+    func saveString(_ value: String, for key: String) -> Bool { true }
+    func delete(for key: String) -> Bool { true }
+    func readString(for key: String) -> String? {
+        guard key == KeychainHelper.Keys.accessToken else { return nil }
+        return "header.\(Data(#"{"user_id":"team-member"}"#.utf8).base64EncodedString()).signature"
+    }
+}
+
 /// Focused coverage for team-portal execution-state sync (#875):
 /// legacy migration, load failure, load gating, sync local apply, optimistic rollback.
 final class TeamMemberPortalViewModelExecutionStateTests: XCTestCase {
@@ -18,7 +28,7 @@ final class TeamMemberPortalViewModelExecutionStateTests: XCTestCase {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [MockURLProtocol.self]
         session = URLSession(configuration: configuration)
-        apiClient = APIClient(session: session)
+        apiClient = APIClient(keychainHelper: TeamMemberSession(), session: session)
         viewModel = await TeamMemberPortalViewModel(apiClient: apiClient)
         await apiClient.setAuthManager(AuthManager())
         // Keep note-debounce tests snappy when used.

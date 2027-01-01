@@ -7,6 +7,12 @@ struct QueuedMutation: Codable, Sendable {
     let bodyBase64: String?
     let idempotencyKey: String
     let createdAt: Date
+    /// Account that made the change. Nil only in entries saved by versions that did not record it.
+    var ownerId: String?
+
+    func belongs(to accountId: String?) -> Bool {
+        ownerId == nil || ownerId == accountId
+    }
 }
 
 actor OfflineMutationQueue {
@@ -22,24 +28,26 @@ actor OfflineMutationQueue {
     /// Enqueues a mutation. For PUT/PATCH/DELETE, coalesces by (method, endpoint)
     /// so a newer body replaces any older queued full-state write to the same path
     /// (prevents stale offline A clobbering a later online B after flush).
+    /// Another account's write to the same path is a different change and stays.
     func enqueue(_ mutation: QueuedMutation) {
         var current = load()
         if Self.shouldCoalesce(method: mutation.method) {
             current.removeAll {
                 $0.method == mutation.method && $0.endpoint == mutation.endpoint
+                    && $0.belongs(to: mutation.ownerId)
             }
         }
         current.append(mutation)
         save(current)
     }
 
-    /// Drops any queued mutations matching (method, endpoint).
+    /// Drops the account's queued mutations matching (method, endpoint).
     /// Call after a successful live PUT/PATCH/DELETE so a later flush cannot
     /// replay a stale offline body over fresher server state.
-    func removeMatching(method: String, endpoint: String) {
+    func removeMatching(method: String, endpoint: String, ownerId: String?) {
         var current = load()
         let before = current.count
-        current.removeAll { $0.method == method && $0.endpoint == endpoint }
+        current.removeAll { $0.method == method && $0.endpoint == endpoint && $0.belongs(to: ownerId) }
         if current.count != before {
             save(current)
         }
@@ -63,9 +71,24 @@ actor OfflineMutationQueue {
         load().contains { $0.id == id }
     }
 
-    /// Head of the current queue, or nil when empty. Re-read between flush steps.
-    func peekFirst() -> QueuedMutation? {
-        load().first
+    /// Oldest change of the account, or nil when it has none. Re-read between flush steps.
+    func peekFirst(ownerId: String) -> QueuedMutation? {
+        load().first { $0.ownerId == ownerId }
+    }
+
+    /// Gives the changes saved without an account to this one, so no other account can send them.
+    func claimUnowned(ownerId: String) {
+        var current = load()
+        guard current.contains(where: { $0.ownerId == nil }) else { return }
+        for index in current.indices where current[index].ownerId == nil {
+            current[index].ownerId = ownerId
+        }
+        save(current)
+    }
+
+    /// Discards everything the account has pending.
+    func removeAll(ownerId: String) {
+        save(load().filter { !$0.belongs(to: ownerId) })
     }
 
     func dequeueAll() -> [QueuedMutation] {
