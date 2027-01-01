@@ -57,18 +57,13 @@ class EventRepositoryTest {
         val remote = createEvent(id = "server-id")
         val pendingRow = local.asEntity(SyncStatus.PENDING_INSERT)
         coEvery { mockApiService.post<Event>(any(), any(), any()) } returns remote
+        coEvery { mockApiService.get<List<Event>>(any(), any(), any()) } returns emptyList()
         coEvery { mockEventDao.getEvent("local-uuid") } returns pendingRow
 
         val result = repository.createEvent(local)
 
         assertEquals("server-id", result.id)
-        coVerify { mockEventDao.deleteEvent(pendingRow) }
-        coVerify {
-            mockEventDao.insertEvents(withArg { rows ->
-                assertEquals("server-id", rows.single().id)
-                assertEquals(SyncStatus.SYNCED, rows.single().syncStatus)
-            })
-        }
+        coVerify { mockEventDao.saveSent(pendingRow, remote.asEntity(SyncStatus.SYNCED)) }
     }
 
     @Test

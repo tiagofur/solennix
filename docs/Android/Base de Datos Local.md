@@ -16,13 +16,13 @@ verified: 2026-04-27
 | Aspecto | Valor |
 |---------|-------|
 | Database class | `SolennixDatabase` |
-| Versión | 4 |
-| Migración | `fallbackToDestructiveMigration` |
+| Versión | 14 |
+| Migración | Incrementales, en `SolennixDatabase.ALL_MIGRATIONS` |
 | Type converters | `JsonConverters` (Kotlinx Serialization) |
 | KSP | Room compiler via KSP |
 
-> [!warning] Migración destructiva
-> `fallbackToDestructiveMigration` borra toda la data local si el schema cambia. Aceptable para MVP, pero necesita migraciones incrementales antes de producción.
+> [!warning] Sin migración destructiva
+> Cada cambio de schema necesita su migración y su JSON exportado en `core/database/schemas`. La base guarda cambios que el servidor todavía no tiene.
 
 ---
 
@@ -37,6 +37,7 @@ verified: 2026-04-27
 | `CachedPayment` | `payments` | `Payment` |
 | `CachedEventProduct` | `event_products` | `EventProduct` |
 | `CachedEventExtra` | `event_extras` | `EventExtra` |
+| `UnsentChange` | `unsent_changes` | Cambios sin enviar de cuentas que no están abiertas |
 
 ---
 

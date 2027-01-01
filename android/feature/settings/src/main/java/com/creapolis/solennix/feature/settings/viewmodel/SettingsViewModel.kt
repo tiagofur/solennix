@@ -74,7 +74,7 @@ class SettingsViewModel @Inject constructor(
                     delay(3_000)
                 } finally {
                     // The account no longer exists, so leaving the screen must sign out too.
-                    authManager.logout()
+                    authManager.logout(accountDeleted = true)
                 }
             } catch (e: Exception) {
                 _deleteOwnAccountError.value = e.message ?: "Error al eliminar la cuenta"

@@ -112,12 +112,13 @@ AppleSignInButton(
 
 | Cuándo | Qué pasa |
 |--------|----------|
-| Cerrar sesión (Ajustes, portales o eliminar la cuenta) | Se borra todo. Si falla o la app se cierra, se reintenta al abrirla o antes de la siguiente sesión |
+| Cerrar sesión (Ajustes o portales) | Se intenta enviar lo pendiente (5 s como máximo), se aparta lo que no se pudo enviar y se borra el resto. Si falla o la app se cierra, se reintenta al abrirla o antes de la siguiente sesión |
+| Eliminar la cuenta | Se borra todo, también sus cambios sin enviar |
 | Sesión vencida | Se quitan de la búsqueda y de los widgets; los registros se conservan porque puede haber cambios sin enviar |
-| Entra otra cuenta | Antes de abrir su sesión se borra lo que quede de la anterior |
+| Entra otra cuenta | Antes de abrir su sesión se aparta lo pendiente de la anterior y se borra lo demás |
 | Vuelve la misma cuenta tras una sesión vencida | Se conservan sus registros |
 
-Para abrir una sesión se usa `startSession()`, que espera a que termine la limpieza. Si no se pudo borrar, la sesión no se abre.
+Para abrir una sesión se usa `startSession()`, que espera a que termine la limpieza. Si no se pudo borrar, la sesión no se abre. También devuelve a la cuenta los cambios que tenía apartados (ver [[Sincronización Offline]]).
 
 > [!important] Sin SSL Pinning
 > Actualmente no hay certificate pinning. Considerar implementar para producción con `okhttp3.CertificatePinner`.

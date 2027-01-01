@@ -1,7 +1,6 @@
 package com.creapolis.solennix.sync
 
 import android.content.Context
-import android.util.Log
 import androidx.hilt.work.HiltWorker
 import androidx.work.*
 import com.creapolis.solennix.core.data.repository.ClientRepository
@@ -10,7 +9,7 @@ import com.creapolis.solennix.core.data.repository.InventoryRepository
 import com.creapolis.solennix.core.data.repository.PaymentRepository
 import com.creapolis.solennix.core.data.repository.ProductRepository
 import com.creapolis.solennix.core.data.search.AppSearchIndexer
-import com.creapolis.solennix.core.data.repository.PendingAction
+import com.creapolis.solennix.core.data.unsent.UnsentChangesUploader
 import com.creapolis.solennix.core.network.EventDayNotificationManager
 import com.creapolis.solennix.core.data.widget.WidgetSyncTrigger
 import kotlinx.coroutines.flow.first
@@ -30,6 +29,7 @@ class SyncWorker @AssistedInject constructor(
     private val productRepository: ProductRepository,
     private val inventoryRepository: InventoryRepository,
     private val paymentRepository: PaymentRepository,
+    private val unsentChangesUploader: UnsentChangesUploader,
     private val eventDayNotificationManager: EventDayNotificationManager,
     private val appSearchIndexer: AppSearchIndexer,
     private val widgetSyncTrigger: WidgetSyncTrigger
@@ -38,7 +38,7 @@ class SyncWorker @AssistedInject constructor(
     override suspend fun doWork(): Result {
         return try {
             // 1. Sync local changes to remote (Upload)
-            syncPendingChanges()
+            unsentChangesUploader.upload()
 
             // 2. Sync remote data to local (Download)
             syncEvents()
@@ -64,49 +64,6 @@ class SyncWorker @AssistedInject constructor(
             } else {
                 Result.failure()
             }
-        }
-    }
-
-    private suspend fun syncPendingChanges() {
-        try {
-            // Eventos pendientes
-            val pendingEvents = eventRepository.getPendingEvents()
-            var failures = 0
-            pendingEvents.forEach { pending ->
-                try {
-                    when (pending.action) {
-                        PendingAction.INSERT -> {
-                            eventRepository.createEvent(pending.event)
-                        }
-                        PendingAction.UPDATE -> {
-                            eventRepository.updateEvent(pending.event)
-                        }
-                        PendingAction.DELETE -> {
-                            eventRepository.deleteEvent(pending.event.id)
-                        }
-                    }
-                } catch (e: Exception) {
-                    // Per-item failure: log with event id + action so stale PENDING rows
-                    // are observable in logcat (issue #846 — previously swallowed
-                    // silently, leaving the user believing the event had synced).
-                    failures++
-                    Log.w(
-                        TAG,
-                        "Pending upload failed: action=${pending.action}, " +
-                            "eventId=${pending.event.id}, error=${e.message}",
-                        e
-                    )
-                }
-            }
-            if (failures > 0) {
-                Log.w(
-                    TAG,
-                    "$failures/${pendingEvents.size} pending event uploads failed; " +
-                        "they remain in PENDING_* state and will retry on the next sync."
-                )
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "syncPendingChanges failed entirely", e)
         }
     }
 
@@ -182,7 +139,6 @@ class SyncWorker @AssistedInject constructor(
     }
 
     companion object {
-        private const val TAG = "SyncWorker"
         private const val MAX_RETRY_COUNT = 3
         const val SYNC_WORK_NAME = "solennix_sync_work"
 

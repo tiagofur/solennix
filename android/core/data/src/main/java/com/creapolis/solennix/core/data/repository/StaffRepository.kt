@@ -41,6 +41,10 @@ interface StaffRepository {
     suspend fun createStaff(staff: Staff): Staff
     suspend fun updateStaff(staff: Staff): Staff
     suspend fun deleteStaff(id: String)
+    suspend fun getPendingDeletions(): List<Staff>
+
+    /** Sends a deletion that was queued offline. Throws if it has to stay queued. */
+    suspend fun sendDeletion(id: String)
     suspend fun inviteStaffUser(id: String, targetRole: String = "team_member"): StaffInviteResponse
     suspend fun revokeStaffInvite(id: String)
     suspend fun getMyAssignments(): List<TeamMemberAssignment>
@@ -122,7 +126,7 @@ class OfflineFirstStaffRepository @Inject constructor(
     override suspend fun getStaffMember(id: String): Staff? {
         return try {
             val networkStaff: Staff = apiService.get(Endpoints.staff(id))
-            staffDao.insertStaff(listOf(networkStaff.asEntity()))
+            staffDao.saveFromServer(listOf(networkStaff.asEntity()))
             networkStaff
         } catch (e: Exception) {
             if (e is SolennixException.Auth) throw e
@@ -132,7 +136,7 @@ class OfflineFirstStaffRepository @Inject constructor(
 
     override suspend fun syncStaff() {
         val networkStaff: List<Staff> = apiService.get(Endpoints.STAFF)
-        staffDao.insertStaff(networkStaff.map { it.asEntity() })
+        staffDao.saveFromServer(networkStaff.map { it.asEntity() })
     }
 
     override suspend fun createStaff(staff: Staff): Staff {
@@ -149,15 +153,23 @@ class OfflineFirstStaffRepository @Inject constructor(
 
     override suspend fun deleteStaff(id: String) {
         try {
-            apiService.delete(Endpoints.staff(id))
-            val cached = staffDao.getStaffMember(id)
-            if (cached != null) {
-                staffDao.deleteStaff(cached)
-            }
-        } catch (e: Exception) {
-            if (e is SolennixException.Auth) throw e
-            // Offline support: mark pending delete, SyncWorker will push later.
+            sendDeletion(id)
+        } catch (e: SolennixException.Network) {
+            // Offline support: UnsentChangesUploader sends it later.
             staffDao.updateSyncStatus(id, SyncStatus.PENDING_DELETE)
+        }
+    }
+
+    override suspend fun getPendingDeletions(): List<Staff> =
+        staffDao.getPendingStaff()
+            .filter { it.syncStatus == SyncStatus.PENDING_DELETE }
+            .map { it.asExternalModel() }
+
+    override suspend fun sendDeletion(id: String) {
+        apiService.deleteIfPresent(Endpoints.staff(id))
+        val cached = staffDao.getStaffMember(id)
+        if (cached != null) {
+            staffDao.deleteStaff(cached)
         }
     }
 

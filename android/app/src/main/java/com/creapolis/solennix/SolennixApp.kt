@@ -16,6 +16,7 @@ import com.creapolis.solennix.feature.products.ProductStrings
 import com.creapolis.solennix.core.network.AuthManager
 import com.creapolis.solennix.core.data.LocalAccountDataCleaner
 import com.creapolis.solennix.core.data.push.PushDeviceRegistrar
+import com.creapolis.solennix.core.data.unsent.UnsentChangesUploader
 import com.creapolis.solennix.core.data.widget.WidgetSyncTrigger
 import com.creapolis.solennix.feature.settings.billing.RevenueCatIdentitySync
 import dagger.hilt.android.HiltAndroidApp
@@ -45,6 +46,9 @@ class SolennixApp : Application(), SingletonImageLoader.Factory {
     @Inject
     lateinit var localAccountDataCleaner: LocalAccountDataCleaner
 
+    @Inject
+    lateinit var unsentChangesUploader: UnsentChangesUploader
+
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
@@ -66,6 +70,8 @@ class SolennixApp : Application(), SingletonImageLoader.Factory {
         revenueCatIdentitySync.start(appScope)
         pushDeviceRegistrar.start(appScope)
 
+        unsentChangesUploader.start(appScope)
+
         observeAuthForWidgetSync()
         observeProcessForeground()
     }
@@ -74,13 +80,14 @@ class SolennixApp : Application(), SingletonImageLoader.Factory {
      * Refresh home-screen widgets whenever the process comes to the foreground, so KPIs /
      * upcoming events reflect Room state after the user returns from another app. Mirrors
      * iOS `.solennixSceneActivated` (scenePhase == .active). Auth-gated inside the trigger.
-     * Also retries a push registration that failed earlier.
+     * Also retries a push registration that failed earlier and sends the changes saved offline.
      */
     private fun observeProcessForeground() {
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
                 widgetSyncTrigger.refreshAll()
                 pushDeviceRegistrar.onAppForegrounded()
+                unsentChangesUploader.onAppForegrounded()
             }
         })
     }

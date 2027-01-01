@@ -28,6 +28,16 @@ interface StaffDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertStaff(staff: List<CachedStaff>)
 
+    @Query("SELECT * FROM cached_staff WHERE sync_status != 'SYNCED'")
+    suspend fun getPendingStaff(): List<CachedStaff>
+
+    /** Saves server copies, except over changes that were not sent yet. */
+    @Transaction
+    suspend fun saveFromServer(staff: List<CachedStaff>) {
+        val pending = getPendingStaff().map { it.id }.toSet()
+        insertStaff(staff.filter { it.id !in pending })
+    }
+
     @Delete
     suspend fun deleteStaff(staff: CachedStaff)
 

@@ -31,6 +31,10 @@ interface ClientRepository {
     suspend fun createClient(client: Client): Client
     suspend fun updateClient(client: Client): Client
     suspend fun deleteClient(id: String)
+    suspend fun getPendingDeletions(): List<Client>
+
+    /** Sends a deletion that was queued offline. Throws if it has to stay queued. */
+    suspend fun sendDeletion(id: String)
 
     /**
      * Returns a [PagingData] stream that loads client pages directly from
@@ -77,16 +81,24 @@ class OfflineFirstClientRepository @Inject constructor(
 
     override suspend fun deleteClient(id: String) {
         try {
-            apiService.delete(Endpoints.client(id))
-            eventDao.deleteEventsByClientId(id)
-            val cached = clientDao.getClient(id)
-            if (cached != null) {
-                clientDao.deleteClient(cached)
-            }
-        } catch (e: Exception) {
-            if (e is SolennixException.Auth) throw e
-            // Offline support: mark as pending delete, SyncWorker will push later
+            sendDeletion(id)
+        } catch (e: SolennixException.Network) {
+            // Offline support: UnsentChangesUploader sends it later.
             clientDao.updateSyncStatus(id, SyncStatus.PENDING_DELETE)
+        }
+    }
+
+    override suspend fun getPendingDeletions(): List<Client> =
+        clientDao.getPendingClients()
+            .filter { it.syncStatus == SyncStatus.PENDING_DELETE }
+            .map { it.asExternalModel() }
+
+    override suspend fun sendDeletion(id: String) {
+        apiService.deleteIfPresent(Endpoints.client(id))
+        eventDao.deleteEventsByClientId(id)
+        val cached = clientDao.getClient(id)
+        if (cached != null) {
+            clientDao.deleteClient(cached)
         }
     }
 

@@ -19,6 +19,8 @@ import io.ktor.serialization.kotlinx.json.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -109,6 +111,9 @@ class AuthManager @Inject constructor(
         const val KEY_LOCAL_DATA_OWNER = "local_data_owner"
         /** Saved with the sign-out and removed after the cleanup, so an interrupted one is retried. */
         const val KEY_CLEANUP_PENDING = "local_data_cleanup_pending"
+        /** The account was deleted, so its unsent changes have nowhere to go. */
+        const val KEY_DISCARD_UNSENT = "local_data_discard_unsent"
+        const val SEND_UNSENT_TIMEOUT_MS = 5_000L
         const val LOGOUT_TIMEOUT_MS = 3_000L
     }
 
@@ -177,6 +182,13 @@ class AuthManager @Inject constructor(
      */
     suspend fun startSession(accessToken: String, refreshToken: String, user: User) = localDataMutex.withLock {
         if (isCleanupPending() || localDataOwner() != user.id) clearLocalData()
+        try {
+            localData?.restoreUnsent(user.id)
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            // They stay set aside and are tried again on the next sign-in.
+            Log.w("AuthManager", "Unsent changes not restored: ${e.message}")
+        }
         synchronized(sessionLock) {
             sessionNumber++
             // One commit: if the process dies here, the owner must still match the session.
@@ -187,6 +199,7 @@ class AuthManager @Inject constructor(
                 .putString(KEY_LOCAL_DATA_OWNER, user.id)
                 // A late sign-out may have set it just now, but what is left already belongs to this user.
                 .remove(KEY_CLEANUP_PENDING)
+                .remove(KEY_DISCARD_UNSENT)
                 .commit()
             _currentUser.value = user
             _authState.value = AuthState.Authenticated
@@ -201,8 +214,12 @@ class AuthManager @Inject constructor(
 
     private suspend fun clearLocalData() {
         val data = localData ?: return
-        data.clear()
-        encryptedPrefs.edit().remove(KEY_CLEANUP_PENDING).remove(KEY_LOCAL_DATA_OWNER).commit()
+        data.clear(localDataOwner(), keepUnsent = !encryptedPrefs.getBoolean(KEY_DISCARD_UNSENT, false))
+        encryptedPrefs.edit()
+            .remove(KEY_CLEANUP_PENDING)
+            .remove(KEY_DISCARD_UNSENT)
+            .remove(KEY_LOCAL_DATA_OWNER)
+            .commit()
     }
 
     private suspend fun cleanUpEndedSession(): Unit = localDataMutex.withLock {
@@ -309,13 +326,23 @@ class AuthManager @Inject constructor(
         return response.user
     }
 
-    /** Signs out and deletes the account's local data. It gets to the end even if the caller is cancelled. */
-    suspend fun logout() {
+    /**
+     * Signs out and deletes the account's local data. It gets to the end even if the caller is cancelled.
+     * Changes made offline are sent first or set aside, unless the account itself was deleted.
+     */
+    suspend fun logout(accountDeleted: Boolean = false) {
         val closing = synchronized(sessionLock) { sessionNumber }
-        scope.launch { closeSession(closing) }.join()
+        scope.launch { closeSession(closing, accountDeleted) }.join()
     }
 
-    private suspend fun closeSession(closing: Int) {
+    private suspend fun closeSession(closing: Int, accountDeleted: Boolean) {
+        if (!accountDeleted) {
+            try {
+                withTimeoutOrNull(SEND_UNSENT_TIMEOUT_MS) { localData?.sendUnsent() }
+            } catch (e: Exception) {
+                Log.w("AuthManager", "Unsent changes not sent: ${e.message}")
+            }
+        }
         try {
             beforeSignOut?.invoke()
         } catch (e: Exception) {
@@ -335,7 +362,7 @@ class AuthManager @Inject constructor(
         }
         synchronized(sessionLock) {
             // Without tokens, the session expired meanwhile: the user still asked to sign out.
-            if (sessionNumber == closing || getBearerTokens() == null) endSession(signedOut = true)
+            if (sessionNumber == closing || getBearerTokens() == null) endSession(signedOut = true, accountDeleted)
         }
         cleanUpEndedSession()
     }
@@ -346,7 +373,7 @@ class AuthManager @Inject constructor(
         scope.launch { cleanUpEndedSession() }
     }
 
-    private fun endSession(signedOut: Boolean) = synchronized(sessionLock) {
+    private fun endSession(signedOut: Boolean, accountDeleted: Boolean = false) = synchronized(sessionLock) {
         sessionNumber++
         val owner = localDataOwner()
         val changes = encryptedPrefs.edit()
@@ -355,6 +382,7 @@ class AuthManager @Inject constructor(
             .remove(KEY_USER_JSON)
         if (owner != null) changes.putString(KEY_LOCAL_DATA_OWNER, owner)
         if (signedOut) changes.putBoolean(KEY_CLEANUP_PENDING, true)
+        if (accountDeleted) changes.putBoolean(KEY_DISCARD_UNSENT, true)
         changes.commit()
         _currentUser.value = null
         _authState.value = AuthState.Unauthenticated

@@ -15,6 +15,9 @@ interface ClientDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertClients(clients: List<CachedClient>)
 
+    @Query("SELECT * FROM clients WHERE sync_status != 'SYNCED'")
+    suspend fun getPendingClients(): List<CachedClient>
+
     @Delete
     suspend fun deleteClient(client: CachedClient)
 
@@ -36,11 +39,12 @@ interface ClientDao {
     /**
      * Atomically reconciles the cached clients table with a fresh server response: upserts
      * [clients], then deletes SYNCED rows whose id is absent from the batch. PENDING_*
-     * rows are preserved (offline mutations not yet uploaded).
+     * rows are preserved (offline mutations not yet uploaded): the server copy does not replace them.
      */
     @Transaction
     suspend fun syncClients(clients: List<CachedClient>) {
-        insertClients(clients)
+        val pending = getPendingClients().map { it.id }.toSet()
+        insertClients(clients.filter { it.id !in pending })
         if (clients.isEmpty()) {
             deleteAllSynced()
         } else {

@@ -16,6 +16,7 @@ import com.creapolis.solennix.core.database.dao.InventoryDao
 import com.creapolis.solennix.core.database.dao.PaymentDao
 import com.creapolis.solennix.core.database.dao.ProductDao
 import com.creapolis.solennix.core.database.dao.StaffDao
+import com.creapolis.solennix.core.database.dao.UnsentChangeDao
 import com.creapolis.solennix.core.database.entity.CachedClient
 import com.creapolis.solennix.core.database.entity.CachedEvent
 import com.creapolis.solennix.core.database.entity.CachedEventExtra
@@ -25,6 +26,7 @@ import com.creapolis.solennix.core.database.entity.CachedInventoryItem
 import com.creapolis.solennix.core.database.entity.CachedPayment
 import com.creapolis.solennix.core.database.entity.CachedProduct
 import com.creapolis.solennix.core.database.entity.CachedStaff
+import com.creapolis.solennix.core.database.entity.UnsentChange
 
 const val DATABASE_NAME = "solennix-database"
 
@@ -38,9 +40,10 @@ const val DATABASE_NAME = "solennix-database"
         CachedEventProduct::class,
         CachedEventExtra::class,
         CachedStaff::class,
-        CachedEventStaff::class
+        CachedEventStaff::class,
+        UnsentChange::class
     ],
-    version = 13,
+    version = 14,
     exportSchema = true
 )
 @TypeConverters(JsonConverters::class)
@@ -52,6 +55,7 @@ abstract class SolennixDatabase : RoomDatabase() {
     abstract fun paymentDao(): PaymentDao
     abstract fun eventItemDao(): EventItemDao
     abstract fun staffDao(): StaffDao
+    abstract fun unsentChangeDao(): UnsentChangeDao
 
     companion object {
         private const val TAG = "SolennixDatabase"
@@ -210,6 +214,22 @@ abstract class SolennixDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v14 — Changes waiting for their account to return (#1577), and the currency of an
+         * event, which was lost when one saved offline was sent later.
+         */
+        val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                Log.d(TAG, "Running migration 13 -> 14: add unsent_changes and events.currency")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `unsent_changes` (`account_id` TEXT NOT NULL, " +
+                        "`type` TEXT NOT NULL, `entity_id` TEXT NOT NULL, `status` TEXT NOT NULL, " +
+                        "`payload` TEXT NOT NULL, PRIMARY KEY(`account_id`, `type`, `entity_id`))"
+                )
+                db.execSQL("ALTER TABLE events ADD COLUMN currency TEXT")
+            }
+        }
+
         val ALL_MIGRATIONS = arrayOf(
             MIGRATION_4_5,
             MIGRATION_5_6,
@@ -219,7 +239,8 @@ abstract class SolennixDatabase : RoomDatabase() {
             MIGRATION_9_10,
             MIGRATION_10_11,
             MIGRATION_11_12,
-            MIGRATION_12_13
+            MIGRATION_12_13,
+            MIGRATION_13_14
         )
 
         /**
