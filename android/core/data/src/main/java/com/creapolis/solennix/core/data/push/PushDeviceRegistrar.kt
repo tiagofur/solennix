@@ -79,6 +79,7 @@ class PushDeviceRegistrar @Inject constructor(
 
     private suspend fun register(userId: String): Unit = mutex.withLock {
         attempt("register device") {
+            _isRegistered.value = false
             val previous = store.load()
             if (previous != null && previous.userId != userId) discardToken()
 

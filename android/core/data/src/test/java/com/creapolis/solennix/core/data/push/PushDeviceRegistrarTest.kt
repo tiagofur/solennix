@@ -158,6 +158,21 @@ class PushDeviceRegistrarTest {
     }
 
     @Test
+    fun `a replaced token that could not be registered is retried when the app comes back`() = runTest {
+        val registrar = startRegistrar()
+        signIn("u1")
+        tokens.generation = 2
+        onRequest = { throw SolennixException.Network("offline", java.io.IOException()) }
+        registrar.onTokenRotated()
+        onRequest = {}
+
+        registrar.onAppForegrounded()
+
+        assertEquals(List(2) { registered("token-2") }, log.drop(1))
+        assertTrue(registrar.isRegistered.value)
+    }
+
+    @Test
     fun `a token replaced without a session is not registered`() = runTest {
         val registrar = startRegistrar()
         registrar.onTokenRotated()
