@@ -76,6 +76,7 @@ Sin conexión se pueden crear, editar y eliminar eventos, y eliminar clientes y 
 | La cuenta se va del teléfono | `UnsentChangesStore` pasa sus cambios a la tabla `unsent_changes`, con el id de la cuenta. Ninguna pantalla lee esa tabla |
 | La cuenta vuelve a entrar | Sus cambios regresan a las tablas normales y se envían |
 | Se perdió la respuesta al crear un evento | Antes de crearlo otra vez se busca en el servidor uno igual al que se intentó crear (`events.sent_as`). El cliente HTTP no repite por su cuenta esa petición |
+| Se elimina un evento que no se ha enviado | Solo se quita del teléfono. Si su creación sí llegó, reaparece con la siguiente descarga y se puede eliminar |
 | Se edita mientras se envía | La edición nueva queda en la cola |
 
 Las líneas, el equipo, los insumos y el personal de un evento no se encolan: el formulario avisa que no se guardaron.

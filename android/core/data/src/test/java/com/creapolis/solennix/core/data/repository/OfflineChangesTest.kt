@@ -221,26 +221,97 @@ class OfflineChangesTest {
     }
 
     @Test
-    fun `deleting an event whose creation answer was lost deletes it on the server`() = runTest {
-        loseAnswers = true
+    fun `deleting a queued event never deletes an identical one from the server`() = runTest {
+        offline = true
         events.createEvent(event("local"))
-        loseAnswers = false
+        offline = false
+        // Created from the web and not downloaded yet.
+        onServer["web"] = json.encodeToJsonElement(Event.serializer(), event("web")).jsonObject
 
         events.deleteEvent("local")
+        sendAll()
+
+        assertEquals(setOf("web"), onServer.keys.toSet())
+        assertTrue(db.events.isEmpty())
+    }
+
+    @Test
+    fun `a queued event is deleted here without connection`() = runTest {
+        offline = true
+        events.createEvent(event("local"))
+        events.deleteEvent("local")
+        assertTrue(db.events.isEmpty())
+        offline = false
+
+        sendAll()
 
         assertTrue(onServer.isEmpty() && db.events.isEmpty())
     }
 
     @Test
-    fun `deleting a queued event leaves another identical one alone`() = runTest {
-        stored("twin")
+    fun `a lost creation is recognised although the server rewrites its texts`() = runTest {
+        loseAnswers = true
+        events.createEvent(event("local").copy(notes = "Ana & \"Luis\" <3", location = "Salón d'Or "))
+        loseAnswers = false
+        val stored = onServer.getValue("server-1")
+        onServer["server-1"] = JsonObject(
+            stored + ("notes" to JsonPrimitive("Ana &amp; &#34;Luis&#34; &lt;3")) +
+                ("location" to JsonPrimitive("Salón d&#39;Or"))
+        )
+
+        sendAll()
+
+        assertEquals(1, onServer.size)
+    }
+
+    @Test
+    fun `two identical events created offline are both sent`() = runTest {
+        offline = true
+        events.createEvent(event("one"))
+        events.createEvent(event("two"))
+        offline = false
+
+        sendAll()
+
+        assertEquals(2, onServer.size)
+    }
+
+    @Test
+    fun `an edit of the downloaded copy survives when the lost creation is recognised`() = runTest {
+        loseAnswers = true
+        events.createEvent(event("local"))
+        loseAnswers = false
+        events.syncEvents()
+        offline = true
+        events.updateEvent(event("server-1").copy(notes = "mine"))
+        offline = false
+
+        events.sendPending(events.getPendingEvents().single { it.event.id == "local" })
+
+        assertEquals("mine", db.events.getValue("server-1").notes)
+        assertEquals(mapOf("server-1" to SyncStatus.PENDING_UPDATE), pending())
+    }
+
+    @Test
+    fun `a queued event the server refuses can be corrected online`() = runTest {
         offline = true
         events.createEvent(event("local"))
         offline = false
+        refuse = { _, body -> body?.get("num_people")?.jsonPrimitive?.content == "80" }
 
-        events.deleteEvent("local")
+        events.updateEvent(event("local").copy(numPeople = 90))
 
-        assertEquals(setOf("twin"), onServer.keys.toSet())
+        assertEquals("90", onServer.values.single().getValue("num_people").jsonPrimitive.content)
+    }
+
+    @Test
+    fun `a screen that holds the local id still finds the event`() = runTest {
+        offline = true
+        events.createEvent(event("local"))
+        offline = false
+        sendAll()
+
+        assertEquals("server-1", events.getEvent("local")?.id)
     }
 
     @Test

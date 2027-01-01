@@ -143,16 +143,16 @@ class OfflineFirstEventRepository @Inject constructor(
         apiService.get(Endpoints.EVENTS, mapOf("start" to start, "end" to end))
 
     override suspend fun getEvent(id: String): Event? =
-        eventDao.getEvent(id)?.asExternalModel()
+        eventDao.getEvent(sentIds[id] ?: id)?.asExternalModel()
 
     override suspend fun fetchEvent(id: String): Event {
-        val remoteEvent: Event = apiService.get(Endpoints.event(id))
+        val remoteEvent: Event = apiService.get(Endpoints.event(sentIds[id] ?: id))
         eventDao.insertEvents(listOf(remoteEvent.asEntity(SyncStatus.SYNCED)))
         return remoteEvent
     }
 
     override fun observeEvent(id: String): Flow<Event?> =
-        eventDao.observeEvent(id).map { it?.asExternalModel() }
+        eventDao.observeEvent(sentIds[id] ?: id).map { it?.asExternalModel() }
 
     override suspend fun getPendingEvents(): List<PendingEvent> =
         eventDao.getPendingEvents().map { cached ->
@@ -214,19 +214,30 @@ class OfflineFirstEventRepository @Inject constructor(
     private fun CachedEvent.triedCreation(): Event = sentAs?.let { json.decodeFromString<Event>(it) } ?: asExternalModel()
 
     private suspend fun findOnServer(tried: Event): Event? = getEventsFromApi().firstOrNull {
-        it.clientId == tried.clientId &&
+        // One already taken by another event created here is not this one.
+        it.id !in sentIds.values &&
+            it.clientId == tried.clientId &&
             it.eventDate.take(DATE_LENGTH) == tried.eventDate.take(DATE_LENGTH) &&
             it.startTime.orEmpty().take(TIME_LENGTH) == tried.startTime.orEmpty().take(TIME_LENGTH) &&
             it.endTime.orEmpty().take(TIME_LENGTH) == tried.endTime.orEmpty().take(TIME_LENGTH) &&
-            it.serviceType == tried.serviceType &&
+            it.serviceType == asStored(tried.serviceType) &&
             it.numPeople == tried.numPeople &&
             it.status == tried.status &&
             // The server rounds to cents.
             abs(it.totalAmount - tried.totalAmount) < CENT &&
-            it.location.orEmpty() == tried.location.orEmpty() &&
+            it.location.orEmpty() == asStored(tried.location) &&
             it.city.orEmpty() == tried.city.orEmpty() &&
-            it.notes.orEmpty() == tried.notes.orEmpty()
+            it.notes.orEmpty() == asStored(tried.notes)
     }
+
+    /** The backend escapes and trims these texts before saving them (`sanitizeString` in validation.go). */
+    private fun asStored(text: String?): String = text.orEmpty()
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\"", "&#34;")
+        .replace("'", "&#39;")
+        .trim()
 
     /**
      * Sends an edit in one request, so the server accepts all of it or nothing and the row stays
@@ -264,10 +275,12 @@ class OfflineFirstEventRepository @Inject constructor(
     /** The event under its server id, creating it first if it was still queued. */
     private suspend fun Event.readyToUpdate(): Event {
         if (eventDao.getEvent(id)?.syncStatus == SyncStatus.PENDING_INSERT) {
+            // Queued first: what the server has to accept is the edited version.
+            queueUpdate(this)
             try {
                 sendQueuedCreation(id)
             } catch (e: SolennixException.Network) {
-                // The edit is queued below.
+                // It stays queued.
             }
         }
         return withServerId()
@@ -375,10 +388,17 @@ class OfflineFirstEventRepository @Inject constructor(
     override suspend fun deleteEvent(id: String) {
         if (eventDao.getEvent(id)?.syncStatus == SyncStatus.PENDING_INSERT) {
             // Waits for a creation being sent: until it ends, the server id is unknown.
-            creating.withLock { deleteOrQueue(sentIds[id] ?: id) }
-        } else {
-            deleteOrQueue(sentIds[id] ?: id)
+            creating.withLock {
+                val queued = eventDao.getEvent(id)?.takeIf { it.syncStatus == SyncStatus.PENDING_INSERT }
+                if (queued != null) {
+                    // If the server has it, the next download brings it back to be deleted there.
+                    // An event is never deleted from the server just because it looks the same.
+                    eventDao.deleteEvent(queued)
+                    return
+                }
+            }
         }
+        deleteOrQueue(sentIds[id] ?: id)
     }
 
     private suspend fun deleteOrQueue(id: String) {
@@ -391,15 +411,8 @@ class OfflineFirstEventRepository @Inject constructor(
     }
 
     private suspend fun sendDeletion(id: String) {
-        val row = eventDao.getEvent(id)
-        val serverId = if (row?.sentAs == null) {
-            id
-        } else {
-            // One that is already listed here is another event, or the user can delete it directly.
-            findOnServer(row.triedCreation())?.id?.takeIf { eventDao.getEvent(it) == null }
-        }
-        if (serverId != null) apiService.deleteIfPresent(Endpoints.event(serverId))
-        if (row != null) eventDao.deleteEvent(row)
+        apiService.deleteIfPresent(Endpoints.event(id))
+        eventDao.getEvent(id)?.let { eventDao.deleteEvent(it) }
     }
 
     override suspend fun updateItems(
