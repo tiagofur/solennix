@@ -18,6 +18,8 @@
     <string name="auth_register_email_placeholder">you@email.com</string>
     <string name="auth_register_password_label">Password</string>
     <string name="auth_register_confirm_password_label">Confirm password</string>
+    <string name="auth_password_rule">Use at least 8 characters, with an uppercase letter, a lowercase letter, a number and a symbol.</string>
+    <string name="auth_password_mismatch">The passwords do not match.</string>
     <string name="auth_register_submit">Create account</string>
     <string name="auth_register_terms_notice">By signing up, you agree to our Terms of Service and Privacy Policy.</string>
     <string name="auth_register_feature_free">Free</string>
@@ -36,7 +38,7 @@
     <string name="auth_reset_success_message">Your password was reset successfully. You can now sign in.</string>
     <string name="auth_reset_go_to_login">Go to sign in</string>
     <string name="auth_reset_title">Reset password</string>
-    <string name="auth_reset_subtitle">Enter your new password below.</string>
+    <string name="auth_reset_subtitle">Enter a password of at least 8 characters with an uppercase letter, lowercase letter, number, and symbol.</string>
     <string name="auth_reset_new_password_label">New password</string>
     <string name="auth_reset_confirm_password_label">Confirm new password</string>
     <string name="auth_reset_submit">Reset password</string>

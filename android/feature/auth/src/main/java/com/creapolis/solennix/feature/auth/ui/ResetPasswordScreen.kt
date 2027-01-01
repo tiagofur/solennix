@@ -151,11 +151,7 @@ private fun ResetPasswordFormContent(
                 text = stringResource(R.string.auth_reset_submit),
                 onClick = { viewModel.resetPassword() },
                 isLoading = viewModel.isLoading,
-                enabled = viewModel.newPassword.length >= 8
-                    && viewModel.newPassword.any { it.isUpperCase() }
-                    && viewModel.newPassword.any { it.isLowerCase() }
-                    && viewModel.newPassword.any { it.isDigit() }
-                    && viewModel.newPassword == viewModel.confirmNewPassword
+                enabled = viewModel.isResetValid
             )
 
             if (viewModel.errorMessage != null) {

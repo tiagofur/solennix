@@ -30,6 +30,8 @@ Release pareado iOS + Android centrado en los primeros minutos con la app: una b
 - Bienvenida: pasa a dos pantallas, muestra los tres pasos hasta la primera cotización y ofrece crear la cuenta o iniciar sesión.
 - Textos: la app habla en español de México en todas sus pantallas.
 - Reseñas: después de crear varios eventos, Google Play puede invitarte a calificar la app.
+- Registro: la pantalla explica qué debe llevar la contraseña y avisa si las dos no coinciden.
+- Idioma: el catálogo de ejemplo y los avisos de la cuenta llegan en el idioma de la app, y ya no siempre en inglés.
 - Versionado: 1.6.2 (versionCode 15).
 
 ### BACKEND

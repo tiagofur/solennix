@@ -66,9 +66,12 @@ class AuthManager @Inject constructor(
     // With expectSuccess, Ktor throws `ClientRequestException` as soon as the 4xx arrives,
     // which falls into the specific catch that calls `clearTokens()` and kicks the user
     // back to the login screen.
-    private val refreshHttpClient = HttpClient {
+    internal val refreshHttpClient = HttpClient {
         install(ContentNegotiation) {
             json(json)
+        }
+        defaultRequest {
+            header(HttpHeaders.AcceptLanguage, appLanguage())
         }
         expectSuccess = true
     }

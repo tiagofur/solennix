@@ -17,6 +17,7 @@ import com.creapolis.solennix.core.network.post
 import com.creapolis.solennix.core.network.put
 import com.creapolis.solennix.core.network.AuthManager
 import com.creapolis.solennix.core.network.Endpoints
+import com.creapolis.solennix.core.network.appLanguage
 import com.creapolis.solennix.core.network.SolennixException
 import com.creapolis.solennix.core.network.runCatchingApi
 import com.creapolis.solennix.core.network.toApiError
@@ -134,6 +135,13 @@ class AuthViewModel @Inject constructor(
             passwordComplexityRegex.matches(registerPassword) &&
             registerPassword == registerConfirmPassword
 
+    /** The rule turns into an error once the user moves on to the confirmation. */
+    val isRegisterPasswordRejected: Boolean get() = registerConfirmPassword.isNotEmpty() &&
+            !passwordComplexityRegex.matches(registerPassword)
+
+    val isRegisterPasswordMismatch: Boolean get() = registerConfirmPassword.isNotEmpty() &&
+            registerPassword != registerConfirmPassword
+
     fun register() {
         if (!isRegisterValid) return
         viewModelScope.launch {
@@ -148,7 +156,8 @@ class AuthViewModel @Inject constructor(
                         mapOf(
                             "name" to registerName.trim(),
                             "email" to normalizedEmail,
-                            "password" to registerPassword
+                            "password" to registerPassword,
+                            "preferred_language" to appLanguage()
                         )
                     )
                 }
@@ -216,6 +225,9 @@ class AuthViewModel @Inject constructor(
     var confirmNewPassword by mutableStateOf("")
     var resetSuccess by mutableStateOf(false)
 
+    val isResetValid: Boolean
+        get() = passwordComplexityRegex.matches(newPassword) && newPassword == confirmNewPassword
+
     // Team invite accept
     var teamInvitePassword by mutableStateOf("")
     var teamInviteConfirmPassword by mutableStateOf("")
@@ -226,7 +238,7 @@ class AuthViewModel @Inject constructor(
             teamInvitePassword == teamInviteConfirmPassword
 
     fun resetPassword() {
-        if (!passwordComplexityRegex.matches(newPassword) || newPassword != confirmNewPassword) return
+        if (!isResetValid) return
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
@@ -329,7 +341,11 @@ class AuthViewModel @Inject constructor(
                 val response: AuthResponse = runCatchingApi {
                     apiService.post<AuthResponse>(
                         Endpoints.GOOGLE_AUTH,
-                        mapOf("id_token" to idToken, "full_name" to fullName)
+                        mapOf(
+                            "id_token" to idToken,
+                            "full_name" to fullName,
+                            "preferred_language" to appLanguage()
+                        )
                     )
                 }
                 authManager.storeTokens(response.accessToken, response.refreshToken)
@@ -352,7 +368,11 @@ class AuthViewModel @Inject constructor(
                 val response: AuthResponse = runCatchingApi {
                     apiService.post<AuthResponse>(
                         Endpoints.APPLE_AUTH,
-                        mapOf("identity_token" to identityToken, "full_name" to fullName)
+                        mapOf(
+                            "identity_token" to identityToken,
+                            "full_name" to fullName,
+                            "preferred_language" to appLanguage()
+                        )
                     )
                 }
                 authManager.storeTokens(response.accessToken, response.refreshToken)

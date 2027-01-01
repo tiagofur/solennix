@@ -7,6 +7,7 @@ import com.creapolis.solennix.core.model.User
 import com.creapolis.solennix.core.network.ApiService
 import com.creapolis.solennix.core.network.AuthManager
 import com.creapolis.solennix.core.network.Endpoints
+import com.creapolis.solennix.core.network.appLanguage
 import com.creapolis.solennix.core.network.put
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -73,9 +74,7 @@ class LanguageReporter @Inject constructor(
     private val apiService: ApiService
 ) {
     // Allows injecting custom providers for tests, similar to Swift's testable init
-    var currentLanguageProvider: () -> String = {
-        Locale.getDefault().language.takeIf { it == "es" || it == "en" } ?: "es"
-    }
+    var currentLanguageProvider: () -> String = ::appLanguage
 
     var currentCurrencyProvider: () -> String = {
         try {
