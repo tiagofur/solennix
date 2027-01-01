@@ -31,11 +31,12 @@ import com.creapolis.solennix.feature.staff.viewmodel.portalDestinationForRole
 import com.creapolis.solennix.ui.navigation.AdaptiveNavigationRailLayout
 import com.creapolis.solennix.ui.navigation.AuthNavHost
 import com.creapolis.solennix.ui.navigation.CompactBottomNavLayout
+import com.creapolis.solennix.push.NotificationPermissionRequest
 import androidx.fragment.app.FragmentActivity
 
 @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
-fun MainNavHost(deepLinkIntent: Intent? = null) {
+fun MainNavHost(deepLinkIntent: Intent? = null, isPushRegistered: Boolean = false) {
     val context = LocalContext.current
     var showOnboarding by remember { mutableStateOf(!hasSeenOnboarding(context)) }
 
@@ -127,13 +128,16 @@ fun MainNavHost(deepLinkIntent: Intent? = null) {
                     viewModel = hiltViewModel<TeamMemberPortalViewModel>(),
                     authManager = authViewModel.authManager
                 )
-                PortalDestination.ORGANIZER -> if (windowSizeClass != null && windowSizeClass.widthSizeClass != WindowWidthSizeClass.Compact) {
-                    AdaptiveNavigationRailLayout(
-                        initialDeepLinkRoute = replayRoute,
-                        currentUser = currentUser
-                    )
-                } else {
-                    CompactBottomNavLayout(initialDeepLinkRoute = replayRoute)
+                PortalDestination.ORGANIZER -> {
+                    if (isPushRegistered) NotificationPermissionRequest()
+                    if (windowSizeClass != null && windowSizeClass.widthSizeClass != WindowWidthSizeClass.Compact) {
+                        AdaptiveNavigationRailLayout(
+                            initialDeepLinkRoute = replayRoute,
+                            currentUser = currentUser
+                        )
+                    } else {
+                        CompactBottomNavLayout(initialDeepLinkRoute = replayRoute)
+                    }
                 }
             }
         }

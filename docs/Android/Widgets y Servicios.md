@@ -1,5 +1,5 @@
 ---
-verified: 2026-04-27
+verified: 2026-12-31
 ---
 
 #android #widgets #servicios #glance
@@ -7,7 +7,7 @@ verified: 2026-04-27
 # Widgets y Servicios
 
 > [!abstract] Resumen
-> Widgets de home screen con **Glance AppWidget** para acceso rápido: próximos eventos, KPIs, y acciones rápidas. Quick Settings tile para crear eventos. Firebase Messaging para push notifications (stub).
+> Widgets de home screen con **Glance AppWidget** para acceso rápido: próximos eventos, KPIs, y acciones rápidas. Quick Settings tile para crear eventos. Firebase Messaging para push notifications.
 
 ---
 
@@ -52,8 +52,22 @@ verified: 2026-04-27
 
 ## Firebase Messaging
 
-> [!warning] Stub implementado
-> `FirebaseMessagingService` está definido pero **deshabilitado/incompleto**. No hay manejo de tokens FCM ni procesamiento de notificaciones push del backend.
+`PushDeviceRegistrar` (`core/data/push/`) observa la sesión y mantiene el teléfono registrado solo para la cuenta abierta.
+
+| Momento | Qué hace |
+|---------|----------|
+| Inicia una sesión (correo, Google, Apple, invitación, sesión restaurada o biometría) | `POST /devices/register` con `token` y `platform: "android"` |
+| Firebase cambia el token | Registra el token nuevo si hay una sesión abierta |
+| Cerrar sesión | `POST /devices/unregister` antes de cerrar la sesión en el servidor; espera 2 segundos como máximo, y otros 3 por el cierre en el servidor |
+| Sesión vencida o cierre sin conexión | Descarta el token de Firebase, para que lo enviado a la cuenta anterior ya no llegue. Si falla, lo reintenta al volver a abrir la app |
+| La app vuelve al frente sin estar registrada | Reintenta el registro |
+| Entra otra cuenta sin haber cerrado la anterior | Descarta el token y registra uno nuevo |
+
+**Permiso (Android 13+):** se pide una sola vez, cuando un organizador llega al inicio y el servidor ya aceptó el registro. El registro no depende de la respuesta.
+
+![Permiso de notificaciones sobre el inicio](assets/permiso-notificaciones.jpg)
+
+**Envío:** el backend necesita `FCM_CREDENTIALS_JSON`; sin esa variable, el teléfono queda registrado pero no se envía nada.
 
 ---
 
@@ -73,6 +87,9 @@ verified: 2026-04-27
 | `KPIWidget.kt` | `widget/` |
 | `QuickActionsWidget.kt` | `widget/` |
 | `NewEventTileService.kt` | `app/service/` |
+| `SolennixMessagingService.kt` | `app/service/` |
+| `PushDeviceRegistrar.kt` | `core/data/push/` |
+| `NotificationPermissionRequest.kt` | `app/push/` |
 
 ---
 

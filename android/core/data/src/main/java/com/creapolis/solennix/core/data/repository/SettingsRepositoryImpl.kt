@@ -1,15 +1,11 @@
 package com.creapolis.solennix.core.data.repository
 
-import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.creapolis.solennix.core.data.locale.AppLocaleManager
 import com.creapolis.solennix.core.model.ThemeConfig
-import com.creapolis.solennix.core.network.ApiService
-import com.creapolis.solennix.core.network.Endpoints
-import com.creapolis.solennix.core.network.post
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -21,7 +17,6 @@ import javax.inject.Singleton
 @Singleton
 class SettingsRepositoryImpl @Inject constructor(
     private val dataStore: DataStore<Preferences>,
-    private val apiService: ApiService,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context
 ) : SettingsRepository {
 
@@ -50,15 +45,6 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun setThemeConfig(config: ThemeConfig) {
         dataStore.edit { preferences ->
             preferences[THEME_CONFIG_KEY] = config.name
-        }
-    }
-
-    override suspend fun registerFcmToken(token: String) {
-        try {
-            apiService.post<Any>(Endpoints.REGISTER_DEVICE, mapOf("token" to token))
-        } catch (e: Exception) {
-            // Log error but don't fail
-            Log.e("SettingsRepository", "Failed to register FCM token", e)
         }
     }
 }
