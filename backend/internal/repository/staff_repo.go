@@ -171,9 +171,11 @@ func (r *StaffRepo) Create(ctx context.Context, s *models.Staff) error {
 	query := `INSERT INTO staff (user_id, name, role_label, phone, email, notes, notification_email_opt_in)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		RETURNING id, created_at, updated_at`
-	return r.pool.QueryRow(ctx, query,
-		s.UserID, s.Name, s.RoleLabel, s.Phone, s.Email, s.Notes, s.NotificationEmailOptIn,
-	).Scan(&s.ID, &s.CreatedAt, &s.UpdatedAt)
+	return insertRecord(ctx, r.pool, s, func(db rowQuerier) error {
+		return db.QueryRow(ctx, query,
+			s.UserID, s.Name, s.RoleLabel, s.Phone, s.Email, s.Notes, s.NotificationEmailOptIn,
+		).Scan(&s.ID, &s.CreatedAt, &s.UpdatedAt)
+	})
 }
 
 func (r *StaffRepo) Update(ctx context.Context, s *models.Staff) error {

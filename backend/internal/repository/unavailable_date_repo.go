@@ -20,8 +20,10 @@ func NewUnavailableDateRepo(pool *pgxpool.Pool) *UnavailableDateRepo {
 func (r *UnavailableDateRepo) Create(ctx context.Context, u *models.UnavailableDate) error {
 	query := `INSERT INTO unavailable_dates (user_id, start_date, end_date, start_time, end_time, reason)
 		VALUES ($1, $2, $3, $4::time, $5::time, $6) RETURNING id, created_at, updated_at`
-	return r.pool.QueryRow(ctx, query, u.UserID, u.StartDate, u.EndDate, u.StartTime, u.EndTime, u.Reason).
-		Scan(&u.ID, &u.CreatedAt, &u.UpdatedAt)
+	return insertRecord(ctx, r.pool, u, func(db rowQuerier) error {
+		return db.QueryRow(ctx, query, u.UserID, u.StartDate, u.EndDate, u.StartTime, u.EndTime, u.Reason).
+			Scan(&u.ID, &u.CreatedAt, &u.UpdatedAt)
+	})
 }
 
 func (r *UnavailableDateRepo) GetByDateRange(ctx context.Context, userID uuid.UUID, start, end string) ([]models.UnavailableDate, error) {

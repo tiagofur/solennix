@@ -300,12 +300,14 @@ func (r *EventRepo) Create(ctx context.Context, e *models.Event) error {
 		deposit_percent, cancellation_days, refund_percent, notes, photos, currency)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)
 		RETURNING id, created_at, updated_at`
-	err := r.pool.QueryRow(ctx, query,
-		e.UserID, e.ClientID, e.EventDate, startTime, endTime,
-		e.ServiceType, e.NumPeople, e.Status, e.Discount, e.DiscountType, e.RequiresInvoice,
-		e.TaxRate, e.TaxAmount, e.TotalAmount, e.Location, e.City,
-		e.DepositPercent, e.CancellationDays, e.RefundPercent, e.Notes, e.Photos, e.Currency,
-	).Scan(&e.ID, &e.CreatedAt, &e.UpdatedAt)
+	err := insertRecord(ctx, r.pool, e, func(db rowQuerier) error {
+		return db.QueryRow(ctx, query,
+			e.UserID, e.ClientID, e.EventDate, startTime, endTime,
+			e.ServiceType, e.NumPeople, e.Status, e.Discount, e.DiscountType, e.RequiresInvoice,
+			e.TaxRate, e.TaxAmount, e.TotalAmount, e.Location, e.City,
+			e.DepositPercent, e.CancellationDays, e.RefundPercent, e.Notes, e.Photos, e.Currency,
+		).Scan(&e.ID, &e.CreatedAt, &e.UpdatedAt)
+	})
 	if err != nil {
 		slog.Error("Error creating event", "error", err)
 		return err

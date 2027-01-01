@@ -119,10 +119,11 @@ func UserRateLimit(resolver PlanResolver, window time.Duration) func(http.Handle
 				writeAuthError(w, http.StatusTooManyRequests, i18n.Message(r.Context(), "rate_limit.too_many_requests"))
 				return
 			}
+			remaining := maxRequests - v.count
 			mu.Unlock()
 
 			w.Header().Set("X-RateLimit-Limit", fmt.Sprintf("%d", maxRequests))
-			w.Header().Set("X-RateLimit-Remaining", fmt.Sprintf("%d", maxRequests-v.count))
+			w.Header().Set("X-RateLimit-Remaining", fmt.Sprintf("%d", remaining))
 			next.ServeHTTP(w, r)
 		})
 	}

@@ -128,9 +128,11 @@ func (r *InventoryRepo) Create(ctx context.Context, i *models.InventoryItem) err
 	query := `INSERT INTO inventory (user_id, ingredient_name, current_stock, minimum_stock, unit, unit_cost, type)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		RETURNING id, last_updated`
-	return r.pool.QueryRow(ctx, query,
-		i.UserID, i.IngredientName, i.CurrentStock, i.MinimumStock, i.Unit, i.UnitCost, i.Type,
-	).Scan(&i.ID, &i.LastUpdated)
+	return insertRecord(ctx, r.pool, i, func(db rowQuerier) error {
+		return db.QueryRow(ctx, query,
+			i.UserID, i.IngredientName, i.CurrentStock, i.MinimumStock, i.Unit, i.UnitCost, i.Type,
+		).Scan(&i.ID, &i.LastUpdated)
+	})
 }
 
 func (r *InventoryRepo) Update(ctx context.Context, i *models.InventoryItem) error {

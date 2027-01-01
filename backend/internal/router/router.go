@@ -279,6 +279,12 @@ func New(authHandler *handlers.AuthHandler, crudHandler *handlers.CRUDHandler, s
 		// role gates and the real caller ID.
 		portalReads := mw.PortalOwnerScope(userRepo, staffHandler.PortalOwnerResolver())
 
+		// Creates that the apps may send again when the answer is lost.
+		once := func(next http.Handler) http.Handler { return next }
+		if pool != nil {
+			once = mw.Idempotency(repository.NewIdempotencyRepo(pool))
+		}
+
 		// Uploads (authenticated, rate limited)
 		r.Group(func(r chi.Router) {
 			r.Use(mw.RateLimit(5, 1*time.Minute))
@@ -319,7 +325,7 @@ func New(authHandler *handlers.AuthHandler, crudHandler *handlers.CRUDHandler, s
 		// Staff (Personal — collaborators catalog)
 		r.Route("/staff", func(r chi.Router) {
 			r.With(portalReads).Get("/", staffHandler.ListStaff)
-			r.Post("/", staffHandler.CreateStaff)
+			r.With(once).Post("/", staffHandler.CreateStaff)
 			r.Get("/my-assignments", staffHandler.GetMyAssignments)
 			r.Get("/my-timeline", staffHandler.GetMyTimeline)
 			r.Post("/my-timeline/read", staffHandler.MarkMyTimelineRead)
@@ -338,7 +344,7 @@ func New(authHandler *handlers.AuthHandler, crudHandler *handlers.CRUDHandler, s
 			if staffTeamHandler != nil {
 				r.Route("/teams", func(r chi.Router) {
 					r.Get("/", staffTeamHandler.ListTeams)
-					r.Post("/", staffTeamHandler.CreateTeam)
+					r.With(once).Post("/", staffTeamHandler.CreateTeam)
 					r.Get("/{id}", staffTeamHandler.GetTeam)
 					r.Put("/{id}", staffTeamHandler.UpdateTeam)
 					r.Delete("/{id}", staffTeamHandler.DeleteTeam)
@@ -352,7 +358,7 @@ func New(authHandler *handlers.AuthHandler, crudHandler *handlers.CRUDHandler, s
 		// Clients
 		r.Route("/clients", func(r chi.Router) {
 			r.Get("/", crudHandler.ListClients)
-			r.Post("/", crudHandler.CreateClient)
+			r.With(once).Post("/", crudHandler.CreateClient)
 			r.Get("/{id}", crudHandler.GetClient)
 			r.Put("/{id}", crudHandler.UpdateClient)
 			r.Delete("/{id}", crudHandler.DeleteClient)
@@ -365,7 +371,7 @@ func New(authHandler *handlers.AuthHandler, crudHandler *handlers.CRUDHandler, s
 			r.Get("/search", crudHandler.SearchEvents)                   // Advanced search — before /{id} to avoid conflict
 			r.Get("/ical", crudHandler.GetCalendarExport)                // iCal export — before /{id} to avoid conflict
 			r.Get("/accounting/export", crudHandler.ExportAccountingCSV) // Accounting CSV export (Pro+)
-			r.Post("/", crudHandler.CreateEvent)
+			r.With(once).Post("/", crudHandler.CreateEvent)
 			r.Get("/{id}", crudHandler.GetEvent)
 			r.Put("/{id}", crudHandler.UpdateEvent)
 			r.Delete("/{id}", crudHandler.DeleteEvent)
@@ -425,7 +431,7 @@ func New(authHandler *handlers.AuthHandler, crudHandler *handlers.CRUDHandler, s
 		// Products
 		r.Route("/products", func(r chi.Router) {
 			r.Get("/", crudHandler.ListProducts)
-			r.Post("/", crudHandler.CreateProduct)
+			r.With(once).Post("/", crudHandler.CreateProduct)
 			r.Post("/ingredients/batch", crudHandler.GetBatchProductIngredients)
 			r.Get("/{id}", crudHandler.GetProduct)
 			r.Put("/{id}", crudHandler.UpdateProduct)
@@ -437,7 +443,7 @@ func New(authHandler *handlers.AuthHandler, crudHandler *handlers.CRUDHandler, s
 		// Inventory
 		r.Route("/inventory", func(r chi.Router) {
 			r.Get("/", crudHandler.ListInventory)
-			r.Post("/", crudHandler.CreateInventoryItem)
+			r.With(once).Post("/", crudHandler.CreateInventoryItem)
 			r.Get("/{id}", crudHandler.GetInventoryItem)
 			r.Put("/{id}", crudHandler.UpdateInventoryItem)
 			r.Delete("/{id}", crudHandler.DeleteInventoryItem)
@@ -446,7 +452,7 @@ func New(authHandler *handlers.AuthHandler, crudHandler *handlers.CRUDHandler, s
 		// Payments
 		r.Route("/payments", func(r chi.Router) {
 			r.Get("/", crudHandler.ListPayments)
-			r.Post("/", crudHandler.CreatePayment)
+			r.With(once).Post("/", crudHandler.CreatePayment)
 			r.Get("/{id}", crudHandler.GetPayment)
 			r.Put("/{id}", crudHandler.UpdatePayment)
 			r.Delete("/{id}", crudHandler.DeletePayment)
@@ -503,7 +509,7 @@ func New(authHandler *handlers.AuthHandler, crudHandler *handlers.CRUDHandler, s
 		// Unavailable Dates
 		r.Route("/unavailable-dates", func(r chi.Router) {
 			r.Get("/", unavailHandler.GetUnavailableDates)
-			r.Post("/", unavailHandler.CreateUnavailableDate)
+			r.With(once).Post("/", unavailHandler.CreateUnavailableDate)
 			r.Put("/{id}", unavailHandler.UpdateUnavailableDate)
 			r.Delete("/{id}", unavailHandler.DeleteUnavailableDate)
 		})
